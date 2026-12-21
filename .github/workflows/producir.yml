@@ -1,0 +1,77 @@
+name: Producir clips
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Link de la fuente (YouTube, Kick, Twitch, TikTok o Drive público)"
+        required: true
+      clips:
+        description: "Cuántos clips"
+        default: "6"
+      tipo:
+        description: "Tipo de contenido"
+        type: choice
+        options: [streamer, podcast, serie]
+        default: streamer
+      campana:
+        description: "Campaña (id de campaigns.json)"
+        default: libre
+      idioma:
+        description: "Idioma del audio (es, en o auto)"
+        default: es
+      desde:
+        description: "Buscar desde el segundo (0 = todo)"
+        default: "0"
+      hasta:
+        description: "Hasta el segundo (0 = hasta el final)"
+        default: "0"
+permissions:
+  contents: write
+concurrency:
+  group: producir
+  cancel-in-progress: false
+jobs:
+  producir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar herramientas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q --no-deps face-detection-tflite==0.6.0
+          pip install -q $(grep -v face-detection-tflite requirements.txt)
+          mkdir -p studio/models
+          curl -sL -o studio/models/face_detection_yunet_2023mar.onnx https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx || true
+      - name: Producir
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          python -m studio.run --url "${{ inputs.url }}" --clips ${{ inputs.clips }} --tipo ${{ inputs.tipo }} \
+            --campana "${{ inputs.campana }}" --idioma ${{ inputs.idioma }} --desde ${{ inputs.desde }} --hasta ${{ inputs.hasta }}
+      - name: Publicar los clips en una Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN=$(ls out | tail -1)
+          python - <<'PY' > notas.md
+          import json, glob, os
+          run = sorted(os.listdir("out"))[-1]
+          d = json.load(open(f"out/{run}/resumen.json", encoding="utf-8"))
+          print(f"Fuente: {d['fuente'].get('title')}\n")
+          for c in d["clips"]:
+              a = c["auditoria"]
+              print(f"### {os.path.basename(c['id'])[-2:]} · {c['gancho'] or 'sin gancho'}")
+              print(f"- Puntaje: {a['puntaje']}/100 ({'aprobado' if a['aprobado'] else 'revisar'}) · {c['render']['duration']} s · estilo `{c['receta']['id']}`")
+              print(f"- Descripción para TikTok: {c['descripcion_tiktok']}\n")
+          PY
+          gh release create "$RUN" out/$RUN/*.mp4 out/$RUN/*_hoja.jpg out/$RUN/*_descripcion.txt out/$RUN/resumen.json \
+            --title "Clips $RUN" --notes-file notas.md
+      - name: Guardar el registro
+        run: |
+          git config user.name clip-studio-bot && git config user.email bot@users.noreply.github.com
+          git add data/clips.csv && git commit -m "Registro de clips" && git push || echo "sin cambios"
