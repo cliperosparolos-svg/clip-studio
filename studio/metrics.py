@@ -24,7 +24,7 @@ def profile(handle, limit=60):
     p = subprocess.run(["yt-dlp", "-J", "--ignore-errors", "--playlist-end", str(limit), "--no-warnings",
                         f"https://www.tiktok.com/@{handle}"], capture_output=True, text=True, timeout=900)
     try:
-        d = json.loads(p.stdout or "{}")
+        d = json.loads(p.stdout or "{}") or {}
     except json.JSONDecodeError:
         d = {}
     vids = []

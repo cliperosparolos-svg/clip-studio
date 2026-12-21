@@ -53,6 +53,9 @@ def audit(mp4, clip, render_info, speaker_info, words_in_clip):
         # nunca un plano de una sola persona sin evidencia clara de que es quien habla
         "encuadre_seguro": all(s.get("certainty", 9) >= 1.5 for s in speaker_info["shots"] if s["mode"] == "speaker"),
     }
+    if clip.get("sin_voz"):  # gameplay con música: no aplica voz ni subtítulos
+        checks["habla_en_el_primer_segundo"] = True
+        checks["subtitulos"] = True
     checks = {k: bool(v) for k, v in checks.items()}
     weights = {"duracion_15_60s": 15, "habla_en_el_primer_segundo": 20, "volumen_-16_a_-12_LUFS": 10, "sin_cuadros_negros": 10,
                "subtitulos": 15, "gancho_escrito": 15, "encuadre_seguro": 15}

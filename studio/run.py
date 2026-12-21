@@ -32,6 +32,7 @@ def main(argv=None):
     ap.add_argument("--hasta", type=float, default=0)
     ap.add_argument("--out", default=os.path.join(ROOT, "out"))
     ap.add_argument("--preset", default="veryfast")
+    ap.add_argument("--sin_voz", action="store_true", help="gameplay o video en otro idioma: silenciar, poner música y textos en español")
     a = ap.parse_args(argv)
 
     camp = load_campaign(a.campana)
@@ -50,12 +51,20 @@ def main(argv=None):
     else:
         full = sources.download_full(a.url, work)
     audio_src = full or sources.download_audio(a.url, work)
-    tr = transcribe.transcribe(audio_src, os.path.join(work, "transcript.json"), a.idioma)
+    if a.sin_voz:
+        tr = {"words": [], "segments": [], "engine": "sin voz", "duration": 0}
+    else:
+        tr = transcribe.transcribe(audio_src, os.path.join(work, "transcript.json"), a.idioma)
     print(f"Transcripción: {len(tr['words'])} palabras ({tr['engine']})", flush=True)
     if a.desde or a.hasta:
         tr = dict(tr, segments=[s for s in tr["segments"] if s["start"] >= a.desde and (not a.hasta or s["end"] <= a.hasta)])
 
-    picks = moments.choose(tr, a.clips, camp.get("mercado", "Colombia y México"), a.idioma, camp.get("reglas", ""))
+    if a.sin_voz:
+        from . import visual
+        picks = visual.pick(full or sources.download_full(a.url, work), a.clips, camp)
+        full = full or sources.download_full(a.url, work)
+    else:
+        picks = moments.choose(tr, a.clips, camp.get("mercado", "Colombia y México"), a.idioma, camp.get("reglas", ""))
     print(f"Momentos elegidos: {len(picks)}", flush=True)
     plans = recipes.plan(len(picks), a.tipo, seed=run_id)
     results = []
@@ -69,12 +78,16 @@ def main(argv=None):
         start, end = c["inicio"] - off, c["fin"] - off
         words = [dict(w, start=w["start"] - off, end=w["end"] - off) for w in tr["words"] if w["end"] > c["inicio"] and w["start"] < c["fin"]]
         rec = dict(rec, hook=c.get("gancho", ""))
+        if a.sin_voz:
+            from . import visual
+            rec.update(jumpcut=False, captions="minimal", textos=camp.get("textos_fijos", []),
+                       music_path=visual.music(os.path.join(work, "musica.wav"), c["fin"] - c["inicio"] + 2, seed=i))
         print(f"[{i}/{len(picks)}] {c['inicio']:.0f}-{c['fin']:.0f}s receta={rec['id']}", flush=True)
         try:
             spk = speaker.analyze(vid, start, end)
             mp4 = os.path.join(out, f"clip_{i:02d}.mp4")
             ri = render.render(vid, words, {"start": start, "end": end}, rec, spk, mp4, preset=a.preset)
-            au = audit.audit(mp4, {"start": start, "gancho": c.get("gancho")}, ri, spk, words)
+            au = audit.audit(mp4, {"start": start, "gancho": c.get("gancho"), "sin_voz": a.sin_voz}, ri, spk, words)
         except Exception as e:
             print("  error:", e, flush=True)
             continue

@@ -175,6 +175,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     hook = recipe.get("hook", "")
     if hook:
         ev.append(f"Dialogue: 2,{_t(0)},{_t(min(3.2, dur))},Hook,,0,0,0,,{{\\fad(80,200)\\fscx85\\fscy85\\t(0,120,\\fscx100\\fscy100)}}{_wrap(_esc(hook.upper()), 18)}")
+    for k, txt in enumerate(recipe.get("textos", [])):  # textos fijos en pantalla (p. ej. la marca)
+        ev.append(f"Dialogue: 3,{_t(0)},{_t(dur)},Hook,,0,0,{560 + 90 * k},,{{\\an2\\fs72}}{_esc(txt)}")
     chunks, cur = [], []
     for w in words:
         if cur and (len(cur) >= st["words"] or w["start"] - cur[-1]["end"] > 0.4 or re.search(r"[.,!?;:]$", cur[-1]["w"])):
@@ -232,12 +234,14 @@ def render(video, words_all, clip, recipe, speaker_info, out_path, preset="veryf
         f.write(build_ass(wout, recipe, layout_main, out_dur))
     # audio con los mismos cortes
     sel = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in keeps)
+    music = recipe.get("music_path")
     ass_arg = ass_path.replace(":", "\\:").replace("'", "\\'")
     cmd = ["ffmpeg", "-y", "-v", "error",
            "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-           "-ss", f"{start:.3f}", "-t", f"{dur_src:.3f}", "-i", video,
+           "-ss", f"{start:.3f}", "-t", f"{dur_src:.3f}", "-i", music or video,
            "-filter_complex", f"[0:v]subtitles='{ass_arg}':fontsdir='{FONTS}',format=yuv420p[v];"
-                              f"[1:a]aselect='{sel}',asetpts=N/SR/TB,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]",
+                              + (f"[1:a]atrim=0:{out_dur:.3f},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]" if music else
+                                 f"[1:a]aselect='{sel}',asetpts=N/SR/TB,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]"),
            "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", out_path]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
