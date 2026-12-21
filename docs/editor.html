@@ -106,10 +106,10 @@ const trimA = () => +$('trimA').value / 1000 * dur, trimB = () => Math.max(trimA
 // ---------- plantillas (a partir de lo que más vistas te dio)
 const TPL = {
   noticia: { n: 'Noticia (ColClips)', d: 'Titular en caja blanca y video a pantalla llena, como @colclips___ (482K)', set: { hookStyle: 'noticia', subStyle: 'karaoke', subY: 1290, layout: 'noticia', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
-  viral: { n: 'Viral West', d: 'Como tus 58K: texto arriba, video al centro', set: { hookStyle: 'blanco', subStyle: 'karaoke', layout: 'clasico', filter: 'viva', zoom: 'golpe', shake: false, music: 'no', wmPos: 'arriba' }, sfx: [['whoosh', 0]] },
-  pelea: { n: 'Pelea / drama', d: 'Pantalla completa, golpes y sacudida', set: { hookStyle: 'rojo', subStyle: 'grande', layout: 'full', filter: 'cine', zoom: 'golpe', shake: true, music: 'tension', wmPos: 'arriba' }, sfx: [['boom', 0]], peakSfx: 'impacto' },
-  risa: { n: 'Risa', d: 'Fondo desenfocado, subtítulo limpio', set: { hookStyle: 'amarillo', subStyle: 'minimal', layout: 'blur', filter: 'calida', zoom: 'lento', shake: false, music: 'feliz', wmPos: 'abajo' }, sfx: [['pop', 0]], peakSfx: 'ding' },
-  limpio: { n: 'Limpio', d: 'Solo subtítulos y marca', set: { hookStyle: 'negro', subStyle: 'karaoke', layout: 'clasico', filter: 'none', zoom: 'no', shake: false, music: 'no', wmPos: 'arriba' }, sfx: [] }
+  viral: { n: 'Viral West', d: 'Como tus 58K: texto arriba, video al centro', set: { hookStyle: 'blanco', subStyle: 'karaoke', layout: 'clasico', filter: 'viva', zoom: 'golpe', shake: false, music: 'no', wmPos: 'kick' }, sfx: [['whoosh', 0]] },
+  pelea: { n: 'Pelea / drama', d: 'Pantalla completa, golpes y sacudida', set: { hookStyle: 'rojo', subStyle: 'grande', layout: 'full', filter: 'cine', zoom: 'golpe', shake: true, music: 'tension', wmPos: 'kick' }, sfx: [['boom', 0]], peakSfx: 'impacto' },
+  risa: { n: 'Risa', d: 'Fondo desenfocado, subtítulo limpio', set: { hookStyle: 'amarillo', subStyle: 'minimal', layout: 'blur', filter: 'calida', zoom: 'lento', shake: false, music: 'feliz', wmPos: 'kick' }, sfx: [['pop', 0]], peakSfx: 'ding' },
+  limpio: { n: 'Limpio', d: 'Solo subtítulos y marca', set: { hookStyle: 'negro', subStyle: 'karaoke', layout: 'clasico', filter: 'none', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] }
 };
 $('tpls').innerHTML = Object.entries(TPL).map(([k, t]) => `<button class="tpl" data-k="${k}"><b>${t.n}</b><small>${t.d}</small></button>`).join('');
 function applyTpl(k) {
@@ -243,7 +243,7 @@ async function autoEdit() {
   if (!fileRef) return; const done = []; $('hook').value = '';
   autoNote('⏳ Analizando el video…');
   // 1. plantilla inicial según el audio: muchos picos fuertes = pelea/drama
-  const perMin = peaks.length / Math.max(dur / 60, 0.2); let tipo = perMin >= 6 ? 'pelea' : 'noticia';
+  let tipo = 'noticia'; // el formato que más vistas da; la IA cambia a pelea o risa si el clip lo pide
   const hasKey = !!$('key').value.trim();
   if (hasKey) {
     autoNote('⏳ Transcribiendo y escribiendo el titular…');
@@ -314,7 +314,7 @@ function draw() {
   } else if (s.hook && (s.hookAll || rel < 3.5)) {
     g.font = F(s.hookFont, 72); g.textAlign = 'center'; g.lineJoin = 'round'; const lines = wrap(s.hook.toUpperCase(), 900);
     const st = { blanco: ['#fff', '#111'], negro: ['#111', '#fff'], rojo: ['#e11d2e', '#fff'], amarillo: [null, '#ffd400'] }[s.hookStyle];
-    lines.forEach((l, i) => { const y = 250 + i * 88, w = g.measureText(l).width + 50;
+    lines.forEach((l, i) => { const y = 300 + i * 88, w = g.measureText(l).width + 50;
       if (st[0]) { g.fillStyle = st[0]; g.beginPath(); g.roundRect(W / 2 - w / 2, y - 66, w, 86, 14); g.fill(); } else { g.lineWidth = 12; g.strokeStyle = '#000'; g.strokeText(l, W / 2, y); }
       g.fillStyle = st[1]; g.fillText(l, W / 2, y); });
   }
