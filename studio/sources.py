@@ -10,7 +10,20 @@ def is_drive(url):
     return "drive.google.com" in url or "docs.google.com" in url
 
 
+def _cookies():
+    """Si existe el secreto YT_COOKIES (formato Netscape), yt-dlp lo usa para que YouTube no bloquee el servidor."""
+    txt = os.environ.get("YT_COOKIES", "").strip()
+    if not txt:
+        return []
+    path = os.path.join(os.path.expanduser("~"), ".yt_cookies.txt")
+    if not os.path.exists(path):
+        open(path, "w").write(txt + "\n")
+    return ["--cookies", path]
+
+
 def run(cmd):
+    if cmd and cmd[0] == "yt-dlp":
+        cmd = [cmd[0], *_cookies(), "--extractor-args", "youtube:player_client=default,tv,web_safari", *cmd[1:]]
     p = subprocess.run(cmd, capture_output=True, text=True)
     if p.returncode != 0:
         raise RuntimeError(" ".join(cmd[:4]) + "...\n" + (p.stderr or p.stdout)[-2000:])
