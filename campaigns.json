@@ -1,10 +1,45 @@
 [
-  {"id": "xshot", "nombre": "XSHOT México/LATAM (Roblox)", "cpm": 2.0, "tope_por_clip": 500, "tipo": "streamer",
-   "mercado": "México y LATAM", "mencion": "", "hashtags_fijos": ["#xshot", "#roblox"],
-   "reglas": "Pega aquí las reglas exactas de la campaña al unirte (menciones, hashtags, lo prohibido)."},
-  {"id": "amazon-mx", "nombre": "Amazon Prime Video México (Perfectos Mentirosos)", "cpm": 0.5, "tope_por_clip": 175, "tipo": "serie",
-   "mercado": "México", "mencion": "", "hashtags_fijos": ["#perfectosmentirosos"],
-   "reglas": "Momentos emocionales y de la historia de Jude y Aegan. Pega aquí las reglas exactas al unirte."},
-  {"id": "libre", "nombre": "Sin campaña (crecer la cuenta)", "cpm": 0, "tope_por_clip": 0, "tipo": "streamer",
-   "mercado": "Colombia", "mencion": "", "hashtags_fijos": [], "reglas": ""}
+ {
+  "id": "xshot",
+  "nombre": "XSHOT México/LATAM (Roblox Blitz FPS)",
+  "cpm": 1.5,
+  "tope_por_clip": 600,
+  "tipo": "streamer",
+  "mercado": "México y LATAM (mínimo 30 % de la audiencia)",
+  "mencion": "@xshot",
+  "hashtags_fijos": [
+   "#XSHOT",
+   "#blaster",
+   "#roblox"
+  ],
+  "reglas": "Clips en español. El nombre XSHOT (en mayúsculas, sin guion) debe verse en el texto en pantalla y decirse. Etiquetar @xshot y usar #XSHOT. Gancho de texto en los primeros 2 segundos. Prohibido decir pistola, arma, bala o disparar: usar blaster o dardo. Solo contenido positivo y seguro: nunca apuntar a la cabeza ni a animales. Interacción mínima 0,20 %. Material del paquete de la campaña; si es en inglés, silenciar o poner música y usar texto en español. Formatos: ranking de momentos de Roblox, memes de Roblox, duelos y retos, POV, 'mi abuela es pro de XSHOT'. No mencionar Nerf, Adventure Force ni Dart Zone.",
+  "textos_fijos": [
+   "XSHOT"
+  ],
+  "descripcion_base": "Así se juega XSHOT Blitz FPS en Roblox"
+ },
+ {
+  "id": "amazon-mx",
+  "nombre": "Amazon Prime Video México (Perfectos Mentirosos)",
+  "cpm": 0.5,
+  "tope_por_clip": 175,
+  "tipo": "serie",
+  "mercado": "México",
+  "mencion": "",
+  "hashtags_fijos": [
+   "#perfectosmentirosos"
+  ],
+  "reglas": "NO ELEGIBLE desde Colombia: exige vivir en México y 60 % de audiencia mexicana."
+ },
+ {
+  "id": "libre",
+  "nombre": "Sin campaña (crecer la cuenta)",
+  "cpm": 0,
+  "tope_por_clip": 0,
+  "tipo": "streamer",
+  "mercado": "Colombia",
+  "mencion": "",
+  "hashtags_fijos": [],
+  "reglas": ""
+ }
 ]
