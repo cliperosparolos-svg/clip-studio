@@ -236,6 +236,11 @@ function chunks() { const out = []; let cur = []; const per = { grande: 2, karao
 // ---------- dibujo
 const FILTERS = { none: 'none', viva: 'contrast(1.15) saturate(1.35)', calida: 'sepia(0.18) saturate(1.2) contrast(1.05)', cine: 'contrast(1.2) saturate(0.85) brightness(0.95)', fria: 'hue-rotate(-12deg) saturate(1.1) contrast(1.08)', bn: 'grayscale(1) contrast(1.2)' };
 function wrap(text, maxW) { const ws = text.split(' '), lines = []; let l = ''; for (const w of ws) { const t = l ? l + ' ' + w : w; if (g.measureText(t).width > maxW && l) { lines.push(l); l = w; } else l = t; } if (l) lines.push(l); return lines; }
+const kickImg = new Image(); kickImg.src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MiAyNCIgd2lkdGg9IjcyMCIgaGVpZ2h0PSIyNDAiPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTAgLjAyOGg3Ljd2NS4zMmgyLjU2MXYtMi42NmgyLjU2MlYuMDI4aDcuN3Y3Ljk5NkgxNy45NnYyLjY2aC0yLjU2MnYyLjY2aDIuNTYydjIuNjZoMi41NjJWMjRoLTcuNjk5di0yLjY2aC0yLjU2MnYtMi42Nkg3LjdWMjRIMFYuMDI4WiIvPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTIzLjExMy4wMjhoNy42OTlWMjRoLTcuN1YuMDI4WiIvPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTM1Ljk1LjAyOHYyLjY2aC0yLjU2MnYxOC42MzhoMi41NjJ2Mi42NmgxMi44MzhWMTUuOTloLTcuN1Y3Ljk5NGg3LjdWMEgzNS45NXYuMDI4WiIvPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTUxLjM2NC4wMjhoNy43djUuMzJoMi41NjF2LTIuNjZoMi41NjJWLjAyOGg3Ljd2Ny45OTZoLTIuNTYzdjIuNjZoLTIuNTYydjIuNjZoMi41NjN2Mi42NmgyLjU2MVYyNGgtNy42OTl2LTIuNjZoLTIuNTYydi0yLjY2aC0yLjU2MlYyNGgtNy42OTlWLjAyOFoiLz48L3N2Zz4=';
+function drawKick(cx, y, w) { // logo oficial de Kick (verde, fondo transparente)
+  const wmv = $('wm2').value.trim();
+  if (/^kick$/i.test(wmv) && kickImg.complete && kickImg.naturalWidth) { const h = w / 3; g.save(); g.globalAlpha = 0.95; g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 18; g.drawImage(kickImg, cx - w / 2, y, w, h); g.restore(); return; }
+  g.font = '800 30px Montserrat'; g.textAlign = 'center'; const tw = g.measureText(wmv).width + 30; g.fillStyle = '#53fc18'; g.beginPath(); g.roundRect(cx - tw / 2, y, tw, 44, 10); g.fill(); g.fillStyle = '#000'; g.fillText(wmv, cx, y + 32); }
 function drawGiga(x, y, size) { // insignia GIGA CLIPS (verde lima y negro)
   if (logoImg) { const lw = logoImg.width * size / logoImg.height; g.drawImage(logoImg, x, y, lw, size); return; }
   g.save(); g.fillStyle = '#c8f31d'; g.beginPath(); g.roundRect(x, y, size * 1.9, size * 0.62, 14); g.fill();
@@ -267,13 +272,13 @@ function draw() {
       g.fillStyle = st[1]; g.fillText(l, W / 2, y); });
   }
   // marca de agua
-  if (s.wmPos === 'kick') { drawGiga(40, 40, 120); if (s.wm2) { g.font = '900 110px Montserrat'; g.textAlign = 'center'; g.globalAlpha = 0.92; g.lineWidth = 14; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(s.wm2, W / 2, 1480); g.fillStyle = '#fff'; g.fillText(s.wm2, W / 2, 1480); g.globalAlpha = 1; } }
+  if (s.wmPos === 'kick') { drawGiga(40, 40, 120); if (s.wm2) drawKick(W / 2, 1450, 300); }
   else {
   const wy = s.wmPos === 'arriba' ? (s.hook ? 250 + 88 * 2 + 10 : 200) : 1560;
   g.textAlign = 'center'; g.globalAlpha = 0.9;
   if (logoImg) drawGiga(W / 2 - 90, wy - 80, 95);
   else if (s.wm1) { g.font = '900 44px Montserrat'; g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(s.wm1, W / 2, wy); g.fillStyle = '#fff'; g.fillText(s.wm1, W / 2, wy); }
-  if (s.wm2) { g.font = '800 30px Montserrat'; const w = g.measureText(s.wm2).width + 30; g.fillStyle = '#53fc18'; g.beginPath(); g.roundRect(W / 2 - w / 2, wy + 18, w, 44, 10); g.fill(); g.fillStyle = '#000'; g.fillText(s.wm2, W / 2, wy + 50); }
+  if (s.wm2) drawKick(W / 2, wy + 22, 130);
   g.globalAlpha = 1;
   }
   // subtítulos
