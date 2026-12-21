@@ -375,7 +375,7 @@ $('export').onclick = async () => {
   const tick = setInterval(() => { if (!exporting) return clearInterval(tick); $('bar').firstElementChild.style.width = (100 * (vid.currentTime - trimA()) / (trimB() - trimA())) + '%'; }, 200);
 };
 vid.addEventListener('ended', () => { if (exporting) finishExport(); });
-function finishExport() { exporting = false; vid.pause(); stopMusic(); setTimeout(() => rec && rec.state !== 'inactive' && rec.stop(), 300); $('bar').firstElementChild.style.width = '100%'; }
+function finishExport() { exporting = false; vid.pause(); stopMusic(); setTimeout(() => { vid.currentTime = trimA(); }, 600); setTimeout(() => rec && rec.state !== 'inactive' && rec.stop(), 300); $('bar').firstElementChild.style.width = '100%'; }
 
 // ---------- descripción
 function makeCaption() { const h = $('hook').value.trim();
