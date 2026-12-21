@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor Awebardo Clips</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1012;--card:#1a1b1f;--line:#2b2d33;--ink:#f1f1f1;--muted:#9a9ca3;--acc:#53fc18;--hot:#ffd400}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Montserrat,system-ui,sans-serif}
+header{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;font-weight:900}header span{color:var(--muted);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;padding:18px;max-width:1300px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:sticky;top:10px;align-self:start}
+canvas#view{width:100%;aspect-ratio:9/16;background:#000;border-radius:14px;display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;margin:0 0 10px;font-weight:800}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+label{font-size:13px;color:var(--muted)}
+button,select,input[type=text],input[type=password],textarea{font:inherit;font-size:14px;background:#24262c;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:40px}
+button{cursor:pointer;font-weight:700}button:hover{border-color:#555}
+button.main{background:var(--acc);color:#071;border-color:var(--acc)}
+button.sel{outline:2px solid var(--hot)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+textarea{width:100%;min-height:90px}
+.tpls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.tpl{text-align:left;padding:10px}.tpl b{display:block}.tpl small{color:var(--muted);font-weight:600}
+.drop{border:2px dashed #3a3d44;border-radius:12px;padding:22px;text-align:center;color:var(--muted);cursor:pointer}
+.note{color:var(--muted);font-size:12px}
+.chips span{display:inline-block;background:#24262c;border-radius:99px;padding:3px 9px;margin:2px;font-size:12px}
+.sfx{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
+#bar{height:8px;background:#24262c;border-radius:9px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--acc)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><h1>Editor Awebardo Clips</h1><span>Sube el clip recortado, elige una plantilla, ajusta y descarga. Todo pasa en tu navegador.</span></header>
+<main>
+<div class="stage">
+  <canvas id="view" width="1080" height="1920"></canvas>
+  <div class="row"><button id="play">▶ Reproducir</button><input id="seek" type="range" min="0" max="1000" value="0" style="flex:1"></div>
+  <div class="row"><label>Inicio <b id="tA">0.0</b> s</label><input id="trimA" type="range" min="0" max="1000" value="0"></div>
+  <div class="row"><label>Fin <b id="tB">0.0</b> s</label><input id="trimB" type="range" min="0" max="1000" value="1000"></div>
+  <div class="card"><div class="row"><button class="main" id="export">⬇ Exportar video</button><span id="expInfo" class="note"></span></div><div id="bar"><i></i></div></div>
+</div>
+<div>
+  <div class="card"><div class="drop" id="drop">Arrastra aquí tu clip o haz clic para elegirlo<br><small>MP4 o MOV, idealmente de 15 a 45 segundos</small></div><input type="file" id="file" accept="video/*" hidden></div>
+
+  <div class="card"><h2>1 · Plantilla</h2><div class="tpls" id="tpls"></div>
+    <p class="note">Basadas en tus 99 videos: el 67 % de tus vistas vino de 8 clips de conflicto o humor de West y Mazza, con un texto corto arriba y el video horizontal al centro.</p></div>
+
+  <div class="card"><h2>2 · Gancho (texto de arriba)</h2>
+    <input type="text" id="hook" placeholder="Ej: Mazza opaca a Chanty 😳" style="width:100%">
+    <div class="row"><select id="hookStyle"><option value="blanco">Caja blanca</option><option value="negro">Caja negra</option><option value="rojo">Caja roja</option><option value="amarillo">Amarillo con borde</option></select>
+    <label><input type="checkbox" id="hookAll" checked> Todo el clip</label></div>
+    <p class="note">Lo que mejor te funcionó: 3 a 7 palabras, con nombres (West, Mazza, Chanty) y un verbo fuerte.</p></div>
+
+  <div class="card"><h2>3 · Subtítulos</h2>
+    <div class="row"><select id="subStyle"><option value="karaoke">Karaoke amarillo</option><option value="grande">MAYÚSCULAS grandes</option><option value="caja">Caja roja</option><option value="minimal">Mínimo blanco</option><option value="no">Sin subtítulos</option></select>
+      <label>Altura</label><input type="range" id="subY" min="900" max="1650" value="1380" style="width:140px"></div>
+    <div class="row"><input type="password" id="key" placeholder="Clave de Groq (se guarda solo en este navegador)" style="flex:1"><button id="auto">✨ Subtítulos automáticos</button></div>
+    <textarea id="subs" placeholder="O escribe aquí lo que dicen y se reparte solo en el tiempo"></textarea>
+    <p class="note" id="subInfo">La transcripción automática usa tu clave gratuita de Groq (console.groq.com → API Keys).</p></div>
+
+  <div class="card"><h2>4 · Imagen</h2>
+    <div class="row"><label>Encuadre</label><select id="layout"><option value="clasico">Clásico: video al centro, fondo negro</option><option value="blur">Video al centro, fondo desenfocado</option><option value="full">Pantalla completa (recorte vertical)</option></select></div>
+    <div class="row" id="panRow"><label>Mover encuadre</label><input type="range" id="pan" min="0" max="100" value="50"></div>
+    <div class="row"><label>Filtro</label><select id="filter"><option value="none">Ninguno</option><option value="viva">Viva</option><option value="calida">Cálida</option><option value="cine">Cine</option><option value="fria">Fría</option><option value="bn">Blanco y negro</option></select></div>
+    <div class="row"><label>Zoom</label><select id="zoom"><option value="no">Sin zoom</option><option value="golpe">Golpe en los gritos y risas</option><option value="lento">Acercamiento lento</option></select>
+      <label><input type="checkbox" id="shake"> Sacudida en los golpes</label></div>
+    <div class="row"><label><input type="checkbox" id="progress" checked> Barra de progreso</label></div></div>
+
+  <div class="card"><h2>5 · Marca de agua</h2>
+    <div class="row"><input type="text" id="wm1" value="AWEBARDO CLIPS" style="flex:1"><input type="text" id="wm2" value="kick.com/westcol" style="flex:1"></div>
+    <div class="row"><label>Logo propio (PNG, opcional)</label><input type="file" id="logo" accept="image/png,image/*"></div>
+    <div class="row"><label>Posición</label><select id="wmPos"><option value="arriba">Arriba, bajo el gancho</option><option value="abajo">Abajo del video</option></select></div></div>
+
+  <div class="card"><h2>6 · Sonidos sin copyright</h2>
+    <div class="row"><label>Música de fondo</label><select id="music"><option value="no">Ninguna</option><option value="trap">Trap suave</option><option value="tension">Tensión</option><option value="feliz">Divertida</option></select>
+      <label>Volumen</label><input type="range" id="musicVol" min="0" max="100" value="18" style="width:120px"></div>
+    <div class="row"><select id="sfxType"><option value="whoosh">Whoosh</option><option value="impacto">Impacto</option><option value="boom">Boom bajo</option><option value="ding">Ding</option><option value="pop">Pop</option><option value="alarma">Alarma</option></select>
+      <button id="addSfx">+ Añadir en el segundo actual</button><button id="testSfx">Escuchar</button></div>
+    <div id="sfxList"></div>
+    <p class="note">Los sonidos y la música se generan aquí mismo, así que no tienen derechos de autor. Si usas un sonido en tendencia de TikTok, agrégalo en la app al subir el video, al 5–10 %.</p></div>
+
+  <div class="card"><h2>Descripción sugerida para TikTok</h2><textarea id="caption"></textarea><button id="copyCap">Copiar</button>
+    <p class="note">Publica entre 1:00 y 4:00 p. m. (tu mejor franja: mediana de 1.030–1.420 vistas). Termina con un llamado a seguir para llegar a 100 seguidores.</p></div>
+</div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const W = 1080, H = 1920, cv = $('view'), g = cv.getContext('2d');
+const vid = document.createElement('video'); vid.playsInline = true; vid.crossOrigin = 'anonymous';
+const small = document.createElement('canvas'); small.width = 54; small.height = 96; const sg = small.getContext('2d');
+let words = [], peaks = [], sfx = [], logoImg = null, dur = 0, actx = null, srcNode = null, master = null, musicNode = null, exporting = false;
+const S = () => ({ hook: $('hook').value, hookStyle: $('hookStyle').value, hookAll: $('hookAll').checked, sub: $('subStyle').value, subY: +$('subY').value,
+  layout: $('layout').value, pan: +$('pan').value / 100, filter: $('filter').value, zoom: $('zoom').value, shake: $('shake').checked, progress: $('progress').checked,
+  wm1: $('wm1').value, wm2: $('wm2').value, wmPos: $('wmPos').value, music: $('music').value, musicVol: +$('musicVol').value / 100 });
+const trimA = () => +$('trimA').value / 1000 * dur, trimB = () => Math.max(trimA() + 1, +$('trimB').value / 1000 * dur);
+
+// ---------- plantillas (a partir de lo que más vistas te dio)
+const TPL = {
+  viral: { n: 'Viral West', d: 'Como tus 58K: texto arriba, video al centro', set: { hookStyle: 'blanco', subStyle: 'karaoke', layout: 'clasico', filter: 'viva', zoom: 'golpe', shake: false, music: 'no', wmPos: 'arriba' }, sfx: [['whoosh', 0]] },
+  pelea: { n: 'Pelea / drama', d: 'Pantalla completa, golpes y sacudida', set: { hookStyle: 'rojo', subStyle: 'grande', layout: 'full', filter: 'cine', zoom: 'golpe', shake: true, music: 'tension', wmPos: 'arriba' }, sfx: [['boom', 0]], peakSfx: 'impacto' },
+  risa: { n: 'Risa', d: 'Fondo desenfocado, subtítulo limpio', set: { hookStyle: 'amarillo', subStyle: 'minimal', layout: 'blur', filter: 'calida', zoom: 'lento', shake: false, music: 'feliz', wmPos: 'abajo' }, sfx: [['pop', 0]], peakSfx: 'ding' },
+  limpio: { n: 'Limpio', d: 'Solo subtítulos y marca', set: { hookStyle: 'negro', subStyle: 'karaoke', layout: 'clasico', filter: 'none', zoom: 'no', shake: false, music: 'no', wmPos: 'arriba' }, sfx: [] }
+};
+$('tpls').innerHTML = Object.entries(TPL).map(([k, t]) => `<button class="tpl" data-k="${k}"><b>${t.n}</b><small>${t.d}</small></button>`).join('');
+function applyTpl(k) {
+  const t = TPL[k];
+  for (const [f, v] of Object.entries(t.set)) { const e = $(f === 'subStyle' ? 'subStyle' : f); if (!e) continue; if (e.type === 'checkbox') e.checked = v; else e.value = v; }
+  sfx = t.sfx.map(([type, at]) => ({ type, at }));
+  if (t.peakSfx) peaks.slice(0, 2).forEach(p => sfx.push({ type: t.peakSfx, at: p }));
+  document.querySelectorAll('.tpl').forEach(b => b.classList.toggle('sel', b.dataset.k === k));
+  renderSfx(); updateMusic(); $('panRow').style.display = $('layout').value === 'full' ? '' : 'none';
+}
+document.querySelectorAll('.tpl').forEach(b => b.onclick = () => applyTpl(b.dataset.k));
+
+// ---------- cargar video
+$('drop').onclick = () => $('file').click();
+$('drop').ondragover = e => e.preventDefault();
+$('drop').ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); };
+$('file').onchange = e => e.target.files[0] && load(e.target.files[0]);
+let fileRef = null;
+async function load(f) {
+  fileRef = f; vid.src = URL.createObjectURL(f); words = []; $('subs').value = '';
+  await new Promise(r => vid.onloadedmetadata = r);
+  dur = vid.duration; $('drop').innerHTML = `✅ ${f.name.replace(/[<>&]/g, '')} · ${dur.toFixed(1)} s<br><small>Clic para cambiar</small>`;
+  $('trimA').value = 0; $('trimB').value = 1000; vid.currentTime = 0; updTrim();
+  try { // picos de volumen para zooms y sonidos
+    const ab = await f.arrayBuffer(); const oc = new OfflineAudioContext(1, 44100, 44100);
+    const buf = await oc.decodeAudioData(ab); const d = buf.getChannelData(0), hop = Math.floor(buf.sampleRate / 10), rms = [];
+    for (let i = 0; i + hop < d.length; i += hop) { let s = 0; for (let j = i; j < i + hop; j++) s += d[j] * d[j]; rms.push(Math.sqrt(s / hop)); }
+    const thr = [...rms].sort((a, b) => a - b)[Math.floor(rms.length * 0.93)] || 1; peaks = []; let last = -9;
+    rms.forEach((v, i) => { const t = i / 10; if (v >= thr && t - last > 2.5) { peaks.push(t); last = t; } });
+  } catch (e) { peaks = []; }
+  if (!document.querySelector('.tpl.sel')) applyTpl('viral');
+  makeCaption();
+}
+function updTrim() { $('tA').textContent = trimA().toFixed(1); $('tB').textContent = trimB().toFixed(1); }
+$('trimA').oninput = $('trimB').oninput = () => { updTrim(); vid.currentTime = trimA(); };
+$('seek').oninput = () => { if (dur) vid.currentTime = trimA() + (+$('seek').value / 1000) * (trimB() - trimA()); };
+
+// ---------- audio
+function ensureAudio() {
+  if (actx) return; actx = new AudioContext(); srcNode = actx.createMediaElementSource(vid); master = actx.createGain();
+  srcNode.connect(master); master.connect(actx.destination);
+}
+const SFX = {
+  whoosh: (c, t) => { const n = noise(c, 0.45, t); const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(4000, t + 0.4); return env(c, n, f, t, 0.45, 0.5); },
+  impacto: (c, t) => { const o = c.createOscillator(); o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.35); const n = noise(c, 0.2, t); const m = c.createGain(); o.connect(m); n.connect(m); return env(c, m, null, t, 0.4, 0.9, o); },
+  boom: (c, t) => { const o = c.createOscillator(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + 1.2); return env(c, o, null, t, 1.3, 1.0, o); },
+  ding: (c, t) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = 1320; return env(c, o, null, t, 0.9, 0.35, o); },
+  pop: (c, t) => { const o = c.createOscillator(); o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(200, t + 0.08); return env(c, o, null, t, 0.12, 0.5, o); },
+  alarma: (c, t) => { const o = c.createOscillator(); o.type = 'square'; for (let i = 0; i < 6; i++) o.frequency.setValueAtTime(i % 2 ? 660 : 880, t + i * 0.15); return env(c, o, null, t, 0.9, 0.15, o); }
+};
+function noise(c, len, t0) { const b = c.createBuffer(1, c.sampleRate * len, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; s.start(t0); return s; }
+function env(c, src, filt, t, len, vol, osc) {
+  const gn = c.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  (filt ? (src.connect(filt), filt) : src).connect(gn); gn.connect(master);
+  if (osc) { osc.start(t); osc.stop(t + len + 0.05); }
+  return gn;
+}
+function playSfx(type, when) { ensureAudio(); SFX[type](actx, when ?? actx.currentTime); }
+$('testSfx').onclick = () => playSfx($('sfxType').value);
+$('addSfx').onclick = () => { sfx.push({ type: $('sfxType').value, at: Math.max(0, vid.currentTime - trimA()) }); renderSfx(); };
+function renderSfx() {
+  $('sfxList').innerHTML = sfx.map((s, i) => `<div class="sfx"><span>${s.type} · ${s.at.toFixed(1)} s</span><button data-i="${i}">Quitar</button></div>`).join('') || '<p class="note">Sin sonidos.</p>';
+  $('sfxList').querySelectorAll('button').forEach(b => b.onclick = () => { sfx.splice(+b.dataset.i, 1); renderSfx(); });
+}
+function musicBuffer(style, seconds) {
+  const sr = 44100, n = Math.floor(sr * seconds), b = actx.createBuffer(1, n, sr), d = b.getChannelData(0);
+  const bpm = { trap: 140, tension: 90, feliz: 120 }[style], beat = 60 / bpm;
+  const roots = { trap: [55, 55, 65.4, 49], tension: [55, 58.3, 55, 51.9], feliz: [65.4, 87.3, 98, 73.4] }[style];
+  for (let k = 0; k * beat < seconds; k++) {
+    const i0 = Math.floor(k * beat * sr);
+    const kickOn = style === 'trap' ? (k % 4 === 0 || k % 8 === 3) : (k % 2 === 0);
+    if (kickOn) for (let j = 0; j < sr * 0.25 && i0 + j < n; j++) { const t = j / sr; d[i0 + j] += Math.sin(2 * Math.PI * (45 + 80 * Math.exp(-t * 25)) * t) * Math.exp(-t * 9) * 0.8; }
+    if (k % 4 === 2) for (let j = 0; j < sr * 0.12 && i0 + j < n; j++) d[i0 + j] += (Math.random() * 2 - 1) * Math.exp(-j / sr * 28) * 0.3;
+    for (let h = 0; h < (style === 'trap' ? 2 : 1); h++) { const s0 = i0 + Math.floor(h * beat / 2 * sr); for (let j = 0; j < sr * 0.025 && s0 + j < n; j++) d[s0 + j] += (Math.random() * 2 - 1) * 0.08; }
+    const f = roots[Math.floor(k / 4) % 4];
+    for (let j = 0; j < beat * sr && i0 + j < n; j++) { const t = j / sr; d[i0 + j] += (style === 'tension' ? Math.sin(2 * Math.PI * f * 2 * t) * 0.15 : Math.sign(Math.sin(2 * Math.PI * f * t)) * 0.12) * Math.exp(-t * 2.5); }
+  }
+  let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] /= mx || 1;
+  return b;
+}
+let musicGain = null;
+function updateMusic() { if (musicGain) musicGain.gain.value = S().music === 'no' ? 0 : S().musicVol; }
+$('music').onchange = $('musicVol').oninput = updateMusic;
+function startMusic(offset) {
+  stopMusic(); if (S().music === 'no' || !dur) return;
+  musicNode = actx.createBufferSource(); musicNode.buffer = musicBuffer(S().music, Math.max(4, trimB() - trimA() + 1));
+  musicGain = actx.createGain(); musicGain.gain.value = S().musicVol; musicNode.connect(musicGain); musicGain.connect(master); musicNode.start(0, Math.max(0, offset));
+}
+function stopMusic() { try { musicNode && musicNode.stop(); } catch (e) { } musicNode = null; }
+let scheduled = [];
+function scheduleSfx(fromRel) { scheduled.forEach(n => { try { n.disconnect(); } catch (e) { } }); scheduled = [];
+  sfx.forEach(s => { if (s.at >= fromRel - 0.05) scheduled.push(SFX[s.type](actx, actx.currentTime + (s.at - fromRel))); }); }
+
+// ---------- reproducción
+$('play').onclick = async () => {
+  if (!dur) return; ensureAudio(); await actx.resume();
+  if (vid.paused) { if (vid.currentTime < trimA() || vid.currentTime >= trimB()) vid.currentTime = trimA(); const rel = vid.currentTime - trimA(); startMusic(rel); scheduleSfx(rel); await vid.play(); $('play').textContent = '⏸ Pausa'; }
+  else { vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir'; }
+};
+
+// ---------- subtítulos
+$('key').value = (() => { try { return localStorage.getItem('groqKey') || ''; } catch (e) { return ''; } })();
+$('auto').onclick = async () => {
+  const key = $('key').value.trim(); if (!fileRef) return alertNote('Primero sube un clip.'); if (!key) return alertNote('Pega tu clave de Groq.');
+  try { localStorage.setItem('groqKey', key); } catch (e) { }
+  alertNote('Transcribiendo…'); const fd = new FormData();
+  fd.append('file', fileRef, fileRef.name || 'clip.mp4'); fd.append('model', 'whisper-large-v3-turbo'); fd.append('language', 'es');
+  fd.append('response_format', 'verbose_json'); fd.append('timestamp_granularities[]', 'word');
+  try {
+    const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
+    if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 160));
+    const j = await r.json(); words = (j.words || []).map(w => ({ w: w.word.trim(), s: w.start, e: w.end }));
+    $('subs').value = words.map(w => w.w).join(' '); alertNote(`Listo: ${words.length} palabras. Puedes corregirlas en el cuadro.`); makeCaption();
+  } catch (e) { alertNote('No se pudo transcribir: ' + e.message + '. Si el archivo pesa más de 25 MB, recórtalo o escribe el texto a mano.'); }
+};
+function alertNote(t) { $('subInfo').textContent = t; }
+$('subs').oninput = () => { // corrige palabras manteniendo tiempos; si cambia la cantidad, reparte en el tiempo
+  const toks = $('subs').value.split(/\s+/).filter(Boolean);
+  if (words.length === toks.length) words = words.map((w, i) => ({ ...w, w: toks[i] }));
+  else { const a = trimA(), span = (trimB() - a) / Math.max(toks.length, 1); words = toks.map((w, i) => ({ w, s: a + i * span, e: a + (i + 0.85) * span })); }
+};
+function chunks() { const out = []; let cur = []; const per = { grande: 2, karaoke: 3, caja: 4, minimal: 5 }[S().sub] || 3;
+  for (const w of words) { if (cur.length && (cur.length >= per || w.s - cur[cur.length - 1].e > 0.5 || /[.,!?]$/.test(cur[cur.length - 1].w))) { out.push(cur); cur = []; } cur.push(w); }
+  if (cur.length) out.push(cur); return out; }
+
+// ---------- dibujo
+const FILTERS = { none: 'none', viva: 'contrast(1.15) saturate(1.35)', calida: 'sepia(0.18) saturate(1.2) contrast(1.05)', cine: 'contrast(1.2) saturate(0.85) brightness(0.95)', fria: 'hue-rotate(-12deg) saturate(1.1) contrast(1.08)', bn: 'grayscale(1) contrast(1.2)' };
+function wrap(text, maxW) { const ws = text.split(' '), lines = []; let l = ''; for (const w of ws) { const t = l ? l + ' ' + w : w; if (g.measureText(t).width > maxW && l) { lines.push(l); l = w; } else l = t; } if (l) lines.push(l); return lines; }
+function draw() {
+  const s = S(); g.save(); g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  if (!dur || vid.readyState < 2) { g.fillStyle = '#666'; g.font = '800 48px Montserrat'; g.textAlign = 'center'; g.fillText('Sube un clip para empezar', W / 2, H / 2); g.restore(); return; }
+  const t = vid.currentTime, rel = t - trimA(), len = trimB() - trimA();
+  let z = 1; if (s.zoom === 'lento') z = 1 + 0.08 * Math.min(1, rel / len);
+  if (s.zoom === 'golpe') for (const p of peaks) { const d = t - p; if (d >= 0 && d < 1.1) z = Math.max(z, 1 + 0.14 * (d < 0.1 ? d / 0.1 : d > 0.6 ? Math.max(0, 1 - (d - 0.6) / 0.5) : 1)); }
+  let sx = 0, sy = 0; if (s.shake) for (const p of peaks) { const d = t - p; if (d >= 0 && d < 0.25) { const a = 16 * (1 - d / 0.25); sx = a * Math.sin(d * 90); sy = a * Math.cos(d * 70); } }
+  const vw = vid.videoWidth, vh = vid.videoHeight;
+  if (s.layout === 'blur') { sg.drawImage(vid, 0, 0, 54, 96); g.filter = 'brightness(0.55)'; g.imageSmoothingQuality = 'low'; g.drawImage(small, 0, 0, W, H); g.filter = 'none'; }
+  g.filter = FILTERS[s.filter]; g.translate(W / 2 + sx, H / 2 + sy); g.scale(z, z);
+  if (s.layout === 'full') { const sc = Math.max(W / vw, H / vh), dw = vw * sc, dh = vh * sc; const ox = (W - dw) * s.pan; g.drawImage(vid, -W / 2 + ox, -dh / 2, dw, dh); }
+  else { const sc = Math.min(W / vw, (H * 0.62) / vh), dw = vw * sc, dh = vh * sc; g.drawImage(vid, -dw / 2, -dh / 2 + (vh < vw ? 0 : 0), dw, dh); }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
+  // gancho
+  if (s.hook && (s.hookAll || rel < 3.5)) {
+    g.font = '900 70px Montserrat'; g.textAlign = 'center'; const lines = wrap(s.hook.toUpperCase(), 900);
+    const st = { blanco: ['#fff', '#111'], negro: ['#111', '#fff'], rojo: ['#e11d2e', '#fff'], amarillo: [null, '#ffd400'] }[s.hookStyle];
+    lines.forEach((l, i) => { const y = 250 + i * 88, w = g.measureText(l).width + 50;
+      if (st[0]) { g.fillStyle = st[0]; g.beginPath(); g.roundRect(W / 2 - w / 2, y - 66, w, 86, 14); g.fill(); } else { g.lineWidth = 12; g.strokeStyle = '#000'; g.strokeText(l, W / 2, y); }
+      g.fillStyle = st[1]; g.fillText(l, W / 2, y); });
+  }
+  // marca de agua
+  const wy = s.wmPos === 'arriba' ? (s.hook ? 250 + 88 * 2 + 10 : 200) : 1560;
+  g.textAlign = 'center'; g.globalAlpha = 0.9;
+  if (logoImg) { const lh = 90, lw = logoImg.width * lh / logoImg.height; g.drawImage(logoImg, W / 2 - lw / 2, wy - 70, lw, lh); }
+  else if (s.wm1) { g.font = '900 44px Montserrat'; g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(s.wm1, W / 2, wy); g.fillStyle = '#fff'; g.fillText(s.wm1, W / 2, wy); }
+  if (s.wm2) { g.font = '800 30px Montserrat'; const w = g.measureText(s.wm2).width + 30; g.fillStyle = '#53fc18'; g.beginPath(); g.roundRect(W / 2 - w / 2, wy + 18, w, 44, 10); g.fill(); g.fillStyle = '#000'; g.fillText(s.wm2, W / 2, wy + 50); }
+  g.globalAlpha = 1;
+  // subtítulos
+  if (s.sub !== 'no' && words.length) {
+    const ch = chunks().find(c => t >= c[0].s - 0.05 && t <= c[c.length - 1].e + 0.25);
+    if (ch) {
+      const big = s.sub === 'grande', fs = big ? 104 : s.sub === 'minimal' ? 62 : 82; g.font = `900 ${fs}px Montserrat`; g.textAlign = 'left';
+      const toks = ch.map(w => (s.sub === 'minimal' || s.sub === 'caja') ? w.w : w.w.toUpperCase()), sp = g.measureText(' ').width;
+      const widths = toks.map(x => g.measureText(x).width), total = widths.reduce((a, b) => a + b, 0) + sp * (toks.length - 1);
+      let x = W / 2 - total / 2; const y = s.subY;
+      if (s.sub === 'caja') { g.fillStyle = '#d61f2c'; g.beginPath(); g.roundRect(x - 24, y - fs * 0.85, total + 48, fs * 1.15, 14); g.fill(); }
+      toks.forEach((tk, i) => { const on = t >= ch[i].s && t < (ch[i + 1] ? ch[i + 1].s : ch[i].e + 0.2);
+        const col = s.sub === 'karaoke' ? (on ? '#ffd400' : '#fff') : s.sub === 'grande' ? (on ? '#53fc18' : '#fff') : '#fff';
+        if (s.sub !== 'caja') { g.lineWidth = big ? 16 : 12; g.strokeStyle = '#000'; g.lineJoin = 'round'; g.strokeText(tk, x, y); }
+        const pop = on && s.sub !== 'minimal' ? 1.08 : 1; g.save(); g.translate(x + widths[i] / 2, y); g.scale(pop, pop); g.fillStyle = col; g.fillText(tk, -widths[i] / 2, 0); g.restore();
+        x += widths[i] + sp; });
+    }
+  }
+  if (s.progress) { g.fillStyle = '#53fc18'; g.fillRect(0, 0, W * Math.max(0, Math.min(1, rel / len)), 10); }
+  g.restore();
+}
+function loop() { draw(); if (dur && !exporting && !vid.paused) $('seek').value = 1000 * (vid.currentTime - trimA()) / (trimB() - trimA());
+  if (!vid.paused && vid.currentTime >= trimB()) { if (exporting) finishExport(); else { vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir'; } }
+  requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+['change', 'input'].forEach(ev => document.querySelectorAll('select,input[type=checkbox]').forEach(e => e.addEventListener(ev, () => { $('panRow').style.display = $('layout').value === 'full' ? '' : 'none'; })));
+$('logo').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => logoImg = im; im.src = URL.createObjectURL(f); };
+
+// ---------- exportar
+let rec = null, chunksRec = [], recDest = null;
+$('export').onclick = async () => {
+  if (!dur || exporting) return; ensureAudio(); await actx.resume();
+  recDest = recDest || actx.createMediaStreamDestination(); master.connect(recDest);
+  const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...recDest.stream.getAudioTracks()]);
+  const types = ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+  const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+  rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192e3 }); chunksRec = [];
+  rec.ondataavailable = e => e.data.size && chunksRec.push(e.data);
+  rec.onstop = () => { const blob = new Blob(chunksRec, { type: mime || 'video/webm' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `awebardo_${Date.now()}.${mime.includes('mp4') ? 'mp4' : 'webm'}`; document.body.appendChild(a); a.click(); a.remove();
+    $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${mime.includes('mp4') ? 'MP4' : 'WebM'}). Revisa tus descargas.`; master.disconnect(recDest); };
+  exporting = true; vid.pause(); vid.currentTime = trimA(); await new Promise(r => vid.onseeked = r);
+  rec.start(500); startMusic(0); scheduleSfx(0); await vid.play();
+  $('expInfo').textContent = 'Grabando en tiempo real… no cambies de pestaña.';
+  const tick = setInterval(() => { if (!exporting) return clearInterval(tick); $('bar').firstElementChild.style.width = (100 * (vid.currentTime - trimA()) / (trimB() - trimA())) + '%'; }, 200);
+};
+function finishExport() { exporting = false; vid.pause(); stopMusic(); setTimeout(() => rec && rec.state !== 'inactive' && rec.stop(), 300); $('bar').firstElementChild.style.width = '100%'; }
+
+// ---------- descripción
+function makeCaption() { const h = $('hook').value.trim();
+  const topic = /mazza/i.test(h + $('subs').value) ? '#tomasmazza' : '#westcolclips';
+  $('caption').value = `${h || 'Lo de West no tiene nombre'} 😂 Sigue para más clips de West 🔥 #westcol #kick ${topic} #kickcolombia #fyp`; }
+$('hook').oninput = makeCaption;
+$('copyCap').onclick = () => navigator.clipboard.writeText($('caption').value).then(() => $('copyCap').textContent = 'Copiado ✓').catch(() => { });
+renderSfx();
+}
+</script>
+</body>
+</html>
