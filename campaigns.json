@@ -16,7 +16,24 @@
   "textos_fijos": [
    "XSHOT"
   ],
-  "descripcion_base": "Así se juega XSHOT Blitz FPS en Roblox"
+  "descripcion_base": "It's an XSHOT 🎯",
+  "ganchos_por_nombre": {
+   "best-blaster": "¿El mejor blaster XSHOT? 👀",
+   "best blaster": "El mejor blaster XSHOT para ataques sorpresa",
+   "guess": "Adivina qué XSHOT es",
+   "hide": "Se escondió con su XSHOT… y nadie lo vio",
+   "reload": "Recarga XSHOT en 2 segundos",
+   "trust": "¿Confías en tu amigo con un XSHOT?",
+   "10sec": "10 segundos con XSHOT",
+   "granny": "POV: tu abuela es pro de XSHOT"
+  },
+  "ganchos": [
+   "POV: eres pro de XSHOT",
+   "¿Quién gana este duelo XSHOT?",
+   "Esto pasó con un XSHOT",
+   "Nadie esperaba este tiro XSHOT",
+   "El reto XSHOT más loco"
+  ]
  },
  {
   "id": "amazon-mx",
