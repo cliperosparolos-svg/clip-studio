@@ -19,6 +19,10 @@ on:
       idioma:
         description: "Idioma del audio (es, en o auto)"
         default: es
+      sin_voz:
+        description: "Gameplay o video en inglés: silenciar, poner música y texto en español"
+        type: boolean
+        default: false
       desde:
         description: "Buscar desde el segundo (0 = todo)"
         default: "0"
@@ -52,7 +56,7 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           python -m studio.run --url "${{ inputs.url }}" --clips ${{ inputs.clips }} --tipo ${{ inputs.tipo }} \
-            --campana "${{ inputs.campana }}" --idioma ${{ inputs.idioma }} --desde ${{ inputs.desde }} --hasta ${{ inputs.hasta }}
+            --campana "${{ inputs.campana }}" --idioma ${{ inputs.idioma }} --desde ${{ inputs.desde }} --hasta ${{ inputs.hasta }} ${{ inputs.sin_voz && '--sin_voz' || '' }}
       - name: Publicar los clips en una Release
         env:
           GH_TOKEN: ${{ github.token }}
