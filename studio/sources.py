@@ -63,3 +63,11 @@ def download_section(url, start, end, out_path):
     run(["yt-dlp", "--no-playlist", "-f", "bv*[height<=1080]+ba/b[height<=1080]/b", "--merge-output-format", "mp4",
          "--download-sections", f"*{a:.2f}-{b:.2f}", "--force-keyframes-at-cuts", "-o", out_path, url])
     return out_path
+
+
+def download_folder(url, out_dir, limit=12):
+    """Carpeta pública de Drive: devuelve la lista de videos (uno por fuente)."""
+    os.makedirs(out_dir, exist_ok=True)
+    run(["gdown", "--folder", "--remaining-ok", url, "-O", out_dir + "/"])
+    vids = sorted(f for f in glob.glob(out_dir + "/**/*", recursive=True) if f.lower().endswith((".mp4", ".mov", ".mkv", ".webm")))
+    return vids[:limit]

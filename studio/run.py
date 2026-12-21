@@ -46,11 +46,13 @@ def main(argv=None):
     long_vod = (meta.get("duration") or 0) > 1800 and not sources.is_drive(a.url) and not os.path.exists(a.url)
     if os.path.exists(a.url):
         full = a.url
+    elif a.sin_voz and "/folders/" in a.url:
+        full = None
     elif long_vod:
         full = None
     else:
         full = sources.download_full(a.url, work)
-    audio_src = full or sources.download_audio(a.url, work)
+    audio_src = None if a.sin_voz else (full or sources.download_audio(a.url, work))
     if a.sin_voz:
         tr = {"words": [], "segments": [], "engine": "sin voz", "duration": 0}
     else:
@@ -59,10 +61,19 @@ def main(argv=None):
     if a.desde or a.hasta:
         tr = dict(tr, segments=[s for s in tr["segments"] if s["start"] >= a.desde and (not a.hasta or s["end"] <= a.hasta)])
 
-    if a.sin_voz:
+    vids_by_pick = {}
+    if a.sin_voz and "/folders/" in a.url:  # carpeta de la campaña: un clip por cada video
         from . import visual
-        picks = visual.pick(full or sources.download_full(a.url, work), a.clips, camp)
+        picks = []
+        for k, v in enumerate(sources.download_folder(a.url, os.path.join(work, "carpeta"), a.clips)):
+            for c in visual.pick(v, 1, camp):
+                vids_by_pick[len(picks)] = v
+                picks.append(c)
+        full = None
+    elif a.sin_voz:
+        from . import visual
         full = full or sources.download_full(a.url, work)
+        picks = visual.pick(full, a.clips, camp)
     else:
         picks = moments.choose(tr, a.clips, camp.get("mercado", "Colombia y México"), a.idioma, camp.get("reglas", ""))
     print(f"Momentos elegidos: {len(picks)}", flush=True)
@@ -70,7 +81,9 @@ def main(argv=None):
     results = []
     for i, (c, rec) in enumerate(zip(picks, plans), 1):
         cid = f"{run_id}-{i:02d}"
-        if full:
+        if (i - 1) in vids_by_pick:
+            vid, off = vids_by_pick[i - 1], 0.0
+        elif full:
             vid, off = full, 0.0
         else:  # transmisión larga: bajar solo este tramo
             vid = sources.download_section(a.url, c["inicio"], c["fin"], os.path.join(work, f"tramo_{i:02d}.mp4"))

@@ -21,7 +21,11 @@ def pick(video, n, camp, length=(18, 28)):
         prev = g; t += step
     cap.release()
     e = np.array(energy)
-    hooks = camp.get("ganchos", ["Top momentos XSHOT en Roblox", "POV: eres pro de XSHOT", "¿Quién gana este duelo XSHOT?",
+    hooks = camp.get("ganchos_por_nombre", {})
+    import os as _os
+    name = _os.path.basename(video).lower()
+    named = [h for k, h in hooks.items() if k in name]
+    hooks = named + camp.get("ganchos", ["Top momentos XSHOT en Roblox", "POV: eres pro de XSHOT", "¿Quién gana este duelo XSHOT?",
                                  "El mejor tiro con XSHOT", "Esto pasó en XSHOT Blitz FPS"])
     win = max(1, min(int(length[1] / step), len(e) - 1))
     scores = [(e[i:i + win].mean(), i * step) for i in range(0, max(1, len(e) - win), max(1, int(4 / step)))]
