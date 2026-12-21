@@ -46,7 +46,9 @@ textarea{width:100%;min-height:90px}
   <div class="card"><div class="row"><button class="main" id="export">⬇ Exportar video</button><span id="expInfo" class="note"></span></div><div id="bar"><i></i></div></div>
 </div>
 <div>
-  <div class="card"><div class="drop" id="drop">Arrastra aquí tu clip o haz clic para elegirlo<br><small>MP4 o MOV, idealmente de 15 a 45 segundos</small></div><input type="file" id="file" accept="video/*" hidden></div>
+  <div class="card"><div class="drop" id="drop">Arrastra aquí tu clip o haz clic para elegirlo<br><small>MP4 o MOV, idealmente de 15 a 45 segundos</small></div><input type="file" id="file" accept="video/*" hidden>
+    <div class="row"><label><input type="checkbox" id="autoOn" checked> ✨ Edición automática al subir</label><button id="autoRedo">Rehacer edición automática</button></div>
+    <p class="note" id="autoStatus">Sube un clip: elijo la plantilla según el video, quito el silencio del inicio, pongo subtítulos, titular, efectos y descripción. Después cambias lo que quieras.</p></div>
 
   <div class="card"><h2>1 · Plantilla</h2><div class="tpls" id="tpls"></div>
     <p class="note">Basadas en tus 66 videos de GIGA CLIPS y en @colclips___ (482K) y @wcol_clipss (201K). Tus 3 videos de más de 25K son de West, Mazza y Lonche; las cuentas grandes usan un titular tipo noticia (quién hizo qué) en una caja blanca.</p></div>
@@ -103,7 +105,7 @@ const trimA = () => +$('trimA').value / 1000 * dur, trimB = () => Math.max(trimA
 
 // ---------- plantillas (a partir de lo que más vistas te dio)
 const TPL = {
-  noticia: { n: 'Noticia (ColClips)', d: 'Titular en caja blanca y video a pantalla llena, como @colclips___ (482K)', set: { hookStyle: 'noticia', subStyle: 'no', layout: 'noticia', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
+  noticia: { n: 'Noticia (ColClips)', d: 'Titular en caja blanca y video a pantalla llena, como @colclips___ (482K)', set: { hookStyle: 'noticia', subStyle: 'karaoke', subY: 1290, layout: 'noticia', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
   viral: { n: 'Viral West', d: 'Como tus 58K: texto arriba, video al centro', set: { hookStyle: 'blanco', subStyle: 'karaoke', layout: 'clasico', filter: 'viva', zoom: 'golpe', shake: false, music: 'no', wmPos: 'arriba' }, sfx: [['whoosh', 0]] },
   pelea: { n: 'Pelea / drama', d: 'Pantalla completa, golpes y sacudida', set: { hookStyle: 'rojo', subStyle: 'grande', layout: 'full', filter: 'cine', zoom: 'golpe', shake: true, music: 'tension', wmPos: 'arriba' }, sfx: [['boom', 0]], peakSfx: 'impacto' },
   risa: { n: 'Risa', d: 'Fondo desenfocado, subtítulo limpio', set: { hookStyle: 'amarillo', subStyle: 'minimal', layout: 'blur', filter: 'calida', zoom: 'lento', shake: false, music: 'feliz', wmPos: 'abajo' }, sfx: [['pop', 0]], peakSfx: 'ding' },
@@ -140,6 +142,7 @@ async function load(f) {
   } catch (e) { peaks = []; }
   if (!document.querySelector('.tpl.sel')) applyTpl('noticia');
   makeCaption();
+  if ($('autoOn').checked) autoEdit();
 }
 function updTrim() { $('tA').textContent = trimA().toFixed(1); $('tB').textContent = trimB().toFixed(1); }
 $('trimA').oninput = $('trimB').oninput = () => { updTrim(); vid.currentTime = trimA(); };
@@ -210,8 +213,8 @@ $('play').onclick = async () => {
 
 // ---------- subtítulos
 $('key').value = (() => { try { return localStorage.getItem('groqKey') || ''; } catch (e) { return ''; } })();
-$('auto').onclick = async () => {
-  const key = $('key').value.trim(); if (!fileRef) return alertNote('Primero sube un clip.'); if (!key) return alertNote('Pega tu clave de Groq.');
+async function transcribe() {
+  const key = $('key').value.trim(); if (!fileRef || !key) return false;
   try { localStorage.setItem('groqKey', key); } catch (e) { }
   alertNote('Transcribiendo…'); const fd = new FormData();
   fd.append('file', fileRef, fileRef.name || 'clip.mp4'); fd.append('model', 'whisper-large-v3-turbo'); fd.append('language', 'es');
@@ -219,10 +222,52 @@ $('auto').onclick = async () => {
   try {
     const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
     if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 160));
-    const j = await r.json(); words = (j.words || []).map(w => ({ w: w.word.trim(), s: w.start, e: w.end }));
-    $('subs').value = words.map(w => w.w).join(' '); alertNote(`Listo: ${words.length} palabras. Puedes corregirlas en el cuadro.`); makeCaption();
-  } catch (e) { alertNote('No se pudo transcribir: ' + e.message + '. Si el archivo pesa más de 25 MB, recórtalo o escribe el texto a mano.'); }
-};
+    const j = await r.json(); words = (j.words || []).map(w => ({ w: w.word.trim(), s: w.start, e: w.end })).filter(w => w.w);
+    $('subs').value = words.map(w => w.w).join(' '); alertNote(`Listo: ${words.length} palabras. Puedes corregirlas en el cuadro.`); makeCaption(); return true;
+  } catch (e) { alertNote('No se pudo transcribir: ' + e.message + '. Si el archivo pesa más de 25 MB, recórtalo o escribe el texto a mano.'); return false; }
+}
+$('auto').onclick = async () => { if (!fileRef) return alertNote('Primero sube un clip.'); if (!$('key').value.trim()) return alertNote('Pega tu clave de Groq.'); await transcribe(); };
+
+// ---------- edición automática al subir
+async function askLLM(text) {
+  const key = $('key').value.trim(); if (!key || !text) return null;
+  const prompt = `Eres editor de una cuenta de TikTok de clips de streamers colombianos de Kick (WestCOL y su grupo: Tomás Mazza, El Chanty, La Piquiña, Sami, Lonche, Willito, Leandro). Esta es la transcripción de un clip:\n"""${text.slice(0, 3500)}"""\nResponde SOLO un JSON con:\n"titular": un titular tipo noticia en español, de 4 a 9 palabras, con la fórmula quién + qué pasó (ej: "WestCOL le hace un regalo a Sami", "Mazza humilla a Chanty en el Dedsafio"). Usa nombres solo si aparecen o son evidentes; si no, usa "WestCOL". Sin hashtags ni comillas; máximo un emoji al final.\n"tipo": "pelea" si hay discusión, gritos, tensión o pelea; "risa" si es chiste o algo gracioso; "noticia" si es una revelación, anécdota, compra o dato.\n"momentos": lista de hasta 3 segundos (números) donde pasa lo más fuerte.`;
+  try {
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'llama-3.3-70b-versatile', temperature: 0.5, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: prompt }] }) });
+    if (!r.ok) return null; const j = await r.json(); return JSON.parse(j.choices[0].message.content);
+  } catch (e) { return null; }
+}
+function autoNote(t) { $('autoStatus').innerHTML = t; }
+async function autoEdit() {
+  if (!fileRef) return; const done = []; $('hook').value = '';
+  autoNote('⏳ Analizando el video…');
+  // 1. plantilla inicial según el audio: muchos picos fuertes = pelea/drama
+  const perMin = peaks.length / Math.max(dur / 60, 0.2); let tipo = perMin >= 6 ? 'pelea' : 'noticia';
+  const hasKey = !!$('key').value.trim();
+  if (hasKey) {
+    autoNote('⏳ Transcribiendo y escribiendo el titular…');
+    if (await transcribe()) {
+      done.push(`${words.length} palabras de subtítulos`);
+      // 2. quitar silencio del inicio y del final
+      if (words.length) { const a = Math.max(0, words[0].s - 0.15), b = Math.min(dur, words[words.length - 1].e + 0.6);
+        if (a > 0.6) { $('trimA').value = Math.round(1000 * a / dur); done.push(`quité ${a.toFixed(1)} s de silencio al inicio`); }
+        if (dur - b > 1) $('trimB').value = Math.round(1000 * b / dur); updTrim(); vid.currentTime = trimA(); }
+      // 3. titular y tipo con IA
+      const ai = await askLLM(words.map(w => w.w).join(' '));
+      if (ai && ai.tipo && TPL[ai.tipo]) tipo = ai.tipo;
+      applyTpl(tipo);
+      if (ai && ai.titular) { $('hook').value = String(ai.titular).replace(/["#]/g, '').trim(); done.push('titular'); }
+      if (ai && Array.isArray(ai.momentos) && tipo !== 'noticia') { const pk = TPL[tipo].peakSfx; ai.momentos.slice(0, 3).map(Number).filter(t => t > 0.5 && t < dur).forEach(t => sfx.push({ type: pk || 'impacto', at: Math.max(0, t - trimA()) })); renderSfx(); }
+    } else applyTpl(tipo);
+  } else applyTpl(tipo);
+  if (!$('hook').value.trim()) $('hook').value = tipo === 'pelea' ? 'Se armó en el stream de WestCOL 😳' : 'Lo que pasó en el stream de WestCOL';
+  makeCaption();
+  const nombre = TPL[tipo].n; done.unshift(`plantilla ${nombre}`); if (sfx.length) done.push(`${sfx.length} efecto(s) de sonido`);
+  autoNote('✅ Edición automática: ' + done.join(' · ') + '. Revisa el titular y dale ▶ para ver el resultado; cambia lo que quieras.' +
+    (hasKey ? '' : '<br>⚠️ Para que también ponga subtítulos y escriba el titular solo, pega una vez tu clave de Groq en la sección 3 y toca «Rehacer edición automática».'));
+}
+$('autoRedo').onclick = () => { if (!fileRef) return autoNote('Primero sube un clip.'); autoEdit(); };
 function alertNote(t) { $('subInfo').textContent = t; }
 $('subs').oninput = () => { // corrige palabras manteniendo tiempos; si cambia la cantidad, reparte en el tiempo
   const toks = $('subs').value.split(/\s+/).filter(Boolean);
@@ -274,7 +319,7 @@ function draw() {
       g.fillStyle = st[1]; g.fillText(l, W / 2, y); });
   }
   // marca de agua
-  if (s.wmPos === 'kick') { drawGiga(26, 16, 175); if (s.wm2) drawKick(W / 2, 1450, 300); }
+  if (s.wmPos === 'kick') { drawGiga(26, 16, 175); if (s.wm2) drawKick(W / 2, 1560, 270); }
   else {
   const wy = s.wmPos === 'arriba' ? (s.hook ? 250 + 88 * 2 + 10 : 200) : 1560;
   g.textAlign = 'center'; g.globalAlpha = 0.9;
