@@ -296,7 +296,7 @@ function draw() {
   g.restore();
 }
 function loop() { draw(); if (dur && !exporting && !vid.paused) $('seek').value = 1000 * (vid.currentTime - trimA()) / (trimB() - trimA());
-  if (!vid.paused && vid.currentTime >= trimB()) { if (exporting) finishExport(); else { vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir'; } }
+  if ((!vid.paused || vid.ended) && vid.currentTime >= trimB() - 0.05) { if (exporting) finishExport(); else { vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir'; } }
   requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
 ['change', 'input'].forEach(ev => document.querySelectorAll('select,input[type=checkbox]').forEach(e => e.addEventListener(ev, () => { $('panRow').style.display = ['full', 'noticia'].includes($('layout').value) ? '' : 'none'; })));
@@ -320,6 +320,7 @@ $('export').onclick = async () => {
   $('expInfo').textContent = 'Grabando en tiempo real… no cambies de pestaña.';
   const tick = setInterval(() => { if (!exporting) return clearInterval(tick); $('bar').firstElementChild.style.width = (100 * (vid.currentTime - trimA()) / (trimB() - trimA())) + '%'; }, 200);
 };
+vid.addEventListener('ended', () => { if (exporting) finishExport(); });
 function finishExport() { exporting = false; vid.pause(); stopMusic(); setTimeout(() => rec && rec.state !== 'inactive' && rec.stop(), 300); $('bar').firstElementChild.style.width = '100%'; }
 
 // ---------- descripción
