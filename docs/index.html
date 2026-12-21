@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clip Studio · Panel</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#1c1c1a; --muted:#6b6a65; --line:#e6e4de; --accent:#2563eb; --grey:#b9b7b0; --good:#15803d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141413; --card:#1e1e1c; --ink:#ecebe6; --muted:#a19f98; --line:#2e2d2a; --grey:#5c5b56; } }
+  * { box-sizing:border-box } body { margin:0; font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--ink) }
+  header { padding:22px 20px 8px; max-width:1100px; margin:auto } h1 { font-size:22px; margin:0 } .sub { color:var(--muted); font-size:13px }
+  main { max-width:1100px; margin:auto; padding:10px 20px 40px; display:grid; gap:16px; grid-template-columns:repeat(12,1fr) }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; grid-column:span 12 }
+  .half { grid-column:span 6 } @media (max-width:800px){ .half { grid-column:span 12 } }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px }
+  .kpi .v { font-size:26px; font-weight:700 } .kpi .l { color:var(--muted); font-size:12px }
+  h2 { font-size:15px; margin:0 0 4px } .note { color:var(--muted); font-size:12px; margin:0 0 10px }
+  table { width:100%; border-collapse:collapse; font-size:13px } td,th { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left }
+  th { color:var(--muted); font-weight:600 } td.n { text-align:right; font-variant-numeric:tabular-nums } a { color:var(--accent) }
+  .tag { display:inline-block; padding:2px 8px; margin:2px; border-radius:99px; background:var(--line); font-size:12px }
+  canvas { max-height:260px }
+</style>
+</head>
+<body>
+<header><h1>Clip Studio · Panel de TikTok</h1><div class="sub" id="upd">Cargando…</div></header>
+<main>
+  <section class="card"><div class="kpis" id="kpis"></div></section>
+  <section class="card"><h2>Vistas por video (más recientes a la derecha)</h2><p class="note">Azul: 10.000 vistas o más. La línea punteada es la mediana de la cuenta.</p><canvas id="cVideos"></canvas></section>
+  <section class="card half"><h2>Mediana de vistas por hora de publicación</h2><p class="note">Hora de Colombia. Entre paréntesis, cuántos videos hay en cada hora: con menos de 5, tómalo como pista.</p><canvas id="cHora"></canvas></section>
+  <section class="card half"><h2>Vistas totales acumuladas</h2><p class="note">Una medición por día (se actualiza sola cada mañana).</p><canvas id="cDiario"></canvas></section>
+  <section class="card"><h2>Prueba A/B de estilos de edición</h2><p class="note">Mediana de vistas por estilo. Solo cuenta los clips hechos por Clip Studio que ya se publicaron.</p><div id="ab"></div></section>
+  <section class="card half"><h2>Tendencias del nicho: videos que más rápido suben</h2><p class="note">Cuentas de referencia en config.json, últimas 72 h, vistas por hora.</p><div id="rise"></div></section>
+  <section class="card half"><h2>Hashtags que están empujando</h2><p class="note">Ponderados por la velocidad de los videos que los usan.</p><div id="tags"></div></section>
+  <section class="card"><h2>Todos los videos</h2><div id="tabla"></div></section>
+</main>
+<script>
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = n => (n ?? 0).toLocaleString('es-CO');
+fetch('data.json?' + Date.now()).then(r => r.json()).then(d => {
+  document.getElementById('upd').textContent = `@${d.cuenta} · actualizado ${d.actualizado.replace('T',' ')} UTC`;
+  const R = d.resumen;
+  const k = [['Videos', fmt(R.videos)], ['Vistas totales', fmt(R.vistas_totales)], ['Mediana por video', fmt(R.mediana_vistas)],
+             ['Videos con 10.000+', fmt(R.videos_10k)], ['Ganancia estimada', '$' + R.ganancia_estimada_usd.toFixed(2)]];
+  document.getElementById('kpis').innerHTML = k.map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+  Chart.defaults.color = css('--muted'); Chart.defaults.borderColor = css('--line');
+  const vids = [...d.videos].reverse();
+  new Chart(cVideos, { type: 'bar', data: { labels: vids.map(v => v.publicado.slice(5, 16).replace('T', ' ')),
+    datasets: [{ data: vids.map(v => v.vistas), backgroundColor: vids.map(v => v.vistas >= 10000 ? css('--accent') : css('--grey')) },
+               { type: 'line', data: vids.map(() => R.mediana_vistas), borderColor: css('--muted'), borderDash: [4, 4], pointRadius: 0, borderWidth: 1 }] },
+    options: { plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => vids[i[0].dataIndex].texto, label: i => fmt(i.raw) + ' vistas' } } },
+               scales: { x: { ticks: { maxTicksLimit: 12 } }, y: { type: 'logarithmic', title: { display: true, text: 'vistas (escala log)' } } } } });
+  const h = [...d.por_hora].sort((a, b) => a.grupo - b.grupo);
+  const best = Math.max(...h.filter(x => x.videos >= 5).map(x => x.mediana_vistas), 0);
+  new Chart(cHora, { type: 'bar', data: { labels: h.map(x => `${x.grupo}h (${x.videos})`),
+    datasets: [{ data: h.map(x => x.mediana_vistas), backgroundColor: h.map(x => x.videos >= 5 && x.mediana_vistas === best ? css('--accent') : css('--grey')) }] },
+    options: { plugins: { legend: { display: false } }, scales: { y: { title: { display: true, text: 'mediana de vistas' } } } } });
+  new Chart(cDiario, { type: 'line', data: { labels: d.diario.map(x => x.dia), datasets: [{ data: d.diario.map(x => x.vistas_totales), borderColor: css('--accent'), pointRadius: 3, tension: .2 }] },
+    options: { plugins: { legend: { display: false } } } });
+  const groups = [['Subtítulos', d.por_subtitulos], ['Zoom', d.por_zoom], ['Gradación de color', d.por_gradacion], ['Campaña', d.por_campana]];
+  const any = groups.some(([, g]) => g.length);
+  document.getElementById('ab').innerHTML = any ? groups.filter(([, g]) => g.length).map(([t, g]) =>
+    `<table><tr><th>${t}</th><th class="n">Mediana de vistas</th><th class="n">Clips</th></tr>` +
+    g.map(r => `<tr><td>${r.grupo}</td><td class="n">${fmt(r.mediana_vistas)}</td><td class="n">${r.videos}</td></tr>`).join('') + '</table><br>').join('')
+    : '<p class="note">Aún no hay clips de Clip Studio publicados. Cuando publiques uno con la descripción que genera el sistema, aparecerá aquí solo.</p>';
+  const rs = d.tendencias.subiendo;
+  document.getElementById('rise').innerHTML = rs.length ? '<table><tr><th>Video</th><th class="n">Vistas/h</th><th class="n">Edad</th></tr>' +
+    rs.map(r => `<tr><td><a href="${r.url}" target="_blank">${(r.title || 'video').slice(0, 60)}</a></td><td class="n">${fmt(r.vph)}</td><td class="n">${r.age_h} h</td></tr>`).join('') + '</table>'
+    : '<p class="note">Sin datos todavía de las cuentas de referencia.</p>';
+  document.getElementById('tags').innerHTML = d.tendencias.hashtags.length ? d.tendencias.hashtags.map(t => `<span class="tag">${t.hashtag}</span>`).join('') : '<p class="note">Sin datos todavía.</p>';
+  document.getElementById('tabla').innerHTML = '<table><tr><th>Publicado</th><th>Texto</th><th class="n">Vistas</th><th class="n">Interacción %</th><th>Estilo</th><th class="n">% visto completo</th></tr>' +
+    d.videos.slice(0, 120).map(v => `<tr><td>${v.publicado.slice(0, 16).replace('T', ' ')}</td><td><a href="${v.url}" target="_blank">${v.texto.slice(0, 50) || '—'}</a></td><td class="n">${fmt(v.vistas)}</td><td class="n">${v.engagement_pct || '—'}</td><td>${v.receta || '—'}</td><td class="n">${v.visto_completo_pct ?? '—'}</td></tr>`).join('') + '</table>';
+});
+</script>
+</body>
+</html>
