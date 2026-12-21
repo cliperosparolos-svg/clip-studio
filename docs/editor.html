@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Editor Awebardo Clips</title>
+<title>Editor GIGA CLIPS</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0f1012;--card:#1a1b1f;--line:#2b2d33;--ink:#f1f1f1;--muted:#9a9ca3;--acc:#53fc18;--hot:#ffd400}
@@ -36,7 +36,7 @@ textarea{width:100%;min-height:90px}
 </style>
 </head>
 <body>
-<header><h1>Editor Awebardo Clips</h1><span>Sube el clip recortado, elige una plantilla, ajusta y descarga. Todo pasa en tu navegador.</span></header>
+<header><h1>Editor GIGA CLIPS</h1><span>Sube el clip recortado, elige una plantilla, ajusta y descarga. Todo pasa en tu navegador.</span></header>
 <main>
 <div class="stage">
   <canvas id="view" width="1080" height="1920"></canvas>
@@ -49,13 +49,13 @@ textarea{width:100%;min-height:90px}
   <div class="card"><div class="drop" id="drop">Arrastra aquí tu clip o haz clic para elegirlo<br><small>MP4 o MOV, idealmente de 15 a 45 segundos</small></div><input type="file" id="file" accept="video/*" hidden></div>
 
   <div class="card"><h2>1 · Plantilla</h2><div class="tpls" id="tpls"></div>
-    <p class="note">Basadas en tus 99 videos: el 67 % de tus vistas vino de 8 clips de conflicto o humor de West y Mazza, con un texto corto arriba y el video horizontal al centro.</p></div>
+    <p class="note">Basadas en tus 66 videos de GIGA CLIPS y en @colclips___ (482K) y @wcol_clipss (201K). Tus 3 videos de más de 25K son de West, Mazza y Lonche; las cuentas grandes usan un titular tipo noticia (quién hizo qué) en una caja blanca.</p></div>
 
   <div class="card"><h2>2 · Gancho (texto de arriba)</h2>
     <input type="text" id="hook" placeholder="Ej: Mazza opaca a Chanty 😳" style="width:100%">
-    <div class="row"><select id="hookStyle"><option value="blanco">Caja blanca</option><option value="negro">Caja negra</option><option value="rojo">Caja roja</option><option value="amarillo">Amarillo con borde</option></select>
+    <div class="row"><select id="hookStyle"><option value="noticia">Titular tipo noticia</option><option value="blanco">Caja blanca</option><option value="negro">Caja negra</option><option value="rojo">Caja roja</option><option value="amarillo">Amarillo con borde</option></select>
     <label><input type="checkbox" id="hookAll" checked> Todo el clip</label></div>
-    <p class="note">Lo que mejor te funcionó: 3 a 7 palabras, con nombres (West, Mazza, Chanty) y un verbo fuerte.</p></div>
+    <p class="note">Fórmula de las cuentas grandes: quién + qué pasó, en una frase ("WestCOL le hace un regalo a Sami", "La katana tiene miedo de Leandro").</p></div>
 
   <div class="card"><h2>3 · Subtítulos</h2>
     <div class="row"><select id="subStyle"><option value="karaoke">Karaoke amarillo</option><option value="grande">MAYÚSCULAS grandes</option><option value="caja">Caja roja</option><option value="minimal">Mínimo blanco</option><option value="no">Sin subtítulos</option></select>
@@ -65,7 +65,7 @@ textarea{width:100%;min-height:90px}
     <p class="note" id="subInfo">La transcripción automática usa tu clave gratuita de Groq (console.groq.com → API Keys).</p></div>
 
   <div class="card"><h2>4 · Imagen</h2>
-    <div class="row"><label>Encuadre</label><select id="layout"><option value="clasico">Clásico: video al centro, fondo negro</option><option value="blur">Video al centro, fondo desenfocado</option><option value="full">Pantalla completa (recorte vertical)</option></select></div>
+    <div class="row"><label>Encuadre</label><select id="layout"><option value="noticia">Noticia: franja negra arriba y video lleno</option><option value="clasico">Clásico: video al centro, fondo negro</option><option value="blur">Video al centro, fondo desenfocado</option><option value="full">Pantalla completa (recorte vertical)</option></select></div>
     <div class="row" id="panRow"><label>Mover encuadre</label><input type="range" id="pan" min="0" max="100" value="50"></div>
     <div class="row"><label>Filtro</label><select id="filter"><option value="none">Ninguno</option><option value="viva">Viva</option><option value="calida">Cálida</option><option value="cine">Cine</option><option value="fria">Fría</option><option value="bn">Blanco y negro</option></select></div>
     <div class="row"><label>Zoom</label><select id="zoom"><option value="no">Sin zoom</option><option value="golpe">Golpe en los gritos y risas</option><option value="lento">Acercamiento lento</option></select>
@@ -73,9 +73,9 @@ textarea{width:100%;min-height:90px}
     <div class="row"><label><input type="checkbox" id="progress" checked> Barra de progreso</label></div></div>
 
   <div class="card"><h2>5 · Marca de agua</h2>
-    <div class="row"><input type="text" id="wm1" value="AWEBARDO CLIPS" style="flex:1"><input type="text" id="wm2" value="kick.com/westcol" style="flex:1"></div>
+    <div class="row"><input type="text" id="wm1" value="GIGA CLIPS" style="flex:1"><input type="text" id="wm2" value="KICK" style="flex:1"></div>
     <div class="row"><label>Logo propio (PNG, opcional)</label><input type="file" id="logo" accept="image/png,image/*"></div>
-    <div class="row"><label>Posición</label><select id="wmPos"><option value="arriba">Arriba, bajo el gancho</option><option value="abajo">Abajo del video</option></select></div></div>
+    <div class="row"><label>Posición</label><select id="wmPos"><option value="kick">Logo arriba a la izquierda y KICK grande abajo</option><option value="arriba">Arriba, bajo el gancho</option><option value="abajo">Abajo del video</option></select></div></div>
 
   <div class="card"><h2>6 · Sonidos sin copyright</h2>
     <div class="row"><label>Música de fondo</label><select id="music"><option value="no">Ninguna</option><option value="trap">Trap suave</option><option value="tension">Tensión</option><option value="feliz">Divertida</option></select>
@@ -86,7 +86,7 @@ textarea{width:100%;min-height:90px}
     <p class="note">Los sonidos y la música se generan aquí mismo, así que no tienen derechos de autor. Si usas un sonido en tendencia de TikTok, agrégalo en la app al subir el video, al 5–10 %.</p></div>
 
   <div class="card"><h2>Descripción sugerida para TikTok</h2><textarea id="caption"></textarea><button id="copyCap">Copiar</button>
-    <p class="note">Publica entre 1:00 y 4:00 p. m. (tu mejor franja: mediana de 1.030–1.420 vistas). Termina con un llamado a seguir para llegar a 100 seguidores.</p></div>
+    <p class="note">Publica entre 1:00 y 4:00 p. m. (tu mejor franja: mediana de 1.030–1.420 vistas). Las cuentas grandes usan solo el titular y 2–4 hashtags con nombres; agrega el llamado a seguir para llegar a 100 seguidores.</p></div>
 </div>
 </main>
 <script>
@@ -103,6 +103,7 @@ const trimA = () => +$('trimA').value / 1000 * dur, trimB = () => Math.max(trimA
 
 // ---------- plantillas (a partir de lo que más vistas te dio)
 const TPL = {
+  noticia: { n: 'Noticia (ColClips)', d: 'Titular en caja blanca y video a pantalla llena, como @colclips___ (482K)', set: { hookStyle: 'noticia', subStyle: 'no', layout: 'noticia', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
   viral: { n: 'Viral West', d: 'Como tus 58K: texto arriba, video al centro', set: { hookStyle: 'blanco', subStyle: 'karaoke', layout: 'clasico', filter: 'viva', zoom: 'golpe', shake: false, music: 'no', wmPos: 'arriba' }, sfx: [['whoosh', 0]] },
   pelea: { n: 'Pelea / drama', d: 'Pantalla completa, golpes y sacudida', set: { hookStyle: 'rojo', subStyle: 'grande', layout: 'full', filter: 'cine', zoom: 'golpe', shake: true, music: 'tension', wmPos: 'arriba' }, sfx: [['boom', 0]], peakSfx: 'impacto' },
   risa: { n: 'Risa', d: 'Fondo desenfocado, subtítulo limpio', set: { hookStyle: 'amarillo', subStyle: 'minimal', layout: 'blur', filter: 'calida', zoom: 'lento', shake: false, music: 'feliz', wmPos: 'abajo' }, sfx: [['pop', 0]], peakSfx: 'ding' },
@@ -115,7 +116,7 @@ function applyTpl(k) {
   sfx = t.sfx.map(([type, at]) => ({ type, at }));
   if (t.peakSfx) peaks.slice(0, 2).forEach(p => sfx.push({ type: t.peakSfx, at: p }));
   document.querySelectorAll('.tpl').forEach(b => b.classList.toggle('sel', b.dataset.k === k));
-  renderSfx(); updateMusic(); $('panRow').style.display = $('layout').value === 'full' ? '' : 'none';
+  renderSfx(); updateMusic(); $('panRow').style.display = ['full', 'noticia'].includes($('layout').value) ? '' : 'none';
 }
 document.querySelectorAll('.tpl').forEach(b => b.onclick = () => applyTpl(b.dataset.k));
 
@@ -137,7 +138,7 @@ async function load(f) {
     const thr = [...rms].sort((a, b) => a - b)[Math.floor(rms.length * 0.93)] || 1; peaks = []; let last = -9;
     rms.forEach((v, i) => { const t = i / 10; if (v >= thr && t - last > 2.5) { peaks.push(t); last = t; } });
   } catch (e) { peaks = []; }
-  if (!document.querySelector('.tpl.sel')) applyTpl('viral');
+  if (!document.querySelector('.tpl.sel')) applyTpl('noticia');
   makeCaption();
 }
 function updTrim() { $('tA').textContent = trimA().toFixed(1); $('tB').textContent = trimB().toFixed(1); }
@@ -235,6 +236,11 @@ function chunks() { const out = []; let cur = []; const per = { grande: 2, karao
 // ---------- dibujo
 const FILTERS = { none: 'none', viva: 'contrast(1.15) saturate(1.35)', calida: 'sepia(0.18) saturate(1.2) contrast(1.05)', cine: 'contrast(1.2) saturate(0.85) brightness(0.95)', fria: 'hue-rotate(-12deg) saturate(1.1) contrast(1.08)', bn: 'grayscale(1) contrast(1.2)' };
 function wrap(text, maxW) { const ws = text.split(' '), lines = []; let l = ''; for (const w of ws) { const t = l ? l + ' ' + w : w; if (g.measureText(t).width > maxW && l) { lines.push(l); l = w; } else l = t; } if (l) lines.push(l); return lines; }
+function drawGiga(x, y, size) { // insignia GIGA CLIPS (verde lima y negro)
+  if (logoImg) { const lw = logoImg.width * size / logoImg.height; g.drawImage(logoImg, x, y, lw, size); return; }
+  g.save(); g.fillStyle = '#c8f31d'; g.beginPath(); g.roundRect(x, y, size * 1.9, size * 0.62, 14); g.fill();
+  g.fillStyle = '#000'; g.textAlign = 'center'; g.font = `900 ${size * 0.34}px Montserrat`; g.fillText($('wm1').value.split(' ')[0] || 'GIGA', x + size * 0.95, y + size * 0.36);
+  g.font = `800 ${size * 0.16}px Montserrat`; g.fillText(($('wm1').value.split(' ').slice(1).join(' ') || 'CLIPS'), x + size * 0.95, y + size * 0.55); g.restore(); }
 function draw() {
   const s = S(); g.save(); g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   if (!dur || vid.readyState < 2) { g.fillStyle = '#666'; g.font = '800 48px Montserrat'; g.textAlign = 'center'; g.fillText('Sube un clip para empezar', W / 2, H / 2); g.restore(); return; }
@@ -245,11 +251,15 @@ function draw() {
   const vw = vid.videoWidth, vh = vid.videoHeight;
   if (s.layout === 'blur') { sg.drawImage(vid, 0, 0, 54, 96); g.filter = 'brightness(0.55)'; g.imageSmoothingQuality = 'low'; g.drawImage(small, 0, 0, W, H); g.filter = 'none'; }
   g.filter = FILTERS[s.filter]; g.translate(W / 2 + sx, H / 2 + sy); g.scale(z, z);
-  if (s.layout === 'full') { const sc = Math.max(W / vw, H / vh), dw = vw * sc, dh = vh * sc; const ox = (W - dw) * s.pan; g.drawImage(vid, -W / 2 + ox, -dh / 2, dw, dh); }
+  if (s.layout === 'noticia') { const top = 400, bh = H - top, sc = Math.max(W / vw, bh / vh), dw = vw * sc, dh = vh * sc; const ox = (W - dw) * s.pan; g.setTransform(z, 0, 0, z, W / 2 * (1 - z) + sx, (top + bh / 2) * (1 - z) + sy); g.filter = FILTERS[s.filter]; g.save(); g.beginPath(); g.rect(0, top, W, bh); g.clip(); g.drawImage(vid, ox, top + (bh - dh) / 2, dw, dh); g.restore(); }
+  else if (s.layout === 'full') { const sc = Math.max(W / vw, H / vh), dw = vw * sc, dh = vh * sc; const ox = (W - dw) * s.pan; g.drawImage(vid, -W / 2 + ox, -dh / 2, dw, dh); }
   else { const sc = Math.min(W / vw, (H * 0.62) / vh), dw = vw * sc, dh = vh * sc; g.drawImage(vid, -dw / 2, -dh / 2 + (vh < vw ? 0 : 0), dw, dh); }
   g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
   // gancho
-  if (s.hook && (s.hookAll || rel < 3.5)) {
+  if (s.hook && s.hookStyle === 'noticia' && (s.hookAll || rel < 3.5)) {
+    g.font = '700 52px Montserrat'; g.textAlign = 'center'; const lines = wrap(s.hook, 880).slice(0, 3), lh = 64, bw = Math.max(...lines.map(l => g.measureText(l).width)) + 44, bhh = lines.length * lh + 26, by = 200 - bhh / 2 + 20;
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(W / 2 - bw / 2, by, bw, bhh, 12); g.fill(); g.fillStyle = '#000'; lines.forEach((l, i) => g.fillText(l, W / 2, by + 56 + i * lh));
+  } else if (s.hook && (s.hookAll || rel < 3.5)) {
     g.font = '900 70px Montserrat'; g.textAlign = 'center'; const lines = wrap(s.hook.toUpperCase(), 900);
     const st = { blanco: ['#fff', '#111'], negro: ['#111', '#fff'], rojo: ['#e11d2e', '#fff'], amarillo: [null, '#ffd400'] }[s.hookStyle];
     lines.forEach((l, i) => { const y = 250 + i * 88, w = g.measureText(l).width + 50;
@@ -257,12 +267,15 @@ function draw() {
       g.fillStyle = st[1]; g.fillText(l, W / 2, y); });
   }
   // marca de agua
+  if (s.wmPos === 'kick') { drawGiga(40, 40, 120); if (s.wm2) { g.font = '900 110px Montserrat'; g.textAlign = 'center'; g.globalAlpha = 0.92; g.lineWidth = 14; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(s.wm2, W / 2, 1480); g.fillStyle = '#fff'; g.fillText(s.wm2, W / 2, 1480); g.globalAlpha = 1; } }
+  else {
   const wy = s.wmPos === 'arriba' ? (s.hook ? 250 + 88 * 2 + 10 : 200) : 1560;
   g.textAlign = 'center'; g.globalAlpha = 0.9;
-  if (logoImg) { const lh = 90, lw = logoImg.width * lh / logoImg.height; g.drawImage(logoImg, W / 2 - lw / 2, wy - 70, lw, lh); }
+  if (logoImg) drawGiga(W / 2 - 90, wy - 80, 95);
   else if (s.wm1) { g.font = '900 44px Montserrat'; g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(s.wm1, W / 2, wy); g.fillStyle = '#fff'; g.fillText(s.wm1, W / 2, wy); }
   if (s.wm2) { g.font = '800 30px Montserrat'; const w = g.measureText(s.wm2).width + 30; g.fillStyle = '#53fc18'; g.beginPath(); g.roundRect(W / 2 - w / 2, wy + 18, w, 44, 10); g.fill(); g.fillStyle = '#000'; g.fillText(s.wm2, W / 2, wy + 50); }
   g.globalAlpha = 1;
+  }
   // subtítulos
   if (s.sub !== 'no' && words.length) {
     const ch = chunks().find(c => t >= c[0].s - 0.05 && t <= c[c.length - 1].e + 0.25);
@@ -286,7 +299,7 @@ function loop() { draw(); if (dur && !exporting && !vid.paused) $('seek').value 
   if (!vid.paused && vid.currentTime >= trimB()) { if (exporting) finishExport(); else { vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir'; } }
   requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-['change', 'input'].forEach(ev => document.querySelectorAll('select,input[type=checkbox]').forEach(e => e.addEventListener(ev, () => { $('panRow').style.display = $('layout').value === 'full' ? '' : 'none'; })));
+['change', 'input'].forEach(ev => document.querySelectorAll('select,input[type=checkbox]').forEach(e => e.addEventListener(ev, () => { $('panRow').style.display = ['full', 'noticia'].includes($('layout').value) ? '' : 'none'; })));
 $('logo').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => logoImg = im; im.src = URL.createObjectURL(f); };
 
 // ---------- exportar
@@ -300,7 +313,7 @@ $('export').onclick = async () => {
   rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192e3 }); chunksRec = [];
   rec.ondataavailable = e => e.data.size && chunksRec.push(e.data);
   rec.onstop = () => { const blob = new Blob(chunksRec, { type: mime || 'video/webm' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = `awebardo_${Date.now()}.${mime.includes('mp4') ? 'mp4' : 'webm'}`; document.body.appendChild(a); a.click(); a.remove();
+    a.download = `gigaclips_${Date.now()}.${mime.includes('mp4') ? 'mp4' : 'webm'}`; document.body.appendChild(a); a.click(); a.remove();
     $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${mime.includes('mp4') ? 'MP4' : 'WebM'}). Revisa tus descargas.`; master.disconnect(recDest); };
   exporting = true; vid.pause(); vid.currentTime = trimA(); await new Promise(r => vid.onseeked = r);
   rec.start(500); startMusic(0); scheduleSfx(0); await vid.play();
@@ -312,7 +325,8 @@ function finishExport() { exporting = false; vid.pause(); stopMusic(); setTimeou
 // ---------- descripción
 function makeCaption() { const h = $('hook').value.trim();
   const topic = /mazza/i.test(h + $('subs').value) ? '#tomasmazza' : '#westcolclips';
-  $('caption').value = `${h || 'Lo de West no tiene nombre'} 😂 Sigue para más clips de West 🔥 #westcol #kick ${topic} #kickcolombia #fyp`; }
+  const names = ['mazza:#tomasmazza', 'chanty:#elchanty', 'piquiña:#lapiquiña', 'lonche:#lonchedehuevito', 'willito:#willito', 'sami:#samulx'].filter(x => new RegExp(x.split(':')[0], 'i').test(h + ' ' + $('subs').value)).map(x => x.split(':')[1]);
+  $('caption').value = `${h || 'Lo de West no tiene nombre'} | Sigue a GIGA CLIPS para más 🔥 #westcol #kick ${names.join(' ')} #fyp`.replace(/\s+/g, ' '); }
 $('hook').oninput = makeCaption;
 $('copyCap').onclick = () => navigator.clipboard.writeText($('caption').value).then(() => $('copyCap').textContent = 'Copiado ✓').catch(() => { });
 renderSfx();
