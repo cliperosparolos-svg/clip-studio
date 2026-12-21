@@ -33,6 +33,7 @@ textarea{width:100%;min-height:90px}
 .sfx{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
 #bar{height:8px;background:#24262c;border-radius:9px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--acc)}
 :focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.btnlink{display:inline-block;background:#53fc18;color:#000;font-weight:800;padding:10px 16px;border-radius:10px;text-decoration:none;cursor:pointer}
 </style>
 </head>
 <body>
@@ -43,7 +44,7 @@ textarea{width:100%;min-height:90px}
   <div class="row"><button id="play">▶ Reproducir</button><input id="seek" type="range" min="0" max="1000" value="0" style="flex:1"></div>
   <div class="row"><label>Inicio <b id="tA">0.0</b> s</label><input id="trimA" type="range" min="0" max="1000" value="0"></div>
   <div class="row"><label>Fin <b id="tB">0.0</b> s</label><input id="trimB" type="range" min="0" max="1000" value="1000"></div>
-  <div class="card"><div class="row"><button class="main" id="export">⬇ Exportar video</button><span id="expInfo" class="note"></span></div><div id="bar"><i></i></div></div>
+  <div class="card"><div class="row"><button class="main" id="export">🎬 Exportar video</button><a class="main btnlink" id="dl" style="display:none">⬇ Descargar video</a><span id="expInfo" class="note"></span></div><div id="bar"><i></i></div></div>
 </div>
 <div>
   <div class="card"><div class="drop" id="drop">Arrastra aquí tu clip o haz clic para elegirlo<br><small>MP4 o MOV, idealmente de 15 a 45 segundos</small></div><input type="file" id="file" accept="video/*" hidden>
@@ -357,16 +358,17 @@ $('logo').onchange = e => { const f = e.target.files[0]; if (!f) return; const i
 // ---------- exportar
 let rec = null, chunksRec = [], recDest = null;
 $('export').onclick = async () => {
-  if (!dur || exporting) return; ensureAudio(); await actx.resume();
+  if (!dur || exporting) return; $('dl').style.display = 'none'; ensureAudio(); await actx.resume();
   recDest = recDest || actx.createMediaStreamDestination(); master.connect(recDest);
   const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...recDest.stream.getAudioTracks()]);
   const types = ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
   const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
   rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192e3 }); chunksRec = [];
   rec.ondataavailable = e => e.data.size && chunksRec.push(e.data);
-  rec.onstop = () => { const blob = new Blob(chunksRec, { type: mime || 'video/webm' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = `gigaclips_${Date.now()}.${mime.includes('mp4') ? 'mp4' : 'webm'}`; document.body.appendChild(a); a.click(); a.remove();
-    $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${mime.includes('mp4') ? 'MP4' : 'WebM'}). Revisa tus descargas.`; master.disconnect(recDest); };
+  rec.onstop = () => { const blob = new Blob(chunksRec, { type: mime || 'video/webm' }); const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    const dl = $('dl'); if (dl.href && dl.href.startsWith('blob:')) URL.revokeObjectURL(dl.href);
+    dl.href = URL.createObjectURL(blob); dl.download = `gigaclips_${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}.${ext}`; dl.style.display = '';
+    $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${ext.toUpperCase()}). Toca «⬇ Descargar video».`; master.disconnect(recDest); };
   exporting = true; vid.pause(); vid.currentTime = trimA(); await new Promise(r => vid.onseeked = r);
   rec.start(500); startMusic(0); scheduleSfx(0); await vid.play();
   $('expInfo').textContent = 'Grabando en tiempo real… no cambies de pestaña.';
