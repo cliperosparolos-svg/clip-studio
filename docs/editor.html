@@ -43,7 +43,7 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
 </head>
 <body>
 <header><h1>Editor GIGA CLIPS</h1><span>Sube el clip recortado, elige una plantilla, ajusta y descarga. Todo pasa en tu navegador.</span></header>
-<div id="topExp"><div class="row"><button class="main" id="export">🎬 Exportar video</button><a class="main btnlink" id="dl" style="display:none">⬇ Descargar video</a><span id="expInfo" class="note"></span></div><div id="bar"><i></i></div></div>
+<div id="topExp"><div class="row"><button class="main" id="export">🎬 Exportar video</button><select id="calidad" title="Peso del video"><option value="3.5">Peso: ligero (≈27 MB por minuto)</option><option value="5" selected>Peso: equilibrado (≈38 MB por minuto)</option><option value="8">Peso: máxima calidad (≈60 MB por minuto)</option></select><a class="main btnlink" id="dl" style="display:none">⬇ Descargar video</a><span id="expInfo" class="note"></span></div><div id="bar"><i></i></div></div>
 <main>
 <div class="stage">
   <div id="viewBox"><canvas id="view" width="1080" height="1920"></canvas><div id="empty">Sube un clip para empezar</div></div>
@@ -437,6 +437,8 @@ function capture() {
     stop() { capturing = false; if (w) w.terminate(); wr.close().catch(() => { }); track.stop(); } };
 }
 function endUI() { exporting = false; clearInterval(tick); document.body.classList.remove('grabando'); $('export').disabled = false; }
+try { const q = localStorage.getItem('calidad'); if (q && [...$('calidad').options].some(o => o.value === q)) $('calidad').value = q; } catch (e) { }
+$('calidad').onchange = () => { try { localStorage.setItem('calidad', $('calidad').value); } catch (e) { } };
 $('export').onclick = async () => {
   if (exporting) return; if (!dur) { $('expInfo').textContent = 'Primero sube un clip.'; return; }
   if (autoBusy) { $('expInfo').textContent = 'Espera a que termine la edición automática.'; return; }
@@ -448,7 +450,7 @@ $('export').onclick = async () => {
     const cap = capture(), vtracks = [cap.track], stream = new MediaStream([...vtracks, ...recDest.stream.getAudioTracks()]);
     const types = ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4;codecs="avc1.4d0028,mp4a.40.2"', 'video/mp4;codecs="avc1.42E028,mp4a.40.2"', 'video/mp4;codecs="avc1.640028,opus"', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
     const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
-    rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192e3 }); const parts = []; chunksRec = parts;
+    rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.round(+$('calidad').value * 1e6), audioBitsPerSecond: 128e3 }); const parts = []; chunksRec = parts;
     rec.ondataavailable = e => e.data.size && parts.push(e.data);
     rec.onerror = () => { cap.stop(); stopMusic(); vid.pause(); endUI(); $('expInfo').textContent = '❌ Falló la grabación. Toca Exportar otra vez.'; };
     rec.onstop = () => { const blob = new Blob(parts, { type: mime || 'video/webm' }); const ext = mime.includes('mp4') ? 'mp4' : 'webm'; master.disconnect(recDest); cap.stop(); endUI(); vid.currentTime = trimA();
