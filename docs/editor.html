@@ -416,10 +416,10 @@ async function frameReady() { for (let i = 0; i < 200 && vid.readyState < 3; i++
 let tick = null;
 // Graba con su propio reloj (30 cuadros por segundo) para que no se trabe si la ventana queda tapada: ahí Chrome frena la pantalla a 1 cuadro por segundo
 function capture() {
-  if (!window.MediaStreamTrackGenerator || !window.VideoFrame) { const t = cv.captureStream(30).getVideoTracks()[0]; return { track: t, start() { draw(); }, stop() { t.stop(); } }; }
+  if (!window.MediaStreamTrackGenerator || !window.VideoFrame) { const t = cv.captureStream(30).getVideoTracks()[0]; return { track: t, push() { }, start() { draw(); }, stop() { t.stop(); } }; }
   const track = new MediaStreamTrackGenerator({ kind: 'video' }), wr = track.writable.getWriter(), t0 = performance.now(); let w = null, pend = 0;
-  const push = () => { if (vid.paused && !finishing) return; draw(); const fr = new VideoFrame(cv, { timestamp: Math.round((performance.now() - t0) * 1000) }); if (pend > 4) fr.close(); else { pend++; wr.write(fr).then(() => pend--, () => pend--); } if (atEnd()) finishExport(); };
-  return { track, start() { capturing = true; w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 1000 / 30)']))); w.onmessage = push; push(); },
+  const push = () => { if (!exporting) return; draw(); const fr = new VideoFrame(cv, { timestamp: Math.round((performance.now() - t0) * 1000) }); if (pend > 4) fr.close(); else { pend++; wr.write(fr).then(() => pend--, () => pend--); } if (atEnd()) finishExport(); };
+  return { track, push, start() { capturing = true; w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 1000 / 30)']))); w.onmessage = push; push(); },
     stop() { capturing = false; if (w) w.terminate(); wr.close().catch(() => { }); track.stop(); } };
 }
 function endUI() { exporting = false; clearInterval(tick); document.body.classList.remove('grabando'); $('export').disabled = false; }
@@ -442,7 +442,7 @@ $('export').onclick = async () => {
       const dl = $('dl'); if (dl.href && dl.href.startsWith('blob:')) URL.revokeObjectURL(dl.href);
       dl.href = URL.createObjectURL(blob); dl.download = `gigaclips_${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}.${ext}`; dl.style.display = '';
       $('bar').firstElementChild.style.width = '100%'; $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${ext.toUpperCase()}). Toca «⬇ Descargar video».`; };
-    await vid.play(); cap.start(); rec.start(500); const rel = Math.max(0, vid.currentTime - trimA()); startMusic(rel); scheduleSfx(rel);
+    rec.start(500); cap.start(); await vid.play(); cap.push(); const rel = Math.max(0, vid.currentTime - trimA()); startMusic(rel); scheduleSfx(rel);
     $('expInfo').textContent = 'Grabando… dura lo mismo que el clip.';
     tick = setInterval(() => { $('bar').firstElementChild.style.width = (100 * (vid.currentTime - trimA()) / (trimB() - trimA())) + '%'; }, 200);
     if (document.hidden) pauseRec();
