@@ -6,7 +6,7 @@ y hashtags. Sin clave: heurística de energía del audio y palabras de reacción
 """
 import json, os, re, time, urllib.request
 
-FAST, BIG = "llama-3.1-8b-instant", "llama-3.3-70b-versatile"
+FAST, BIG = "openai/gpt-oss-20b", "openai/gpt-oss-120b"
 
 
 def _chat(model, system, user, key, max_tokens=1800):
