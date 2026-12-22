@@ -1,0 +1,59 @@
+name: Clips en vivo (Kick)
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"   # revisa cada 20 minutos si hay directo
+  workflow_dispatch:
+    inputs:
+      canal:
+        description: "Canal de Kick (vacío = todos los de live/config.json)"
+        default: ""
+      probar:
+        description: "Solo prueba de 1 minuto"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  canales:
+    runs-on: ubuntu-latest
+    outputs:
+      lista: ${{ steps.l.outputs.lista }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: |
+          if [ -n "${{ inputs.canal }}" ]; then echo 'lista=["${{ inputs.canal }}"]' >> $GITHUB_OUTPUT;
+          else echo "lista=$(python3 -c 'import json;print(json.dumps(json.load(open("live/config.json"))["canales"]))')" >> $GITHUB_OUTPUT; fi
+
+  clipper:
+    needs: canales
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        canal: ${{ fromJson(needs.canales.outputs.lista) }}
+    concurrency:
+      group: en-vivo-${{ matrix.canal }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
+      - run: pip install -q curl_cffi websockets
+      - name: Grabar y cortar
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          DRIVE_WEBHOOK: ${{ secrets.DRIVE_WEBHOOK }}
+        run: python -m live.clipper --canal ${{ matrix.canal }} ${{ inputs.probar && '--probar' || '' }}
+      - name: Copia de respaldo en GitHub
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob; f=(out_live/*/*.mp4 out_live/*/*.txt)
+          [ ${#f[@]} -eq 0 ] && exit 0
+          gh release view en-vivo >/dev/null 2>&1 || gh release create en-vivo --title "Clips en vivo" --notes "Clips cortados solos de los directos de Kick."
+          gh release upload en-vivo "${f[@]}" --clobber
