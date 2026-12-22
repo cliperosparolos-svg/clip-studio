@@ -37,17 +37,19 @@ textarea{width:100%;min-height:90px}
 #filtStrip{display:flex;gap:8px;overflow-x:auto;padding:6px 0 10px}#filtStrip button{flex:0 0 auto;padding:4px;border:2px solid transparent;font-size:11px;font-weight:600;width:80px}#filtStrip button.sel{border-color:#ffd400}#filtStrip canvas{display:block;width:68px;height:68px;border-radius:6px;margin:0 auto 4px;background:#000}
 #viewBox{position:relative}#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#777;font-weight:800;pointer-events:none}
 body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;opacity:.45}body.grabando .stage .card .row{opacity:1}
+#topExp{position:sticky;top:0;z-index:20;background:#0e0f11;border-bottom:1px solid var(--line);padding:8px 18px}#topExp .row{max-width:1264px;margin:0 auto}#topExp .note{margin:0}
+@media(min-width:901px){.stage{top:76px}canvas#view{width:auto;height:max(360px,calc(100vh - 270px));margin:0 auto}}
 </style>
 </head>
 <body>
 <header><h1>Editor GIGA CLIPS</h1><span>Sube el clip recortado, elige una plantilla, ajusta y descarga. Todo pasa en tu navegador.</span></header>
+<div id="topExp"><div class="row"><button class="main" id="export">🎬 Exportar video</button><a class="main btnlink" id="dl" style="display:none">⬇ Descargar video</a><span id="expInfo" class="note"></span></div><div id="bar"><i></i></div></div>
 <main>
 <div class="stage">
   <div id="viewBox"><canvas id="view" width="1080" height="1920"></canvas><div id="empty">Sube un clip para empezar</div></div>
   <div class="row"><button id="play">▶ Reproducir</button><input id="seek" type="range" min="0" max="1000" value="0" style="flex:1"></div>
   <div class="row"><label>Inicio <b id="tA">0.0</b> s</label><input id="trimA" type="range" min="0" max="1000" value="0"></div>
   <div class="row"><label>Fin <b id="tB">0.0</b> s</label><input id="trimB" type="range" min="0" max="1000" value="1000"></div>
-  <div class="card"><div class="row"><button class="main" id="export">🎬 Exportar video</button><a class="main btnlink" id="dl" style="display:none">⬇ Descargar video</a><span id="expInfo" class="note"></span></div><div id="bar"><i></i></div></div>
 </div>
 <div>
   <div class="card"><div class="drop" id="drop">Arrastra aquí tu clip o haz clic para elegirlo<br><small>MP4 o MOV, idealmente de 15 a 45 segundos</small></div><input type="file" id="file" accept="video/*" hidden>
