@@ -34,6 +34,7 @@ textarea{width:100%;min-height:90px}
 #bar{height:8px;background:#24262c;border-radius:9px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--acc)}
 :focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 .btnlink{display:inline-block;background:#53fc18;color:#000;font-weight:800;padding:10px 16px;border-radius:10px;text-decoration:none;cursor:pointer}
+#filtStrip{display:flex;gap:8px;overflow-x:auto;padding:6px 0 10px}#filtStrip button{flex:0 0 auto;padding:4px;border:2px solid transparent;font-size:11px;font-weight:600;width:80px}#filtStrip button.sel{border-color:#ffd400}#filtStrip canvas{display:block;width:68px;height:68px;border-radius:6px;margin:0 auto 4px;background:#000}
 </style>
 </head>
 <body>
@@ -62,15 +63,18 @@ textarea{width:100%;min-height:90px}
 
   <div class="card"><h2>3 · Subtítulos</h2>
     <div class="row"><select id="subStyle"><option value="karaoke">Karaoke amarillo</option><option value="grande">MAYÚSCULAS grandes</option><option value="caja">Caja roja</option><option value="minimal">Mínimo blanco</option><option value="no">Sin subtítulos</option></select><select id="subFont"><option value="TikTok Sans">Letra: TikTok (nativa)</option><option value="Montserrat" selected>Letra: Montserrat Black (viral)</option><option value="Anton">Letra: Anton (impacto)</option><option value="Bangers">Letra: Bangers (cómica)</option></select>
-      <label>Altura</label><input type="range" id="subY" min="900" max="1650" value="1380" style="width:140px"></div>
+      <label>Altura</label><input type="range" id="subY" min="600" max="1650" value="1380" style="width:140px"></div>
     <div class="row"><input type="password" id="key" placeholder="Clave de Groq (se guarda solo en este navegador)" style="flex:1"><button id="auto">✨ Subtítulos automáticos</button></div>
     <textarea id="subs" placeholder="O escribe aquí lo que dicen y se reparte solo en el tiempo"></textarea>
     <p class="note" id="subInfo">La transcripción automática usa tu clave gratuita de Groq (console.groq.com → API Keys).</p></div>
 
   <div class="card"><h2>4 · Imagen</h2>
-    <div class="row"><label>Encuadre</label><select id="layout"><option value="noticia">Noticia: franja negra arriba y video lleno</option><option value="clasico">Clásico: video al centro, fondo negro</option><option value="blur">Video al centro, fondo desenfocado</option><option value="full">Pantalla completa (recorte vertical)</option></select></div>
+    <div class="row"><label>Encuadre</label><select id="layout"><option value="noticia">Noticia: franja negra arriba y video lleno</option><option value="clasico">Clásico: video al centro, fondo negro</option><option value="blur">Video al centro, fondo desenfocado</option><option value="full">Pantalla completa (recorte vertical)</option><option value="split">Dividido: clip arriba, imagen abajo</option></select></div>
+    <div id="imgRow" style="display:none"><div class="row"><button id="imgBtn">🖼 Importar imagen de abajo</button><input type="file" id="imgFile" accept="image/*" hidden><button id="imgDel" style="display:none">Quitar</button><span class="note" id="imgInfo">JPG o PNG. Sin imagen, abajo sale el mismo video desenfocado.</span></div>
+    <div class="row"><label>Imagen</label><select id="imgFit"><option value="cover">Llenar la mitad (recorta)</option><option value="contain">Mostrarla completa</option></select><label>Moverla</label><input type="range" id="imgPos" min="0" max="100" value="50" style="width:140px"></div></div>
     <div class="row" id="panRow"><label>Mover encuadre</label><input type="range" id="pan" min="0" max="100" value="50"></div>
-    <div class="row"><label>Filtro</label><select id="filter"><option value="none">Ninguno</option><option value="viva">Viva</option><option value="calida">Cálida</option><option value="cine">Cine</option><option value="fria">Fría</option><option value="bn">Blanco y negro</option></select></div>
+    <div class="row"><label>Filtro</label><select id="filter"><option value="none">Ninguno</option><option value="viva">Viva</option><option value="calida">Cálida</option><option value="cine">Cine</option><option value="fria">Fría</option><option value="bn">Blanco y negro</option><option value="retro">Retro</option><option value="atardecer">Atardecer</option><option value="sueno">Sueño</option><option value="rosado">Rosado</option><option value="turquesa">Turquesa</option><option value="mate">Mate</option><option value="neon">Neón</option><option value="dorado">Dorado</option><option value="noir">Noir</option></select></div>
+    <div id="filtStrip"></div>
     <div class="row"><label>Zoom</label><select id="zoom"><option value="no">Sin zoom</option><option value="golpe">Golpe en los gritos y risas</option><option value="lento">Acercamiento lento</option></select>
       <label><input type="checkbox" id="shake"> Sacudida en los golpes</label></div>
     <div class="row"><label><input type="checkbox" id="progress" checked> Barra de progreso</label></div></div>
@@ -100,17 +104,18 @@ const vid = document.createElement('video'); vid.playsInline = true; vid.crossOr
 const small = document.createElement('canvas'); small.width = 54; small.height = 96; const sg = small.getContext('2d');
 let words = [], peaks = [], sfx = [], logoImg = null, dur = 0, actx = null, srcNode = null, master = null, musicNode = null, exporting = false;
 const S = () => ({ hook: $('hook').value, hookStyle: $('hookStyle').value, hookAll: $('hookAll').checked, hookFont: $('hookFont').value, subFont: $('subFont').value, sub: $('subStyle').value, subY: +$('subY').value,
-  layout: $('layout').value, pan: +$('pan').value / 100, filter: $('filter').value, zoom: $('zoom').value, shake: $('shake').checked, progress: $('progress').checked,
+  layout: $('layout').value, imgFit: $('imgFit').value, imgPos: +$('imgPos').value / 100, pan: +$('pan').value / 100, filter: $('filter').value, zoom: $('zoom').value, shake: $('shake').checked, progress: $('progress').checked,
   wm1: $('wm1').value, wm2: $('wm2').value, wmPos: $('wmPos').value, music: $('music').value, musicVol: +$('musicVol').value / 100 });
 const trimA = () => +$('trimA').value / 1000 * dur, trimB = () => Math.max(trimA() + 1, +$('trimB').value / 1000 * dur);
 
 // ---------- plantillas (a partir de lo que más vistas te dio)
 const TPL = {
   noticia: { n: 'Noticia (ColClips)', d: 'Titular en caja blanca y video a pantalla llena, como @colclips___ (482K)', set: { hookStyle: 'noticia', subStyle: 'karaoke', subY: 1290, layout: 'noticia', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
-  viral: { n: 'Viral West', d: 'Como tus 58K: texto arriba, video al centro', set: { hookStyle: 'blanco', subStyle: 'karaoke', layout: 'clasico', filter: 'viva', zoom: 'golpe', shake: false, music: 'no', wmPos: 'kick' }, sfx: [['whoosh', 0]] },
-  pelea: { n: 'Pelea / drama', d: 'Pantalla completa, golpes y sacudida', set: { hookStyle: 'rojo', subStyle: 'grande', layout: 'full', filter: 'cine', zoom: 'golpe', shake: true, music: 'tension', wmPos: 'kick' }, sfx: [['boom', 0]], peakSfx: 'impacto' },
-  risa: { n: 'Risa', d: 'Fondo desenfocado, subtítulo limpio', set: { hookStyle: 'amarillo', subStyle: 'minimal', layout: 'blur', filter: 'calida', zoom: 'lento', shake: false, music: 'feliz', wmPos: 'kick' }, sfx: [['pop', 0]], peakSfx: 'ding' },
-  limpio: { n: 'Limpio', d: 'Solo subtítulos y marca', set: { hookStyle: 'negro', subStyle: 'karaoke', layout: 'clasico', filter: 'none', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] }
+  split: { n: 'Dividido', d: 'Clip arriba y tu imagen abajo', set: { hookStyle: 'blanco', subStyle: 'karaoke', subY: 790, layout: 'split', filter: 'viva', zoom: 'golpe', shake: false, music: 'no', wmPos: 'kick' }, sfx: [['whoosh', 0]] },
+  viral: { n: 'Viral West', d: 'Como tus 58K: texto arriba, video al centro', set: { hookStyle: 'blanco', subStyle: 'karaoke', subY: 1380, layout: 'clasico', filter: 'viva', zoom: 'golpe', shake: false, music: 'no', wmPos: 'kick' }, sfx: [['whoosh', 0]] },
+  pelea: { n: 'Pelea / drama', d: 'Pantalla completa, golpes y sacudida', set: { hookStyle: 'rojo', subStyle: 'grande', subY: 1380, layout: 'full', filter: 'cine', zoom: 'golpe', shake: true, music: 'tension', wmPos: 'kick' }, sfx: [['boom', 0]], peakSfx: 'impacto' },
+  risa: { n: 'Risa', d: 'Fondo desenfocado, subtítulo limpio', set: { hookStyle: 'amarillo', subStyle: 'minimal', subY: 1380, layout: 'blur', filter: 'calida', zoom: 'lento', shake: false, music: 'feliz', wmPos: 'kick' }, sfx: [['pop', 0]], peakSfx: 'ding' },
+  limpio: { n: 'Limpio', d: 'Solo subtítulos y marca', set: { hookStyle: 'negro', subStyle: 'karaoke', subY: 1380, layout: 'clasico', filter: 'none', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] }
 };
 $('tpls').innerHTML = Object.entries(TPL).map(([k, t]) => `<button class="tpl" data-k="${k}"><b>${t.n}</b><small>${t.d}</small></button>`).join('');
 function applyTpl(k) {
@@ -119,7 +124,7 @@ function applyTpl(k) {
   sfx = t.sfx.map(([type, at]) => ({ type, at }));
   if (t.peakSfx) peaks.slice(0, 2).forEach(p => sfx.push({ type: t.peakSfx, at: p }));
   document.querySelectorAll('.tpl').forEach(b => b.classList.toggle('sel', b.dataset.k === k));
-  renderSfx(); updateMusic(); $('panRow').style.display = ['full', 'noticia'].includes($('layout').value) ? '' : 'none';
+  renderSfx(); updateMusic(); updRows();
 }
 document.querySelectorAll('.tpl').forEach(b => b.onclick = () => applyTpl(b.dataset.k));
 
@@ -244,7 +249,7 @@ async function autoEdit() {
   if (!fileRef) return; const done = []; $('hook').value = '';
   autoNote('⏳ Analizando el video…');
   // 1. plantilla inicial según el audio: muchos picos fuertes = pelea/drama
-  let tipo = 'noticia'; // el formato que más vistas da; la IA cambia a pelea o risa si el clip lo pide
+  const split = $('layout').value === 'split'; let tipo = split ? 'split' : 'noticia'; // el formato que más vistas da; la IA cambia a pelea o risa si el clip lo pide
   const hasKey = !!$('key').value.trim();
   if (hasKey) {
     autoNote('⏳ Transcribiendo y escribiendo el titular…');
@@ -256,7 +261,7 @@ async function autoEdit() {
         if (dur - b > 1) $('trimB').value = Math.round(1000 * b / dur); updTrim(); vid.currentTime = trimA(); }
       // 3. titular y tipo con IA
       const ai = await askLLM(words.map(w => w.w).join(' '));
-      if (ai && ai.tipo && TPL[ai.tipo]) tipo = ai.tipo;
+      if (!split && ai && ai.tipo && TPL[ai.tipo]) tipo = ai.tipo;
       applyTpl(tipo);
       if (ai && ai.titular) { $('hook').value = String(ai.titular).replace(/["#]/g, '').trim(); done.push('titular'); }
       if (ai && Array.isArray(ai.momentos) && tipo !== 'noticia') { const pk = TPL[tipo].peakSfx; ai.momentos.slice(0, 3).map(Number).filter(t => t > 0.5 && t < dur).forEach(t => sfx.push({ type: pk || 'impacto', at: Math.max(0, t - trimA()) })); renderSfx(); }
@@ -280,7 +285,36 @@ function chunks() { const out = []; let cur = []; const per = { grande: 2, karao
   if (cur.length) out.push(cur); return out; }
 
 // ---------- dibujo
-const FILTERS = { none: 'none', viva: 'contrast(1.15) saturate(1.35)', calida: 'sepia(0.18) saturate(1.2) contrast(1.05)', cine: 'contrast(1.2) saturate(0.85) brightness(0.95)', fria: 'hue-rotate(-12deg) saturate(1.1) contrast(1.08)', bn: 'grayscale(1) contrast(1.2)' };
+const FILTERS = { none: 'none', viva: 'contrast(1.15) saturate(1.35)', calida: 'sepia(0.18) saturate(1.2) contrast(1.05)', cine: 'contrast(1.2) saturate(0.85) brightness(0.95)', fria: 'hue-rotate(-12deg) saturate(1.1) contrast(1.08)', bn: 'grayscale(1) contrast(1.2)',
+  retro: 'sepia(0.35) contrast(0.95) saturate(1.15) brightness(1.05)', atardecer: 'saturate(1.3) contrast(1.05)', sueno: 'brightness(1.1) contrast(0.9) saturate(1.1)', rosado: 'saturate(1.15) brightness(1.05)', turquesa: 'contrast(1.15) saturate(1.2)', mate: 'contrast(0.85) saturate(0.85) brightness(1.06)', neon: 'contrast(1.25) saturate(1.6)', dorado: 'sepia(0.25) saturate(1.4) contrast(1.1)', noir: 'grayscale(1) contrast(1.5) brightness(0.9)' };
+// capas de color encima del video: [color arriba, color abajo, mezcla, fuerza], v = viñeta
+const LAYERS = { cine: { c: ['#0a3a4a', '#d98a3d', 'soft-light', 0.45], v: 0.3 }, retro: { c: ['#ffcf87', '#7a2f5a', 'soft-light', 0.45], v: 0.35 }, atardecer: { c: ['#ff7a3d', '#b0367a', 'soft-light', 0.6] }, sueno: { c: ['#ffd9ec', '#cfe0ff', 'screen', 0.16] }, rosado: { c: ['#ff8fc0', '#ff5f9a', 'soft-light', 0.5] },
+  turquesa: { c: ['#17c3c9', '#0c5f8a', 'soft-light', 0.5], v: 0.2 }, mate: { c: ['#4a4a5c', '#3a3040', 'lighten', 0.55] }, neon: { c: ['#7a2cff', '#00d0ff', 'soft-light', 0.55], v: 0.3 }, dorado: { c: ['#ffd36b', '#a85a12', 'soft-light', 0.5], v: 0.25 }, noir: { v: 0.6 } };
+function layer(c, name, x, y, w, h) { const L = LAYERS[name]; if (!L) return; c.save(); c.filter = 'none';
+  if (L.c) { const gr = c.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, L.c[0]); gr.addColorStop(1, L.c[1]); c.globalCompositeOperation = L.c[2]; c.globalAlpha = L.c[3]; c.fillStyle = gr; c.fillRect(x, y, w, h); }
+  if (L.v) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; const r = Math.hypot(w, h) / 2, gr = c.createRadialGradient(x + w / 2, y + h / 2, r * 0.45, x + w / 2, y + h / 2, r); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${L.v})`); c.fillStyle = gr; c.fillRect(x, y, w, h); }
+  c.restore(); }
+$('filtStrip').innerHTML = [...$('filter').options].map(o => `<button data-f="${o.value}"><canvas width="136" height="136"></canvas>${o.text}</button>`).join('');
+$('filtStrip').querySelectorAll('button').forEach(b => b.onclick = () => { $('filter').value = b.dataset.f; markFilter(); });
+function markFilter() { $('filtStrip').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.f === $('filter').value)); }
+function thumbs() { if (!vid.videoWidth || vid.readyState < 2 || exporting) return; const m = Math.min(vid.videoWidth, vid.videoHeight), ox = (vid.videoWidth - m) / 2, oy = (vid.videoHeight - m) / 2;
+  $('filtStrip').querySelectorAll('button').forEach(b => { const c = b.firstElementChild.getContext('2d'); c.filter = FILTERS[b.dataset.f]; c.drawImage(vid, ox, oy, m, m, 0, 0, 136, 136); c.filter = 'none'; layer(c, b.dataset.f, 0, 0, 136, 136); }); }
+vid.addEventListener('loadeddata', thumbs); vid.addEventListener('seeked', () => { if (vid.paused) thumbs(); });
+// ---------- imagen de la mitad de abajo
+let botImg = null;
+function updRows() { const l = $('layout').value; $('panRow').style.display = ['full', 'noticia', 'split'].includes(l) ? '' : 'none'; $('imgRow').style.display = l === 'split' ? '' : 'none'; markFilter(); }
+$('imgBtn').onclick = () => $('imgFile').click();
+$('imgFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { botImg = im; $('imgInfo').textContent = '✅ ' + f.name; $('imgDel').style.display = ''; }; im.onerror = () => { $('imgInfo').textContent = 'No pude abrir esa imagen. Usa JPG o PNG.'; }; im.src = URL.createObjectURL(f); e.target.value = ''; };
+$('imgDel').onclick = () => { botImg = null; $('imgDel').style.display = 'none'; $('imgInfo').textContent = 'Sin imagen, abajo sale el mismo video desenfocado.'; };
+function drawSplit(s, z, sx, sy, vw, vh) { const hh = H / 2; g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
+  g.save(); g.beginPath(); g.rect(0, hh, W, hh); g.clip(); // abajo
+  const im = botImg;
+  if (!im || s.imgFit === 'contain') { const src = im || vid, iw = im ? im.width : vw, ih = im ? im.height : vh, k = Math.max(54 / iw, 48 / ih); sg.drawImage(src, (54 - iw * k) / 2, (48 - ih * k) / 2, iw * k, ih * k); g.filter = 'brightness(0.6)'; g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, 54, 48, 0, hh, W, hh); g.filter = 'none'; }
+  if (im) { const k = (s.imgFit === 'contain' ? Math.min : Math.max)(W / im.width, hh / im.height), dw = im.width * k, dh = im.height * k; g.drawImage(im, (W - dw) * s.imgPos, hh + (hh - dh) * s.imgPos, dw, dh); }
+  g.restore();
+  g.save(); g.beginPath(); g.rect(0, 0, W, hh); g.clip(); // arriba
+  const k = Math.max(W / vw, hh / vh) * z, dw = vw * k, dh = vh * k; g.filter = FILTERS[s.filter]; g.drawImage(vid, (W - dw) * s.pan + sx, (hh - dh) / 2 + sy, dw, dh); g.restore();
+  layer(g, s.filter, 0, 0, W, hh); g.fillStyle = '#000'; g.fillRect(0, hh - 4, W, 8); }
 function wrap(text, maxW) { const ws = text.split(' '), lines = []; let l = ''; for (const w of ws) { const t = l ? l + ' ' + w : w; if (g.measureText(t).width > maxW && l) { lines.push(l); l = w; } else l = t; } if (l) lines.push(l); return lines; }
 const FW = { 'Montserrat': 900, 'Anton': 400, 'Bangers': 400, 'TikTok Sans': 800 };
 const F = (fam, px, w) => `${w || FW[fam] || 900} ${px}px "${fam}", Montserrat, sans-serif`;
@@ -302,25 +336,27 @@ function draw() {
   if (s.zoom === 'golpe') for (const p of peaks) { const d = t - p; if (d >= 0 && d < 1.1) z = Math.max(z, 1 + 0.14 * (d < 0.1 ? d / 0.1 : d > 0.6 ? Math.max(0, 1 - (d - 0.6) / 0.5) : 1)); }
   let sx = 0, sy = 0; if (s.shake) for (const p of peaks) { const d = t - p; if (d >= 0 && d < 0.25) { const a = 16 * (1 - d / 0.25); sx = a * Math.sin(d * 90); sy = a * Math.cos(d * 70); } }
   const vw = vid.videoWidth, vh = vid.videoHeight;
-  if (s.layout === 'blur') { sg.drawImage(vid, 0, 0, 54, 96); g.filter = 'brightness(0.55)'; g.imageSmoothingQuality = 'low'; g.drawImage(small, 0, 0, W, H); g.filter = 'none'; }
+  if (s.layout === 'blur') { sg.drawImage(vid, 0, 0, 54, 96); g.filter = 'brightness(0.55)'; g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, W, H); g.filter = 'none'; }
   g.filter = FILTERS[s.filter]; g.translate(W / 2 + sx, H / 2 + sy); g.scale(z, z);
-  if (s.layout === 'noticia') { const top = 400, bh = H - top, sc = Math.max(W / vw, bh / vh), dw = vw * sc, dh = vh * sc; const ox = (W - dw) * s.pan; g.setTransform(z, 0, 0, z, W / 2 * (1 - z) + sx, (top + bh / 2) * (1 - z) + sy); g.filter = FILTERS[s.filter]; g.save(); g.beginPath(); g.rect(0, top, W, bh); g.clip(); g.drawImage(vid, ox, top + (bh - dh) / 2, dw, dh); g.restore(); }
+  let R = [0, 0, W, H];
+  if (s.layout === 'split') { drawSplit(s, z, sx, sy, vw, vh); R = null; }
+  else if (s.layout === 'noticia') { R = [0, 400, W, H - 400]; const top = 400, bh = H - top, sc = Math.max(W / vw, bh / vh), dw = vw * sc, dh = vh * sc; const ox = (W - dw) * s.pan; g.setTransform(z, 0, 0, z, W / 2 * (1 - z) + sx, (top + bh / 2) * (1 - z) + sy); g.filter = FILTERS[s.filter]; g.save(); g.beginPath(); g.rect(0, top, W, bh); g.clip(); g.drawImage(vid, ox, top + (bh - dh) / 2, dw, dh); g.restore(); }
   else if (s.layout === 'full') { const sc = Math.max(W / vw, H / vh), dw = vw * sc, dh = vh * sc; const ox = (W - dw) * s.pan; g.drawImage(vid, -W / 2 + ox, -dh / 2, dw, dh); }
-  else { const sc = Math.min(W / vw, (H * 0.62) / vh), dw = vw * sc, dh = vh * sc; g.drawImage(vid, -dw / 2, -dh / 2 + (vh < vw ? 0 : 0), dw, dh); }
-  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
+  else { const sc = Math.min(W / vw, (H * 0.62) / vh), dw = vw * sc, dh = vh * sc; g.drawImage(vid, -dw / 2, -dh / 2, dw, dh); R = [W / 2 - dw * z / 2 + sx, H / 2 - dh * z / 2 + sy, dw * z, dh * z]; }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none'; if (R) layer(g, s.filter, ...R);
   // gancho
   if (s.hook && s.hookStyle === 'noticia' && (s.hookAll || rel < 3.5)) {
-    g.font = F(s.hookFont, s.hookFont === 'Anton' || s.hookFont === 'Bangers' ? 62 : 56, s.hookFont === 'TikTok Sans' ? 700 : null); g.textAlign = 'center'; const lines = wrap(s.hook, 860).slice(0, 3), lh = 70, bw = Math.max(...lines.map(l => g.measureText(l).width)) + 56, bhh = lines.length * lh + 30, by = 290 - bhh / 2;
+    g.font = F(s.hookFont, s.hookFont === 'Anton' || s.hookFont === 'Bangers' ? 62 : 56, s.hookFont === 'TikTok Sans' ? 700 : null); g.textAlign = 'center'; const lines = wrap(s.hook, 860).slice(0, 3), lh = 70, bw = Math.max(...lines.map(l => g.measureText(l).width)) + 56, bhh = lines.length * lh + 30, by = (s.layout === 'split' ? H / 2 : 290) - bhh / 2;
     g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 20; g.shadowOffsetY = 6; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(W / 2 - bw / 2, by, bw, bhh, 18); g.fill(); g.restore(); g.fillStyle = '#0b0b0b'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, W / 2, by + 15 + lh / 2 + i * lh + 2)); g.textBaseline = 'alphabetic';
   } else if (s.hook && (s.hookAll || rel < 3.5)) {
     g.font = F(s.hookFont, 72); g.textAlign = 'center'; g.lineJoin = 'round'; const lines = wrap(s.hook.toUpperCase(), 900);
     const st = { blanco: ['#fff', '#111'], negro: ['#111', '#fff'], rojo: ['#e11d2e', '#fff'], amarillo: [null, '#ffd400'] }[s.hookStyle];
-    lines.forEach((l, i) => { const y = 300 + i * 88, w = g.measureText(l).width + 50;
+    lines.forEach((l, i) => { const y = (s.layout === 'split' ? H / 2 + 23 - (lines.length - 1) * 44 : 300) + i * 88, w = g.measureText(l).width + 50;
       if (st[0]) { g.fillStyle = st[0]; g.beginPath(); g.roundRect(W / 2 - w / 2, y - 66, w, 86, 14); g.fill(); } else { g.lineWidth = 12; g.strokeStyle = '#000'; g.strokeText(l, W / 2, y); }
       g.fillStyle = st[1]; g.fillText(l, W / 2, y); });
   }
   // marca de agua
-  if (s.wmPos === 'kick') { drawGiga(26, 16, 175); if (s.wm2) drawKick(W / 2, 1560, 270); }
+  if (s.wmPos === 'kick') { drawGiga(26, 16, 175); if (s.wm2) { if (s.layout === 'split') drawKick(W - 150, 60, 220); else drawKick(W / 2, 1560, 270); } }
   else {
   const wy = s.wmPos === 'arriba' ? (s.hook ? 250 + 88 * 2 + 10 : 200) : 1560;
   g.textAlign = 'center'; g.globalAlpha = 0.9;
@@ -352,7 +388,7 @@ function loop() { draw(); if (dur && !exporting && !vid.paused) $('seek').value 
   if ((!vid.paused || vid.ended) && vid.currentTime >= trimB() - 0.05) { if (exporting) finishExport(); else { vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir'; } }
   requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-['change', 'input'].forEach(ev => document.querySelectorAll('select,input[type=checkbox]').forEach(e => e.addEventListener(ev, () => { $('panRow').style.display = ['full', 'noticia'].includes($('layout').value) ? '' : 'none'; })));
+['change', 'input'].forEach(ev => document.querySelectorAll('select,input[type=checkbox]').forEach(e => e.addEventListener(ev, () => { updRows(); })));
 $('logo').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => logoImg = im; im.src = URL.createObjectURL(f); };
 
 // ---------- exportar
@@ -361,7 +397,7 @@ $('export').onclick = async () => {
   if (!dur || exporting) return; $('dl').style.display = 'none'; ensureAudio(); await actx.resume();
   recDest = recDest || actx.createMediaStreamDestination(); master.connect(recDest);
   const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...recDest.stream.getAudioTracks()]);
-  const types = ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+  const types = ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4;codecs="avc1.4d0028,mp4a.40.2"', 'video/mp4;codecs="avc1.42E028,mp4a.40.2"', 'video/mp4;codecs="avc1.640028,opus"', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
   const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
   rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192e3 }); chunksRec = [];
   rec.ondataavailable = e => e.data.size && chunksRec.push(e.data);
