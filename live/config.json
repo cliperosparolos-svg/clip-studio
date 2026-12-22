@@ -1,0 +1,13 @@
+{
+  "canales": ["westcol", "chanty"],
+  "nombres": "WestCOL, Chanty, Tomás Mazza, La Piquiña, Sami, Lonche, Willito y Leandro",
+  "factor_pico": 2.3,
+  "ritmo_minimo": 4,
+  "segundos_antes": 30,
+  "segundos_despues": 12,
+  "retraso_chat": 4,
+  "espera_entre_clips": 120,
+  "clips_max_por_corrida": 25,
+  "horas_por_corrida": 5.6,
+  "mb_max": 34
+}
