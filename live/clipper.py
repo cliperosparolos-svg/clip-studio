@@ -13,11 +13,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from curl_cffi import requests as creq
-import websockets
 
 RAIZ = Path(__file__).resolve().parent
 CFG = json.loads((RAIZ / "config.json").read_text(encoding="utf-8"))
-PUSHER = "wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0&flash=false"
 RISA = re.compile(r"(ja){2,}|(je){2,}|jsj|xd+\b|lol|kekw|lul|omegalul|😂|🤣|💀|clip|clipp|nooo+|wtf|que es eso|jaja", re.I)
 SEG = 6  # segundos por pedazo de grabación
 
@@ -69,28 +67,41 @@ class Grabador:
 
 # ---------------------------------------------------------------- chat
 class Chat:
-    def __init__(self, chat_id):
-        self.chat_id = chat_id
+    """Lee los últimos mensajes del chat cada segundo (API pública de Kick) y mide qué tan rápido va."""
+
+    def __init__(self, channel_id):
+        self.channel_id = channel_id
         self.msgs = collections.deque()  # (t, puntos)
         self.total = 0
-        self.textos = collections.deque(maxlen=400)
+        self.textos = collections.deque(maxlen=600)
+        self.vistos = collections.deque(maxlen=3000); self._set = set()
+        self.ses = creq.Session(impersonate="chrome")
+
+    def _leer(self):
+        r = self.ses.get(f"https://kick.com/api/v2/channels/{self.channel_id}/messages", timeout=15)
+        if r.status_code == 429: return None
+        r.raise_for_status()
+        return (r.json().get("data") or {}).get("messages") or []
 
     async def escuchar(self, parar):
+        espera = 1.0
         while not parar.is_set():
             try:
-                async with websockets.connect(PUSHER, ping_interval=30) as ws:
-                    await ws.send(json.dumps({"event": "pusher:subscribe", "data": {"auth": "", "channel": f"chatrooms.{self.chat_id}.v2"}}))
-                    while not parar.is_set():
-                        m = json.loads(await asyncio.wait_for(ws.recv(), 60))
-                        if m.get("event") == "pusher:ping":
-                            await ws.send(json.dumps({"event": "pusher:pong", "data": {}}))
-                        if "ChatMessageEvent" not in m.get("event", ""): continue
-                        d = json.loads(m["data"]); txt = d.get("content", "")
+                arr = await asyncio.to_thread(self._leer)
+                if arr is None: espera = min(10, espera * 2); log("Kick pidió bajar el ritmo; espero", espera)
+                else:
+                    espera = 1.0; now = time.time()
+                    for m in arr:
+                        if m["id"] in self._set: continue
+                        if len(self.vistos) == self.vistos.maxlen: self._set.discard(self.vistos[0])
+                        self.vistos.append(m["id"]); self._set.add(m["id"])
+                        txt = m.get("content", "")
                         pts = 1 + (2 if RISA.search(txt) else 0) + min(2, txt.count("[emote:"))
-                        now = time.time(); self.msgs.append((now, pts)); self.total += 1; self.textos.append((now, txt))
-                        while self.msgs and now - self.msgs[0][0] > 600: self.msgs.popleft()
+                        self.msgs.append((now, pts)); self.total += 1; self.textos.append((now, re.sub(r"\[emote:\d+:([^\]]+)\]", r"\1", txt)))
+                    while self.msgs and now - self.msgs[0][0] > 600: self.msgs.popleft()
             except Exception as e:
-                log("chat se cayó, reconectando:", type(e).__name__); await asyncio.sleep(5)
+                log("chat:", type(e).__name__, str(e)[:80]); espera = 5
+            await asyncio.sleep(espera)
 
     def ritmo(self, desde, hasta):
         return sum(p for t, p in self.msgs if desde <= t < hasta) / max(1, hasta - desde)
@@ -141,7 +152,7 @@ async def trabajar(slug, horas, probar):
     url = info["playback_url"]
     outdir = Path("out_live") / slug; outdir.mkdir(parents=True, exist_ok=True)
     rec = Grabador(url, Path("rec") / slug)
-    chat = Chat(chat_id); parar = asyncio.Event()
+    chat = Chat(info["id"]); parar = asyncio.Event()
     tarea = asyncio.create_task(chat.escuchar(parar))
     fin_trabajo = time.time() + (60 if probar else horas * 3600)
     ultimo_clip, n_clips, pendientes = 0.0, 0, []
