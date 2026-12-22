@@ -241,14 +241,20 @@ async function transcribe() {
 $('auto').onclick = async () => { if (!fileRef) return alertNote('Primero sube un clip.'); if (!$('key').value.trim()) return alertNote('Pega tu clave de Groq.'); await transcribe(); };
 
 // ---------- edición automática al subir
+let aiError = '';
 async function askLLM(text) {
   const key = $('key').value.trim(); if (!key || !text) return null;
   const prompt = `Eres editor de una cuenta de TikTok de clips de streamers colombianos de Kick (WestCOL y su grupo: Tomás Mazza, El Chanty, La Piquiña, Sami, Lonche, Willito, Leandro). Esta es la transcripción de un clip:\n"""${text.slice(0, 3500)}"""\nResponde SOLO un JSON con:\n"titular": un titular tipo noticia en español, de 4 a 9 palabras, con la fórmula quién + qué pasó (ej: "WestCOL le hace un regalo a Sami", "Mazza humilla a Chanty en el Dedsafio"). Usa nombres solo si aparecen o son evidentes; si no, usa "WestCOL". Sin hashtags ni comillas; máximo un emoji al final.\n"tipo": "pelea" si hay discusión, gritos, tensión o pelea; "risa" si es chiste o algo gracioso; "noticia" si es una revelación, anécdota, compra o dato.\n"momentos": lista de hasta 3 segundos (números) donde pasa lo más fuerte.`;
-  try {
-    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'llama-3.3-70b-versatile', temperature: 0.5, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: prompt }] }) });
-    if (!r.ok) return null; const j = await r.json(); return JSON.parse(j.choices[0].message.content);
-  } catch (e) { return null; }
+  aiError = '';
+  for (const model of ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b']) { // si Groq retira uno, sigue con el otro
+    try {
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, temperature: 0.5, max_tokens: 2000, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: prompt }] }) });
+      if (!r.ok) { aiError = r.status + ' ' + (await r.text()).slice(0, 120); continue; }
+      const j = await r.json(), out = JSON.parse(j.choices[0].message.content); if (out && out.titular) { aiError = ''; return out; }
+    } catch (e) { aiError = e.message; }
+  }
+  return null;
 }
 function autoNote(t) { $('autoStatus').innerHTML = t; }
 async function autoEdit() { if (exporting || autoBusy) return; autoBusy = true; try { await autoEditRun(); } finally { autoBusy = false; } }
@@ -278,6 +284,7 @@ async function autoEditRun() {
   makeCaption();
   const nombre = TPL[tipo].n; done.unshift(`plantilla ${nombre}`); if (sfx.length) done.push(`${sfx.length} efecto(s) de sonido`);
   autoNote('✅ Edición automática: ' + done.join(' · ') + '. Revisa el titular y dale ▶ para ver el resultado; cambia lo que quieras.' +
+    (hasKey && aiError ? '<br>⚠️ La IA no pudo escribir el titular (' + aiError.replace(/[<>&]/g, '') + '). Escríbelo a mano.' : '') +
     (hasKey ? '' : '<br>⚠️ Para que también ponga subtítulos y escriba el titular solo, pega una vez tu clave de Groq en la sección 3 y toca «Rehacer edición automática».'));
 }
 $('autoRedo').onclick = () => { if (!fileRef) return autoNote('Primero sube un clip.'); autoEdit(); };
@@ -410,7 +417,7 @@ $('export').onclick = async () => {
   if (autoBusy) { $('expInfo').textContent = 'Espera a que termine la edición automática.'; return; }
   exporting = true; document.body.classList.add('grabando'); $('export').disabled = true; $('dl').style.display = 'none'; $('bar').firstElementChild.style.width = '0'; $('expInfo').textContent = 'Preparando…';
   try {
-    ensureAudio(); await actx.resume(); vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir';
+    ensureAudio(); await Promise.race([actx.resume(), wait(3000)]); if (actx.state !== 'running') throw new Error('Chrome no activó el audio'); vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir';
     await seekTo(trimA()); if (!await frameReady()) throw new Error('el video no cargó'); draw(); // el primer cuadro ya es el clip
     recDest = recDest || actx.createMediaStreamDestination(); master.connect(recDest);
     const vtracks = cv.captureStream(30).getVideoTracks(), stream = new MediaStream([...vtracks, ...recDest.stream.getAudioTracks()]);
