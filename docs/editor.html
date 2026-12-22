@@ -35,13 +35,15 @@ textarea{width:100%;min-height:90px}
 :focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 .btnlink{display:inline-block;background:#53fc18;color:#000;font-weight:800;padding:10px 16px;border-radius:10px;text-decoration:none;cursor:pointer}
 #filtStrip{display:flex;gap:8px;overflow-x:auto;padding:6px 0 10px}#filtStrip button{flex:0 0 auto;padding:4px;border:2px solid transparent;font-size:11px;font-weight:600;width:80px}#filtStrip button.sel{border-color:#ffd400}#filtStrip canvas{display:block;width:68px;height:68px;border-radius:6px;margin:0 auto 4px;background:#000}
+#viewBox{position:relative}#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#777;font-weight:800;pointer-events:none}
+body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;opacity:.45}body.grabando .stage .card .row{opacity:1}
 </style>
 </head>
 <body>
 <header><h1>Editor GIGA CLIPS</h1><span>Sube el clip recortado, elige una plantilla, ajusta y descarga. Todo pasa en tu navegador.</span></header>
 <main>
 <div class="stage">
-  <canvas id="view" width="1080" height="1920"></canvas>
+  <div id="viewBox"><canvas id="view" width="1080" height="1920"></canvas><div id="empty">Sube un clip para empezar</div></div>
   <div class="row"><button id="play">▶ Reproducir</button><input id="seek" type="range" min="0" max="1000" value="0" style="flex:1"></div>
   <div class="row"><label>Inicio <b id="tA">0.0</b> s</label><input id="trimA" type="range" min="0" max="1000" value="0"></div>
   <div class="row"><label>Fin <b id="tB">0.0</b> s</label><input id="trimB" type="range" min="0" max="1000" value="1000"></div>
@@ -132,11 +134,15 @@ document.querySelectorAll('.tpl').forEach(b => b.onclick = () => applyTpl(b.data
 $('drop').onclick = () => $('file').click();
 $('drop').ondragover = e => e.preventDefault();
 $('drop').ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); };
-$('file').onchange = e => e.target.files[0] && load(e.target.files[0]);
+$('file').onclick = e => { e.target.value = ''; };
+$('file').onchange = e => { const f = e.target.files[0]; if (f) load(f); };
 let fileRef = null;
 async function load(f) {
+  if (exporting) return; vid.pause(); dur = 0; $('dl').style.display = 'none'; $('expInfo').textContent = '';
   fileRef = f; vid.src = URL.createObjectURL(f); words = []; $('subs').value = '';
-  await new Promise(r => vid.onloadedmetadata = r);
+  const ok = await new Promise(r => { vid.onloadedmetadata = () => r(true); vid.onerror = () => r(false); });
+  if (!ok || !vid.videoWidth) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); $('empty').style.display = ''; $('empty').textContent = 'No se pudo leer el video'; return autoNote('❌ Chrome no puede leer este video (suele pasar con MOV o HEVC de iPhone). Conviértelo a MP4 (H.264) y súbelo otra vez.'); }
+  $('empty').style.display = 'none';
   dur = vid.duration; $('drop').innerHTML = `✅ ${f.name.replace(/[<>&]/g, '')} · ${dur.toFixed(1)} s<br><small>Clic para cambiar</small>`;
   $('trimA').value = 0; $('trimB').value = 1000; vid.currentTime = 0; updTrim();
   try { // picos de volumen para zooms y sonidos
@@ -245,7 +251,8 @@ async function askLLM(text) {
   } catch (e) { return null; }
 }
 function autoNote(t) { $('autoStatus').innerHTML = t; }
-async function autoEdit() {
+async function autoEdit() { if (exporting || autoBusy) return; autoBusy = true; try { await autoEditRun(); } finally { autoBusy = false; } }
+async function autoEditRun() {
   if (!fileRef) return; const done = []; $('hook').value = '';
   autoNote('⏳ Analizando el video…');
   // 1. plantilla inicial según el audio: muchos picos fuertes = pelea/drama
@@ -329,8 +336,8 @@ function drawGiga(x, y, size) { // logo de GIGA CLIPS (el de su TikTok) o el PNG
   const im = logoImg || (gigaImg.complete && gigaImg.naturalWidth ? gigaImg : null); if (!im) return;
   const lw = im.width * size / im.height; g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 16; g.drawImage(im, x, y, lw, size); g.restore(); }
 function draw() {
+  if (!dur || vid.readyState < 2 || !vid.videoWidth) return; // sin cuadro listo: se conserva el último, nunca se dibuja un letrero
   const s = S(); g.save(); g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  if (!dur || vid.readyState < 2) { g.fillStyle = '#666'; g.font = '800 48px Montserrat'; g.textAlign = 'center'; g.fillText('Sube un clip para empezar', W / 2, H / 2); g.restore(); return; }
   const t = vid.currentTime, rel = t - trimA(), len = trimB() - trimA();
   let z = 1; if (s.zoom === 'lento') z = 1 + 0.08 * Math.min(1, rel / len);
   if (s.zoom === 'golpe') for (const p of peaks) { const d = t - p; if (d >= 0 && d < 1.1) z = Math.max(z, 1 + 0.14 * (d < 0.1 ? d / 0.1 : d > 0.6 ? Math.max(0, 1 - (d - 0.6) / 0.5) : 1)); }
@@ -392,26 +399,44 @@ requestAnimationFrame(loop);
 $('logo').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => logoImg = im; im.src = URL.createObjectURL(f); };
 
 // ---------- exportar
-let rec = null, chunksRec = [], recDest = null;
+let rec = null, chunksRec = [], recDest = null, autoBusy = false;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function seekTo(t) { return Promise.race([new Promise(r => { vid.addEventListener('seeked', r, { once: true }); vid.currentTime = t; }), wait(5000)]); }
+async function frameReady() { for (let i = 0; i < 200 && vid.readyState < 3; i++) await wait(50); return vid.readyState >= 2; }
+let tick = null;
+function endUI() { exporting = false; clearInterval(tick); document.body.classList.remove('grabando'); $('export').disabled = false; }
 $('export').onclick = async () => {
-  if (!dur || exporting) return; $('dl').style.display = 'none'; ensureAudio(); await actx.resume();
-  recDest = recDest || actx.createMediaStreamDestination(); master.connect(recDest);
-  const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...recDest.stream.getAudioTracks()]);
-  const types = ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4;codecs="avc1.4d0028,mp4a.40.2"', 'video/mp4;codecs="avc1.42E028,mp4a.40.2"', 'video/mp4;codecs="avc1.640028,opus"', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
-  const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
-  rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192e3 }); chunksRec = [];
-  rec.ondataavailable = e => e.data.size && chunksRec.push(e.data);
-  rec.onstop = () => { const blob = new Blob(chunksRec, { type: mime || 'video/webm' }); const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-    const dl = $('dl'); if (dl.href && dl.href.startsWith('blob:')) URL.revokeObjectURL(dl.href);
-    dl.href = URL.createObjectURL(blob); dl.download = `gigaclips_${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}.${ext}`; dl.style.display = '';
-    $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${ext.toUpperCase()}). Toca «⬇ Descargar video».`; master.disconnect(recDest); };
-  exporting = true; vid.pause(); vid.currentTime = trimA(); await new Promise(r => vid.onseeked = r);
-  rec.start(500); startMusic(0); scheduleSfx(0); await vid.play();
-  $('expInfo').textContent = 'Grabando en tiempo real… no cambies de pestaña.';
-  const tick = setInterval(() => { if (!exporting) return clearInterval(tick); $('bar').firstElementChild.style.width = (100 * (vid.currentTime - trimA()) / (trimB() - trimA())) + '%'; }, 200);
+  if (exporting) return; if (!dur) { $('expInfo').textContent = 'Primero sube un clip.'; return; }
+  if (autoBusy) { $('expInfo').textContent = 'Espera a que termine la edición automática.'; return; }
+  exporting = true; document.body.classList.add('grabando'); $('export').disabled = true; $('dl').style.display = 'none'; $('bar').firstElementChild.style.width = '0'; $('expInfo').textContent = 'Preparando…';
+  try {
+    ensureAudio(); await actx.resume(); vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir';
+    await seekTo(trimA()); if (!await frameReady()) throw new Error('el video no cargó'); draw(); // el primer cuadro ya es el clip
+    recDest = recDest || actx.createMediaStreamDestination(); master.connect(recDest);
+    const vtracks = cv.captureStream(30).getVideoTracks(), stream = new MediaStream([...vtracks, ...recDest.stream.getAudioTracks()]);
+    const types = ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4;codecs="avc1.4d0028,mp4a.40.2"', 'video/mp4;codecs="avc1.42E028,mp4a.40.2"', 'video/mp4;codecs="avc1.640028,opus"', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+    const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+    rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192e3 }); const parts = []; chunksRec = parts;
+    rec.ondataavailable = e => e.data.size && parts.push(e.data);
+    rec.onerror = () => { stopMusic(); vid.pause(); endUI(); $('expInfo').textContent = '❌ Falló la grabación. Toca Exportar otra vez.'; };
+    rec.onstop = () => { const blob = new Blob(parts, { type: mime || 'video/webm' }); const ext = mime.includes('mp4') ? 'mp4' : 'webm'; master.disconnect(recDest); vtracks.forEach(t => t.stop()); endUI(); vid.currentTime = trimA();
+      if (blob.size < 20000) { $('expInfo').textContent = '❌ El video salió vacío. Toca Exportar otra vez.'; return; }
+      const dl = $('dl'); if (dl.href && dl.href.startsWith('blob:')) URL.revokeObjectURL(dl.href);
+      dl.href = URL.createObjectURL(blob); dl.download = `gigaclips_${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}.${ext}`; dl.style.display = '';
+      $('bar').firstElementChild.style.width = '100%'; $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${ext.toUpperCase()}). Toca «⬇ Descargar video».`; };
+    await vid.play(); draw(); rec.start(500); const rel = Math.max(0, vid.currentTime - trimA()); startMusic(rel); scheduleSfx(rel);
+    $('expInfo').textContent = 'Grabando… dura lo mismo que el clip.';
+    tick = setInterval(() => { $('bar').firstElementChild.style.width = (100 * (vid.currentTime - trimA()) / (trimB() - trimA())) + '%'; }, 200);
+    if (document.hidden) pauseRec();
+  } catch (e) { vid.pause(); stopMusic(); endUI(); $('expInfo').textContent = '❌ No se pudo exportar: ' + e.message + '. Toca Exportar otra vez.'; }
 };
-vid.addEventListener('ended', () => { if (exporting) finishExport(); });
-function finishExport() { exporting = false; vid.pause(); stopMusic(); setTimeout(() => { vid.currentTime = trimA(); }, 600); setTimeout(() => rec && rec.state !== 'inactive' && rec.stop(), 300); $('bar').firstElementChild.style.width = '100%'; }
+// si cambias de pestaña, la grabación se pausa y sigue al volver (antes salía congelada)
+function pauseRec() { if (exporting && rec && rec.state === 'recording') { rec.pause(); vid.pause(); actx.suspend(); } }
+async function resumeRec() { if (exporting && rec && rec.state === 'paused') { await actx.resume(); await vid.play(); rec.resume(); } }
+document.addEventListener('visibilitychange', () => document.hidden ? pauseRec() : resumeRec());
+vid.addEventListener('ended', finishExport);
+let finishing = false;
+function finishExport() { if (!exporting || finishing || !rec || rec.state !== 'recording') return; finishing = true; vid.pause(); stopMusic(); setTimeout(() => { finishing = false; if (rec.state !== 'inactive') rec.stop(); }, 150); }
 
 // ---------- descripción
 function makeCaption() { const h = $('hook').value.trim();
