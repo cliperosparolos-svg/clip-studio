@@ -55,13 +55,14 @@ class Grabador:
         a, b = int(ini // SEG), int(fin // SEG)
         partes = [self.dir / f"s{i:06d}.ts" for i in range(max(0, a), b + 1) if (self.dir / f"s{i:06d}.ts").exists()]
         if len(partes) < 2: return False
-        lista = self.dir / "lista.txt"; lista.write_text("".join(f"file '{p}'\n" for p in partes))
+        lista = Path(salida).with_suffix(".lista"); lista.write_text("".join(f"file '{p}'\n" for p in partes))
         dur = fin - ini; off = max(0.0, ini - a * SEG)
         # se recomprime a H.264 para que pese poco y lo acepte el editor y Drive
         tope = int(min(8_000_000, CFG["mb_max"] * 8_000_000 / dur * 0.9))
         r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lista), "-ss", f"{off:.2f}", "-t", f"{dur:.2f}",
                             "-vf", "scale=-2:'min(1080,ih)'", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-maxrate", str(tope), "-bufsize", str(tope * 2),
                             "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(salida)])
+        lista.unlink(missing_ok=True)
         return r.returncode == 0 and Path(salida).exists()
 
 
@@ -143,6 +144,25 @@ def a_drive(ruta, nombre, nota):
 
 
 # ---------------------------------------------------------------- bucle principal
+def procesar(rec, chat, slug, outdir, p):
+    """Corta el momento, le pone titular y lo sube. p = (hora del pico, cuántas veces más rápido)."""
+    try:
+        t_pico = p[0] - rec.t0 - CFG["retraso_chat"]
+        ini, fin = max(0, t_pico - CFG["segundos_antes"]), t_pico + CFG["segundos_despues"] - 2
+        nombre = f"{slug}_{datetime.fromtimestamp(p[0], ZoneInfo('America/Bogota')):%Y%m%d_%H%M%S}"
+        ruta = outdir / f"{nombre}.mp4"
+        if not rec.cortar(ini, fin, ruta): log("no se pudo cortar", nombre); return False
+        txt = "\n".join(t for (t0, t) in list(chat.textos) if p[0] - 25 <= t0 <= p[0] + 5)
+        tit = titular(txt) or ""
+        nota = f"{tit}\nPico de chat x{p[1]:.1f} · canal {slug}"
+        (outdir / f"{nombre}.txt").write_text(nota, encoding="utf-8")
+        limpio = re.sub(r"[^\w\s-]", "", tit).strip().replace(" ", "_")[:60]
+        a_drive(ruta, f"{nombre}{'_' + limpio if limpio else ''}.mp4", nota)
+        log(f"✂️ clip: {ruta.name} · {tit}"); return True
+    except Exception as e:
+        log("error procesando clip:", type(e).__name__, str(e)[:120]); return False
+
+
 async def trabajar(slug, horas, probar):
     info = canal_info(slug)
     chat_id = info["chatroom"]["id"]; ls = info.get("livestream")
@@ -155,7 +175,7 @@ async def trabajar(slug, horas, probar):
     chat = Chat(info["id"]); parar = asyncio.Event()
     tarea = asyncio.create_task(chat.escuchar(parar))
     fin_trabajo = time.time() + (60 if probar else horas * 3600)
-    ultimo_clip, n_clips, pendientes = 0.0, 0, []
+    ultimo_clip, n_clips, pendientes, trabajos = 0.0, 0, [], []
     base_hist = collections.deque(maxlen=120)  # ritmo cada 5 s de los últimos 10 min
 
     try:
@@ -181,19 +201,9 @@ async def trabajar(slug, horas, probar):
             for p in list(pendientes):
                 if now - p[0] >= CFG["segundos_despues"]:
                     pendientes.remove(p)
-                    t_pico = p[0] - rec.t0 - CFG["retraso_chat"]
-                    ini, fin = t_pico - CFG["segundos_antes"], t_pico + CFG["segundos_despues"] - 2
-                    nombre = f"{slug}_{datetime.fromtimestamp(p[0], ZoneInfo('America/Bogota')):%Y%m%d_%H%M%S}"
-                    ruta = outdir / f"{nombre}.mp4"
-                    if rec.cortar(max(0, ini), fin, ruta):
-                        n_clips += 1
-                        txt = "\n".join(t for (t0, t) in chat.textos if p[0] - 25 <= t0 <= p[0] + 5)
-                        tit = titular(txt) or ""
-                        nota = f"{tit}\nPico de chat x{p[1]:.1f} · canal {slug}"
-                        (outdir / f"{nombre}.txt").write_text(nota, encoding="utf-8")
-                        limpio = re.sub(r"[^\w\s-]", "", tit).strip().replace(" ", "_")[:60]
-                        a_drive(ruta, f"{nombre}{'_' + limpio if limpio else ''}.mp4", nota)
-                        log(f"✂️ clip {n_clips}: {ruta.name} · {tit}")
+                    # en otro hilo, para no dejar de leer el chat mientras corta y sube
+                    trabajos.append(asyncio.create_task(asyncio.to_thread(procesar, rec, chat, slug, outdir, p)))
+                    n_clips += 1
                     if n_clips >= CFG["clips_max_por_corrida"]: fin_trabajo = 0
             rec.limpiar()
         if probar:
@@ -202,8 +212,9 @@ async def trabajar(slug, horas, probar):
             log("PRUEBA: chat mensajes =", chat.total, "| clip de prueba =", ok, prueba.stat().st_size if ok else 0)
             if ok and os.environ.get("DRIVE_WEBHOOK"): a_drive(prueba, f"PRUEBA_{slug}.mp4", "Prueba del clipper en vivo")
     finally:
+        hechos = sum(r is True for r in await asyncio.gather(*trabajos, return_exceptions=True))
         parar.set(); tarea.cancel(); rec.p.terminate()
-    return n_clips
+    return hechos
 
 
 def main():
