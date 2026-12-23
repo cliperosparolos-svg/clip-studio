@@ -7,7 +7,7 @@ Uso:
   python -m live.clipper --canal westcol            # trabaja mientras haya directo
   python -m live.clipper --canal westcol --probar   # solo revisa que todo conecte
 """
-import argparse, asyncio, base64, collections, json, os, re, shutil, statistics, subprocess, sys, time, urllib.request
+import argparse, asyncio, base64, collections, json, os, re, shutil, statistics, subprocess, sys, threading, time, urllib.request
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -68,44 +68,70 @@ class Grabador:
 
 # ---------------------------------------------------------------- chat
 class Chat:
-    """Lee los últimos mensajes del chat cada segundo (API pública de Kick) y mide qué tan rápido va."""
+    """Lee el chat completo por la API pública de Kick y mide su ritmo con la hora exacta de cada mensaje.
+
+    La lista de últimos mensajes trae solo 25 y se renueva cada ~10 s, así que contar mensajes nuevos
+    da siempre lo mismo. Por eso se retrocede con el cursor hasta empatar con lo ya leído.
+    """
+    TRAMO = 5  # segundos por barra
 
     def __init__(self, channel_id):
         self.channel_id = channel_id
-        self.msgs = collections.deque()  # (t, puntos)
+        self.msgs = {}  # id -> (hora, puntos, texto)
         self.total = 0
-        self.textos = collections.deque(maxlen=600)
-        self.vistos = collections.deque(maxlen=3000); self._set = set()
+        self.revisado = 0  # último tramo ya evaluado
+        self.lock = threading.Lock()
         self.ses = creq.Session(impersonate="chrome")
 
-    def _leer(self):
-        r = self.ses.get(f"https://kick.com/api/v2/channels/{self.channel_id}/messages", timeout=15)
-        if r.status_code == 429: return None
+    def _pagina(self, cursor=""):
+        r = self.ses.get(f"https://kick.com/api/v2/channels/{self.channel_id}/messages", params={"cursor": cursor} if cursor else None, timeout=15)
+        if r.status_code == 429: raise RuntimeError("Kick pidió bajar el ritmo")
         r.raise_for_status()
-        return (r.json().get("data") or {}).get("messages") or []
+        d = r.json().get("data") or {}
+        return d.get("messages") or [], str(d.get("cursor") or "")
+
+    def leer(self):
+        cursor, primera = "", not self.msgs
+        for _ in range(3 if primera else 12):
+            arr, sig = self._pagina(cursor)
+            empata = False
+            with self.lock:
+                for m in arr:
+                    if m["id"] in self.msgs: empata = True; continue
+                    txt = m.get("content") or ""
+                    pts = 1 + (2 if RISA.search(txt) else 0) + min(2, txt.count("[emote:"))
+                    t = datetime.fromisoformat(m["created_at"].replace("Z", "+00:00")).timestamp()
+                    self.msgs[m["id"]] = (t, pts, re.sub(r"\[emote:\d+:([^\]]+)\]", r"\1", txt)); self.total += 1
+            if empata or not arr or not sig or sig == cursor: break
+            cursor = sig
+        with self.lock:
+            if self.msgs:
+                lim = max(v[0] for v in self.msgs.values()) - 720
+                self.msgs = {k: v for k, v in self.msgs.items() if v[0] >= lim}
 
     async def escuchar(self, parar):
-        espera = 1.0
         while not parar.is_set():
-            try:
-                arr = await asyncio.to_thread(self._leer)
-                if arr is None: espera = min(10, espera * 2); log("Kick pidió bajar el ritmo; espero", espera)
-                else:
-                    espera = 1.0; now = time.time()
-                    for m in arr:
-                        if m["id"] in self._set: continue
-                        if len(self.vistos) == self.vistos.maxlen: self._set.discard(self.vistos[0])
-                        self.vistos.append(m["id"]); self._set.add(m["id"])
-                        txt = m.get("content", "")
-                        pts = 1 + (2 if RISA.search(txt) else 0) + min(2, txt.count("[emote:"))
-                        self.msgs.append((now, pts)); self.total += 1; self.textos.append((now, re.sub(r"\[emote:\d+:([^\]]+)\]", r"\1", txt)))
-                    while self.msgs and now - self.msgs[0][0] > 600: self.msgs.popleft()
-            except Exception as e:
-                log("chat:", type(e).__name__, str(e)[:80]); espera = 5
+            espera = 5
+            try: await asyncio.to_thread(self.leer)
+            except Exception as e: log("chat:", type(e).__name__, str(e)[:80]); espera = 15
             await asyncio.sleep(espera)
 
-    def ritmo(self, desde, hasta):
-        return sum(p for t, p in self.msgs if desde <= t < hasta) / max(1, hasta - desde)
+    def razones(self):
+        """[(hora, veces más rápido que lo normal)] de los tramos nuevos y completos, y el ritmo normal por segundo."""
+        with self.lock: vals = [(v[0], v[1]) for v in self.msgs.values()]
+        if not vals: return [], 0
+        b = collections.Counter()
+        for t, p in vals: b[int(t // self.TRAMO)] += p
+        ini, fin = min(b), max(b)  # el último tramo puede estar incompleto: no se evalúa
+        if fin - ini < 24: return [], 0  # hacen falta 2 minutos para saber qué es normal
+        base = max(0.2 * self.TRAMO, statistics.median(b[k] for k in range(ini + 1, fin)))
+        out = [((k + 1) * self.TRAMO, (b[k - 1] + b[k]) / 2 / base) for k in range(max(ini + 2, self.revisado + 1), fin)]
+        self.revisado = max(self.revisado, fin - 1)
+        return out, base / self.TRAMO
+
+    def textos(self, desde, hasta):
+        with self.lock: v = sorted(x for x in self.msgs.values() if desde <= x[0] <= hasta)
+        return "\n".join(x[2] for x in v)
 
 
 # ---------------------------------------------------------------- titulares y Drive
@@ -148,11 +174,11 @@ def procesar(rec, chat, slug, outdir, p):
     """Corta el momento, le pone titular y lo sube. p = (hora del pico, cuántas veces más rápido)."""
     try:
         t_pico = p[0] - rec.t0 - CFG["retraso_chat"]
-        ini, fin = max(0, t_pico - CFG["segundos_antes"]), t_pico + CFG["segundos_despues"] - 2
+        ini, fin = max(0, t_pico - CFG["segundos_antes"]), t_pico + CFG["segundos_despues"]
         nombre = f"{slug}_{datetime.fromtimestamp(p[0], ZoneInfo('America/Bogota')):%Y%m%d_%H%M%S}"
         ruta = outdir / f"{nombre}.mp4"
         if not rec.cortar(ini, fin, ruta): log("no se pudo cortar", nombre); return False
-        txt = "\n".join(t for (t0, t) in list(chat.textos) if p[0] - 25 <= t0 <= p[0] + 5)
+        txt = chat.textos(p[0] - 20, p[0] + 5)
         tit = titular(txt) or ""
         nota = f"{tit}\nPico de chat x{p[1]:.1f} · canal {slug}"
         (outdir / f"{nombre}.txt").write_text(nota, encoding="utf-8")
@@ -175,8 +201,9 @@ async def trabajar(slug, horas, probar):
     chat = Chat(info["id"]); parar = asyncio.Event()
     tarea = asyncio.create_task(chat.escuchar(parar))
     fin_trabajo = time.time() + (60 if probar else horas * 3600)
-    ultimo_clip, n_clips, pendientes, trabajos = 0.0, 0, [], []
-    base_hist = collections.deque(maxlen=120)  # ritmo cada 5 s de los últimos 10 min
+    n_clips, pendientes, trabajos, candidato = 0, [], [], None
+    # el umbral sube con cada clip y baja solo con el tiempo: así salen los mejores momentos y no decenas
+    umbral, ultimo_clip, mayor, t_log = CFG["factor_pico"], 0.0, 0.0, 0.0
 
     try:
         while time.time() < fin_trabajo:
@@ -184,27 +211,29 @@ async def trabajar(slug, horas, probar):
             now = time.time()
             if not rec.vivo():
                 log("la grabación paró (fin del directo o caída); reviso de nuevo")
-                info = canal_info(slug)
+                await asyncio.sleep(10)
+                try: info = canal_info(slug)
+                except Exception as e: log("Kick no respondió:", e); continue
                 if not info.get("livestream"): break
                 rec = Grabador(info["playback_url"], Path("rec") / f"{slug}_{int(now)}")
                 continue
-            r = chat.ritmo(now - 8, now); base_hist.append(r)
-            base = statistics.median(base_hist) if len(base_hist) >= 12 else None
-            if probar or int(now) % 60 < 5:
-                log(f"chat: {chat.total} mensajes, ritmo {r:.1f}/s, base {base if base is None else round(base, 1)}, pedazos {len(list(rec.dir.glob('s*.ts')))}")
-            # pico: el chat va al menos 2,3 veces más rápido que lo normal
-            if base is not None and r >= max(CFG["ritmo_minimo"], base * CFG["factor_pico"]) and now - ultimo_clip > CFG["espera_entre_clips"]:
-                ultimo_clip = now
-                log(f"🔥 pico de chat: {r:.1f}/s (normal {base:.1f}/s)")
-                pendientes.append((now, r / max(base, 0.1)))
-            # el clip se corta unos segundos después del pico, para incluir la reacción
+            umbral = max(CFG["factor_pico"], umbral - CFG["baja_por_minuto"] * 5 / 60)
+            nuevos, base = chat.razones()
+            for t, x in nuevos:
+                mayor = max(mayor, x)
+                if candidato and x > candidato[1]: candidato = (t, x)
+                elif not candidato and x >= umbral and t - ultimo_clip > CFG["espera_entre_clips"] and t - rec.t0 > CFG["segundos_antes"]: candidato = (t, x)
+                if candidato and t - candidato[0] >= 10:  # ya pasó el punto más alto
+                    log(f"🔥 pico de chat: {candidato[1]:.1f} veces lo normal")
+                    pendientes.append(candidato); ultimo_clip = candidato[0]; umbral = min(CFG["umbral_max"], umbral + CFG["sube_por_clip"]); candidato = None
+            if now - t_log >= (10 if probar else 60):
+                t_log = now
+                log(f"chat {chat.total} mensajes · normal {base:.1f} puntos/s · mayor pico x{mayor:.1f} · umbral x{umbral:.1f} · pedazos {len(list(rec.dir.glob('s*.ts')))}"); mayor = 0.0
             for p in list(pendientes):
-                if now - p[0] >= CFG["segundos_despues"]:
+                if now - p[0] >= CFG["segundos_despues"] + 2 * SEG:  # espera a que ese pedazo termine de grabarse
                     pendientes.remove(p)
                     # en otro hilo, para no dejar de leer el chat mientras corta y sube
-                    trabajos.append(asyncio.create_task(asyncio.to_thread(procesar, rec, chat, slug, outdir, p)))
-                    n_clips += 1
-                    if n_clips >= CFG["clips_max_por_corrida"]: fin_trabajo = 0
+                    trabajos.append(asyncio.create_task(asyncio.to_thread(procesar, rec, chat, slug, outdir, p))); n_clips += 1
             rec.limpiar()
         if probar:
             prueba = outdir / "prueba.mp4"
