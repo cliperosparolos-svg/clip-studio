@@ -243,7 +243,7 @@ Responde SOLO este JSON:
     raise RuntimeError(f"juez: {ult}")
 
 
-def escuchar_en_frio(extracto, chiste):
+def escuchar_en_frio(extracto, chiste, risa=0.0):
     """Segundo juez, escéptico: ve solo el pedazo elegido y dice de 0 a 10 si de verdad da risa."""
     prompt = f"""Eres un espectador colombiano de 20 años pasando videos en TikTok. No conoces al streamer y no le debes nada. Este es TODO lo que se oye en un clip:
 
@@ -251,7 +251,8 @@ def escuchar_en_frio(extracto, chiste):
 
 Un editor entusiasta dice que da risa por esto: "{chiste}"
 Ese editor tiene la mala costumbre de inventarse chistes donde solo hay frases sueltas, pausas normales o errores de transcripción. ¿Tiene razón?
-Escala: 0 no hay nada; 2 frases sueltas; 4 toca esforzarse para verle la gracia; 5 simpático pero lo pasas; 7 te ríes y lo ves completo; 9 se lo mandas a un amigo. La mayoría de clips merece entre 1 y 4.
+Escala: 0 no hay nada; 2 frases sueltas; 4 toca esforzarse para verle la gracia; 5 simpático pero lo pasas; 7 te ríes y lo ves completo; 9 se lo mandas a un amigo. La mayoría de clips merece entre 1 y 4, pero una frase corta también puede ser buenísima: el humor de este streamer es soltar burradas serias, exageraciones y respuestas absurdas.
+Ejemplos: "Todo súper bien organizado, mira la logística" → 1. "Gracias." y silencio → 0. "Pero sí, esa es la vuelta." → 1. "Llegué, papi, que tengo el español perfecto" → 5. "Y aprietan los calzoncillos, porque son los mismos de ayer" → 7. "¿Cuál fue el último libro? [silencio] El de... ese grande" → 8.{f" Dato: en ese momento el chat en vivo se rió {risa:.0f} veces más de lo normal, así que algo gracioso pudo pasar; aun así, júzgalo por lo que se oye." if risa >= 5 else ""}
 Responde SOLO un JSON con dos campos: "razon" (tu explicación en una frase, con tus palabras) y "real" (el número de la escala)."""
     for model in ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]:
         try:
@@ -298,7 +299,8 @@ def auditar(ruta, canal, chat_txt, t_reaccion, risa=0.0):
     muerto = sum(min(b, fin) - max(a, ini) for a, b, _ in huecos if b - a > 7 and min(b, fin) > max(a, ini))
     if muerto > 3: fallas.append(("un rato largo sin que pase nada", 25))
     if len(dentro) < 7: fallas.append(("casi no dicen nada", 25))
-    real, razon = escuchar_en_frio("\n".join(l for l in texto.splitlines() if ini - 0.3 <= float(l[1:].split("-")[0]) < fin), v["motivo"]) if v["nota"] - sum(f[1] for f in fallas) >= 50 else (0.0, "no pasó el primer juez")
+    real, razon = escuchar_en_frio("\n".join(l for l in texto.splitlines() if ini - 0.3 <= float(l[1:].split("-")[0]) < fin), v["motivo"], risa) if v["nota"] - sum(f[1] for f in fallas) >= 50 else (0.0, "no pasó el primer juez")
+    v["previa"] = v["nota"] - sum(f[1] for f in fallas)
     v["nota"], v["real"], v["razon"] = min(v["nota"], real * 10 + 5), real, razon
     if len(v["titular"].split()) < 3: fallas.append(("titular malo", 8))
     v.update({"ini": ini, "fin": fin, "fallas": [f[0] for f in fallas], "voz": round(voz, 2), "conf": round(conf, 2), "luz": round(luz),
@@ -310,6 +312,8 @@ def auditar(ruta, canal, chat_txt, t_reaccion, risa=0.0):
 def por_risa(v, risa, t_reaccion, palabras, total):
     """Chistes que se ven y no se oyen: la IA no ve el video, pero si el chat entero se muere de risa, la gente ya lo juzgó."""
     if v["nota"] >= CFG["nota_minima"] or risa < CFG["risa_visual"]: return v
+    if v.get("previa", 0) >= 60 and v.get("titular"):  # el primer juez sí halló un chiste y el chat le dio la razón
+        v["nota"] = CFG["nota_minima"]; return v
     ini, fin = ajustar(t_reaccion - 12, t_reaccion + 7, palabras, total)
     v.update({"nota": CFG["nota_minima"], "ini": ini, "fin": fin, "tipo": "visual", "titular": "", "fallas": [],
               "motivo": f"El chat se rió {risa:.0f} veces más de lo normal, pero el chiste no se oye: mírelo y póngale usted el titular", "texto": " ".join(w["w"] for w in palabras if ini <= w["s"] < fin)})
