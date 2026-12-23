@@ -16,7 +16,8 @@ from curl_cffi import requests as creq
 
 RAIZ = Path(__file__).resolve().parent
 CFG = json.loads((RAIZ / "config.json").read_text(encoding="utf-8"))
-RISA = re.compile(r"(ja){2,}|(je){2,}|jsj|xd+\b|lol|kekw|lul|omegalul|😂|🤣|💀|clip|clipp|nooo+|wtf|que es eso|jaja", re.I)
+# Solo cuenta la risa y la vergüenza ajena. Los aplausos y bailes (HYPERCLAP, vibePls...) son más de la mitad del chat cuando suena música y no dicen nada del momento.
+RISA = re.compile(r"kek|lul|lmao|jaja|jeje|(?:ja){2,}|(?:aj){2,}|jsj|\bxd+\b|\blol\b|clown|payaso|😂|🤣|💀|😭|stare|monkas?\b|awkward|inc[oó]mod|silencio|cringe|\bqu[eé] oso\b|qued[oó] (?:mal|callad)|lo dej[oó] (?:en visto|callad)|\bclip|no+ pues", re.I)
 SEG = 6  # segundos por pedazo de grabación
 
 
@@ -103,7 +104,7 @@ class Chat:
                 for m in arr:
                     if m["id"] in self.msgs: empata = True; continue
                     txt = m.get("content") or ""
-                    pts = 1 + (2 if RISA.search(txt) else 0) + min(2, txt.count("[emote:"))
+                    pts = 1 if RISA.search(txt) else 0
                     t = datetime.fromisoformat(m["created_at"].replace("Z", "+00:00")).timestamp()
                     self.msgs[m["id"]] = (t, pts, re.sub(r"\[emote:\d+:([^\]]+)\]", r"\1", txt)); self.total += 1
             if empata or not arr or not sig or sig == cursor: break
@@ -128,7 +129,7 @@ class Chat:
         for t, p in vals: b[int(t // self.TRAMO)] += p
         ini, fin = min(b), max(b)  # el último tramo puede estar incompleto: no se evalúa
         if fin - ini < 24: return [], 0  # hacen falta 2 minutos para saber qué es normal
-        base = max(0.2 * self.TRAMO, statistics.median(b[k] for k in range(ini + 1, fin)))
+        base = max(2.0, statistics.median(b[k] for k in range(ini + 1, fin)))
         out = [((k + 1) * self.TRAMO, (b[k - 1] + b[k]) / 2 / base) for k in range(max(ini + 2, self.revisado + 1), fin)]
         self.revisado = max(self.revisado, fin - 1)
         return out, base / self.TRAMO
@@ -171,49 +172,66 @@ def transcribir(ruta):
 
 
 # ---------------------------------------------------------------- juez
-CRITERIOS = {"entiende": 20, "gancho": 20, "emocion": 25, "tema": 20, "remate": 15}
+CRITERIOS = {"entiende": 15, "gancho": 15, "humor": 40, "estilo": 10, "remate": 20}
 
 
-def juzgar(canal, frases, chat_txt, t_reaccion, total):
-    """La IA decide si el momento vale la pena, dónde empieza, dónde termina y cómo se titula."""
-    guion = "\n".join(f"[{f['s']:.1f}-{f['e']:.1f}] {f['t']}" for f in frases)
-    prompt = f"""Eres el editor jefe de una cuenta de TikTok de clips de streamers colombianos de Kick. Eres exigente: de cada 10 momentos solo publicas 2 o 3.
+def guion(ruta, frases, palabras, total):
+    """Transcripción con los silencios y la bulla marcados: en el humor de West lo que no se dice importa tanto como lo que se dice."""
+    import numpy as np
+    pcm = _pcm(["-i", str(ruta)]); n = 800; rms = np.sqrt((pcm[:len(pcm) // n * n].reshape(-1, n) ** 2).mean(1)) + 1  # cada 0,1 s
+    nivel = lambda a, b: float(np.median(rms[int(a * 10):max(int(a * 10) + 1, int(b * 10))])) if int(a * 10) < len(rms) else 1.0
+    habla = statistics.median([nivel(w["s"], w["e"]) for w in palabras]) if palabras else 500
+    ev = [(f["s"], f"[{f['s']:.1f}-{f['e']:.1f}] {f['t']}") for f in frases]; huecos = []
+    bordes = [0.0] + [x for w in palabras for x in (w["s"], w["e"])] + [total]
+    for a, b in zip(bordes[::2], bordes[1::2]):
+        if b - a >= 1.2:
+            que = "SILENCIO" if nivel(a, b) < habla * 0.35 else "RISAS O BULLA SIN PALABRAS" if nivel(a, b) > habla * 0.9 else "PAUSA, nadie habla"
+            ev.append((a, f"[{a:.1f}-{b:.1f}] *** {que}, {b - a:.1f} s ***")); huecos.append((a, b, que))
+    return "\n".join(t for _, t in sorted(ev)), huecos
+
+
+def juzgar(canal, texto, chat_txt, t_reaccion, total):
+    """La IA decide si el momento da risa, dónde empieza, dónde termina y cómo se titula."""
+    prompt = f"""Eres el editor de una cuenta de TikTok que vive del HUMOR de WestCOL y su combo en Kick. Conoces ese humor y eres muy difícil de hacer reír: de cada 10 momentos publicas 1 o 2.
 Directo de {canal}. Personas que suelen aparecer: {CFG['nombres']}.
 
-TRANSCRIPCIÓN (segundos; automática, puede tener errores), {total:.0f} s en total:
-{guion}
+ASÍ ES EL HUMOR DE WEST:
+{CFG['humor']}
 
-CHAT EN ESE MOMENTO:
+TRANSCRIPCIÓN (segundos; automática, con errores; los silencios y la bulla van marcados con ***), {total:.0f} s en total:
+{texto}
+
+LO QUE ESCRIBIÓ EL CHAT:
 {chat_txt[:1200]}
 
-El chat reaccionó a algo que pasó cerca del segundo {t_reaccion:.0f}.
+El chat se rió por algo que pasó cerca del segundo {t_reaccion:.0f}.
 
-TITULARES REALES con millones de vistas en las cuentas grandes, para que copies el tipo de momento y la forma de titular:
+TITULARES REALES con millones de vistas en cuentas como esta (vistas, duración):
 {CFG['ejemplos']}
 
-Lo que funciona: alguien se enoja, queda mal o lo ponen en evidencia; coqueteos, celos y exparejas; plata, regalos y lujos; bromas pesadas y respuestas ingeniosas; confesiones; llanto; famosos invitados.
-Lo que NO funciona: hablar de logística, saludar, leer el chat sin gracia, manejar o caminar sin que pase nada, ruido o gritos que no se entienden, frases sueltas sin contexto.
-
+Primero escribe en "chiste" exactamente qué da risa y por qué, citando la frase o el silencio. Si no puedes señalar un chiste, una respuesta absurda, un oso o una tensión incómoda concreta, "humor" vale máximo 8, aunque el chat esté movido.
 Califica con dureza:
-- entiende (0-20): alguien que no vio el directo entiende qué pasa solo con el clip.
-- gancho (0-20): los primeros 2 segundos atrapan.
-- emocion (0-25): risa, tensión, sorpresa, vergüenza o ternura de verdad.
-- tema (0-20): se parece a lo que funciona.
-- remate (0-15): termina en un punto fuerte, no en el aire.
+- entiende (0-15): se entiende sin haber visto el directo.
+- gancho (0-15): los primeros 2 segundos ya plantean algo.
+- humor (0-40): 0-8 no hay chiste; 9-18 apenas simpático; 19-28 da risa; 29-40 para mandárselo a un amigo.
+- estilo (0-10): es humor de West, no un comentario cualquiera.
+- remate (0-20): termina en el golpe, en la cara o en el silencio después del golpe.
+Aburrido, y por lo tanto humor bajo: logística, agradecer, saludar, cantar o bailar música, prometer plata sin que pase nada chistoso, manejar, gritos que no se entienden.
 
-Elige inicio y fin: UNA sola historia completa, de {CFG['duracion_min']} a {CFG['duracion_max']} segundos (lo ideal es 12 a 30). Empieza justo en la frase que engancha, sin introducción, y corta apenas termina el remate.
-Titular: español de Colombia, 4 a 10 palabras, quién + qué pasó, concreto y CIERTO según la transcripción. No exageres, no inventes hechos, no acuses a nadie de delitos y no uses frases genéricas ("hace un comentario extraño", "provoca polémica"). Si no es claro quién habla, usa {canal}.
+CORTE: la duración la decide el chiste, no la rellenes ni la recortes por costumbre. Una frase con su silencio puede durar {CFG['duracion_min']} a 12 s; un intercambio, 12 a 25 s; una historia con remate, 25 a {CFG['duracion_max']} s. Empieza en la frase que prepara el chiste. Si después del remate hay un silencio incómodo o una reacción, DÉJALO dentro y termina ahí; si no, corta apenas cae el remate.
+TITULAR, en español de Colombia, 4 a 12 palabras, sin dañar el remate. Dos formas válidas: (1) quién + qué pasó, concreto y CIERTO según la transcripción; (2) meme con el que la gente se identifique: "Yo cuando...", "Cuando te preguntan...". No exageres, no inventes hechos, no acuses de delitos, nada genérico ("hace un comentario extraño"). Si no es claro quién habla, usa {canal}.
 
 Responde SOLO este JSON:
-{{"entiende":0,"gancho":0,"emocion":0,"tema":0,"remate":0,"inicio":0.0,"fin":0.0,"titular":"","tipo":"noticia|pelea|risa","motivo":"una frase corta"}}"""
+{{"chiste":"","entiende":0,"gancho":0,"humor":0,"estilo":0,"remate":0,"inicio":0.0,"fin":0.0,"titular":"","tipo":"silencio|absurdo|burla|oso|confesion|pelea|otro"}}"""
     ult = None
     for model in ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]:
         try:
-            j = groq("chat/completions", json.dumps({"model": model, "temperature": 0.2, "max_tokens": 3000, "reasoning_effort": "medium",
+            j = groq("chat/completions", json.dumps({"model": model, "temperature": 0.3, "max_tokens": 4000, "reasoning_effort": "medium",
                                                      "response_format": {"type": "json_object"}, "messages": [{"role": "user", "content": prompt}]}).encode(), "application/json")
             r = json.loads(j["choices"][0]["message"]["content"])
             r["nota"] = sum(max(0, min(m, float(r.get(k, 0)))) for k, m in CRITERIOS.items())
             r["inicio"], r["fin"] = float(r["inicio"]), float(r["fin"])
+            r["motivo"] = str(r.get("chiste", ""))[:220]
             r["titular"] = re.sub(r'["#]', "", str(r.get("titular", ""))).strip()
             return r
         except Exception as e: ult = e
@@ -221,16 +239,14 @@ Responde SOLO este JSON:
 
 
 def ajustar(ini, fin, palabras, total):
-    """Lleva el corte a bordes de palabra y a la duración permitida, para no empezar ni terminar a media frase."""
+    """Respeta el corte del juez, silencios incluidos; solo evita empezar o terminar a mitad de palabra y arrancar en vacío."""
     mn, mx = CFG["duracion_min"], CFG["duracion_max"]
-    ini = max(0.0, min(ini, total - mn)); fin = min(total, max(fin, ini + mn)); fin = min(fin, ini + mx)
-    if palabras:
-        cerca = min(palabras, key=lambda w: abs(w["s"] - ini)); ini = max(0.0, cerca["s"] - 0.12) if abs(cerca["s"] - ini) < 3 else ini
-        c = [w for w in palabras if w["e"] > ini + mn - 1]
-        if c:
-            ult = min(c, key=lambda w: abs(w["e"] - fin))
-            if abs(ult["e"] - fin) < 3: fin = min(total, ult["e"] + 0.5)
-    return round(ini, 2), round(min(max(fin, ini + mn), ini + mx + 1, total), 2)
+    ini = max(0.0, min(ini, total - mn)); fin = min(total, max(fin, ini + mn), ini + mx)
+    sig = [w for w in palabras if w["e"] > ini + 0.05]
+    if sig and sig[0]["s"] - ini < 1.5: ini = max(0.0, sig[0]["s"] - 0.12)
+    med = [w for w in palabras if w["s"] < fin < w["e"] + 0.15]
+    if med: fin = med[-1]["e"] + 0.35
+    return round(ini, 2), round(min(max(fin, ini + mn), total), 2)
 
 
 def brillo(ruta):
@@ -243,24 +259,25 @@ def auditar(ruta, canal, chat_txt, t_reaccion):
     """Nota final de 0 a 100 = juez + revisión técnica. Devuelve el veredicto con el corte recomendado."""
     total = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(ruta)], capture_output=True, text=True).stdout or 0)
     frases, palabras = transcribir(ruta)
-    if len(palabras) < 8: return {"nota": 0, "motivo": "casi no se entiende lo que dicen", "titular": "", "tipo": "noticia", "fallas": []}
-    v = juzgar(canal, frases, chat_txt, t_reaccion, total)
+    if len(palabras) < 4: return {"nota": 0, "motivo": "casi no se entiende lo que dicen", "titular": "", "tipo": "noticia", "fallas": []}
+    texto, huecos = guion(ruta, frases, palabras, total)
+    v = juzgar(canal, texto, chat_txt, t_reaccion, total)
     ini, fin = ajustar(v["inicio"], v["fin"], palabras, total)
     dentro = [w for w in palabras if ini <= w["s"] < fin]; fr = [f for f in frases if f["e"] > ini and f["s"] < fin]
     voz = sum(min(1.2, w["e"] - w["s"]) for w in dentro) / (fin - ini); conf = statistics.mean(f["conf"] for f in fr) if fr else -2; luz = brillo(ruta)
     fallas = []
-    if voz < 0.25: fallas.append(("mucho silencio", 10))
+    if voz < 0.08: fallas.append(("casi todo es silencio", 10))
     if conf < -0.75: fallas.append(("audio difícil de entender", 12))
     if luz < 28: fallas.append(("imagen muy oscura", 6))
     if len(v["titular"].split()) < 3: fallas.append(("titular malo", 8))
     v.update({"ini": ini, "fin": fin, "fallas": [f[0] for f in fallas], "voz": round(voz, 2), "conf": round(conf, 2), "luz": round(luz),
-              "juez": v["nota"], "nota": round(max(0, v["nota"] - sum(f[1] for f in fallas))), "texto": " ".join(w["w"] for w in dentro)})
+              "juez": v["nota"], "nota": round(max(0, v["nota"] - sum(f[1] for f in fallas))), "texto": " ".join(w["w"] for w in dentro), "silencios": [f"{b - a:.1f}" for a, b, q in huecos if a >= ini - 0.2 and b <= fin + 0.2 and "BULLA" not in q]})
     return v
 
 
 def linea(nombre, v):
     det = "/".join(str(int(float(v.get(k, 0)))) for k in CRITERIOS)
-    return f"{nombre} · nota {v['nota']} ({det}) · {v.get('fin', 0) - v.get('ini', 0):.0f} s · {v.get('titular')} · {v.get('motivo')}" + (f" · fallas: {', '.join(v['fallas'])}" if v["fallas"] else "")
+    return f"{nombre} · nota {v['nota']} ({det}) · {v.get('fin', 0) - v.get('ini', 0):.0f} s · {v.get('tipo')} · {v.get('titular')} · CHISTE: {v.get('motivo')}" + (f" · silencios {v['silencios']}" if v.get("silencios") else "") + (f" · fallas: {', '.join(v['fallas'])}" if v["fallas"] else "")
 
 
 def a_drive(ruta, nombre, nota):
@@ -380,11 +397,11 @@ async def trabajar(slug, horas, probar):
                 if candidato and x > candidato[1]: candidato = (t, x)
                 elif not candidato and x >= umbral and t - ultimo_clip > CFG["espera_entre_clips"] and t - rec.t0 > 40: candidato = (t, x)
                 if candidato and t - candidato[0] >= 10:  # ya pasó el punto más alto
-                    log(f"🔥 pico de chat: {candidato[1]:.1f} veces lo normal")
+                    log(f"😂 pico de risas: {candidato[1]:.1f} veces lo normal")
                     pendientes.append(candidato); ultimo_clip = candidato[0]; umbral = min(CFG["umbral_max"], umbral + CFG["sube_por_clip"]); candidato = None
             if now - t_log >= (10 if probar else 60):
                 t_log = now
-                log(f"chat {chat.total} mensajes · normal {base:.1f} puntos/s · mayor pico x{mayor:.1f} · umbral x{umbral:.1f} · pedazos {len(list(rec.dir.glob('s*.ts')))}"); mayor = 0.0
+                log(f"chat {chat.total} mensajes · normal {base:.1f} risas/s · mayor pico x{mayor:.1f} · umbral x{umbral:.1f} · pedazos {len(list(rec.dir.glob('s*.ts')))}"); mayor = 0.0
             for p in list(pendientes):
                 if now - p[0] >= CFG["segundos_despues"] + 2 * SEG:  # espera a que ese pedazo termine de grabarse
                     pendientes.remove(p)
