@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
-      - run: pip install -q curl_cffi websockets
+      - run: pip install -q curl_cffi numpy
       - name: Grabar y cortar
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
