@@ -7,7 +7,7 @@ Uso:
   python -m live.clipper --canal westcol            # trabaja mientras haya directo
   python -m live.clipper --canal westcol --probar   # solo revisa que todo conecte
 """
-import argparse, asyncio, base64, collections, json, os, re, shutil, statistics, subprocess, sys, threading, time, urllib.request
+import argparse, asyncio, base64, collections, json, os, re, shutil, statistics, subprocess, sys, threading, time, urllib.error, urllib.request
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -51,18 +51,22 @@ class Grabador:
             if int(f.stem[1:]) < n: f.unlink(missing_ok=True)
 
     def cortar(self, ini, fin, salida):
-        """ini/fin en segundos desde que empezó la grabación."""
+        """Une los pedazos de ese rato, sin recomprimir. ini/fin en segundos desde que empezó la grabación."""
         a, b = int(ini // SEG), int(fin // SEG)
-        partes = [self.dir / f"s{i:06d}.ts" for i in range(max(0, a), b + 1) if (self.dir / f"s{i:06d}.ts").exists()]
+        partes = [f for f in (self.dir / f"s{i:06d}.ts" for i in range(max(0, a), b + 1)) if f.exists()]
         if len(partes) < 2: return False
         lista = Path(salida).with_suffix(".lista"); lista.write_text("".join(f"file '{p}'\n" for p in partes))
-        dur = fin - ini; off = max(0.0, ini - a * SEG)
-        # se recomprime a H.264 para que pese poco y lo acepte el editor y Drive
-        tope = int(min(8_000_000, CFG["mb_max"] * 8_000_000 / dur * 0.9))
-        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lista), "-ss", f"{off:.2f}", "-t", f"{dur:.2f}",
-                            "-vf", "scale=-2:'min(1080,ih)'", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-maxrate", str(tope), "-bufsize", str(tope * 2),
-                            "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(salida)])
+        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lista), "-c", "copy", "-movflags", "+faststart", str(salida)])
         lista.unlink(missing_ok=True)
+        return r.returncode == 0 and Path(salida).exists()
+
+    @staticmethod
+    def recortar(origen, ini, fin, salida):
+        """Corte exacto, volumen parejo (-14 LUFS, como TikTok) y peso controlado."""
+        dur = fin - ini; tope = int(min(6_000_000, CFG["mb_max"] * 8_000_000 / dur * 0.9))
+        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{ini:.2f}", "-i", str(origen), "-t", f"{dur:.2f}",
+                            "-vf", "scale=-2:'min(1080,ih)',fps=30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-maxrate", str(tope), "-bufsize", str(tope * 2),
+                            "-pix_fmt", "yuv420p", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(salida)])
         return r.returncode == 0 and Path(salida).exists()
 
 
@@ -135,46 +139,128 @@ class Chat:
 
 
 # ---------------------------------------------------------------- titulares y Drive
+def groq(ruta_api, cuerpo, tipo):
+    """Llama a Groq; si pide esperar (429), espera y reintenta."""
+    for i in range(4):
+        req = urllib.request.Request("https://api.groq.com/openai/v1/" + ruta_api, data=cuerpo, method="POST",
+                                     headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"], "Content-Type": tipo, "User-Agent": "giga-clips"})
+        try: return json.loads(urllib.request.urlopen(req, timeout=120).read())
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or i == 3: raise RuntimeError(f"Groq {e.code}: {e.read()[:160]!r}")
+            time.sleep(min(60, float(e.headers.get("retry-after") or 20) + 1))
+
+
 def transcribir(ruta):
-    """Lo que se dice en el clip (Groq whisper). Devuelve '' si no se puede."""
-    key = os.environ.get("GROQ_API_KEY")
-    if not key: return ""
+    """Frases con tiempo y confianza: ([{s, e, t, conf}], [{w, s, e}])."""
     audio = Path(ruta).with_suffix(".mp3")
     try:
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(ruta), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", str(audio)], check=True)
         lim = "gigaclips7f3a"
-        campos = "".join(f'--{lim}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k, v in
-                         {"model": "whisper-large-v3-turbo", "language": "es", "response_format": "json"}.items())
-        cuerpo = (campos + f'--{lim}\r\nContent-Disposition: form-data; name="file"; filename="a.mp3"\r\nContent-Type: audio/mpeg\r\n\r\n').encode() \
+        campos = [("model", "whisper-large-v3"), ("language", "es"), ("response_format", "verbose_json"), ("prompt", CFG["vocabulario"]),
+                  ("timestamp_granularities[]", "word"), ("timestamp_granularities[]", "segment")]
+        cuerpo = ("".join(f'--{lim}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k, v in campos)
+                  + f'--{lim}\r\nContent-Disposition: form-data; name="file"; filename="a.mp3"\r\nContent-Type: audio/mpeg\r\n\r\n').encode() \
             + audio.read_bytes() + f"\r\n--{lim}--\r\n".encode()
-        req = urllib.request.Request("https://api.groq.com/openai/v1/audio/transcriptions", data=cuerpo, method="POST",
-                                     headers={"Authorization": "Bearer " + key, "Content-Type": f"multipart/form-data; boundary={lim}", "User-Agent": "giga-clips"})
-        return json.loads(urllib.request.urlopen(req, timeout=90).read()).get("text", "").strip()
-    except Exception as e:
-        log("transcripción:", type(e).__name__, str(e)[:100]); return ""
+        j = groq("audio/transcriptions", cuerpo, f"multipart/form-data; boundary={lim}")
+        frases = [{"s": x["start"], "e": x["end"], "t": x["text"].strip(), "conf": x.get("avg_logprob", 0)} for x in j.get("segments") or []
+                  if x.get("no_speech_prob", 0) < 0.7 and x.get("compression_ratio", 1) < 2.6 and x["text"].strip()]
+        dentro = lambda w: any(f["s"] - 0.3 <= w["start"] <= f["e"] + 0.3 for f in frases)
+        return frases, [{"w": w["word"].strip(), "s": w["start"], "e": w["end"]} for w in j.get("words") or [] if dentro(w)]
     finally:
         audio.unlink(missing_ok=True)
 
 
-def titular(canal, dicho, chat_txt):
-    key = os.environ.get("GROQ_API_KEY")
-    if not key or not (dicho or chat_txt): return None
-    prompt = (f"Clip de 40 segundos del directo de {canal} en Kick. Personas que suelen aparecer: {CFG['nombres']}.\n\n"
-              f"LO QUE SE DICE EN EL CLIP (transcripción automática, puede tener errores):\n{dicho[:2500] or '(no se entendió)'}\n\n"
-              f"REACCIÓN DEL CHAT:\n{chat_txt[:1200]}\n\n"
-              "Escribe UN titular tipo noticia en español de Colombia, de 4 a 9 palabras, con la fórmula quién + qué pasó, concreto "
-              "(ej: 'WestCOL le hace un regalo a Sami'). Cuenta solo lo que se dice en el clip; no inventes hechos ni acuses a nadie. "
-              "Si no es claro quién habla, usa el nombre del canal. Nada genérico como 'provoca polémica'. Sin comillas ni hashtags. Responde solo el titular.")
+# ---------------------------------------------------------------- juez
+CRITERIOS = {"entiende": 20, "gancho": 20, "emocion": 25, "tema": 20, "remate": 15}
+
+
+def juzgar(canal, frases, chat_txt, t_reaccion, total):
+    """La IA decide si el momento vale la pena, dónde empieza, dónde termina y cómo se titula."""
+    guion = "\n".join(f"[{f['s']:.1f}-{f['e']:.1f}] {f['t']}" for f in frases)
+    prompt = f"""Eres el editor jefe de una cuenta de TikTok de clips de streamers colombianos de Kick. Eres exigente: de cada 10 momentos solo publicas 2 o 3.
+Directo de {canal}. Personas que suelen aparecer: {CFG['nombres']}.
+
+TRANSCRIPCIÓN (segundos; automática, puede tener errores), {total:.0f} s en total:
+{guion}
+
+CHAT EN ESE MOMENTO:
+{chat_txt[:1200]}
+
+El chat reaccionó a algo que pasó cerca del segundo {t_reaccion:.0f}.
+
+TITULARES REALES con millones de vistas en las cuentas grandes, para que copies el tipo de momento y la forma de titular:
+{CFG['ejemplos']}
+
+Lo que funciona: alguien se enoja, queda mal o lo ponen en evidencia; coqueteos, celos y exparejas; plata, regalos y lujos; bromas pesadas y respuestas ingeniosas; confesiones; llanto; famosos invitados.
+Lo que NO funciona: hablar de logística, saludar, leer el chat sin gracia, manejar o caminar sin que pase nada, ruido o gritos que no se entienden, frases sueltas sin contexto.
+
+Califica con dureza:
+- entiende (0-20): alguien que no vio el directo entiende qué pasa solo con el clip.
+- gancho (0-20): los primeros 2 segundos atrapan.
+- emocion (0-25): risa, tensión, sorpresa, vergüenza o ternura de verdad.
+- tema (0-20): se parece a lo que funciona.
+- remate (0-15): termina en un punto fuerte, no en el aire.
+
+Elige inicio y fin: UNA sola historia completa, de {CFG['duracion_min']} a {CFG['duracion_max']} segundos (lo ideal es 12 a 30). Empieza justo en la frase que engancha, sin introducción, y corta apenas termina el remate.
+Titular: español de Colombia, 4 a 10 palabras, quién + qué pasó, concreto y CIERTO según la transcripción. No exageres, no inventes hechos, no acuses a nadie de delitos y no uses frases genéricas ("hace un comentario extraño", "provoca polémica"). Si no es claro quién habla, usa {canal}.
+
+Responde SOLO este JSON:
+{{"entiende":0,"gancho":0,"emocion":0,"tema":0,"remate":0,"inicio":0.0,"fin":0.0,"titular":"","tipo":"noticia|pelea|risa","motivo":"una frase corta"}}"""
+    ult = None
     for model in ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]:
         try:
-            req = urllib.request.Request("https://api.groq.com/openai/v1/chat/completions", method="POST",
-                                         headers={"Authorization": "Bearer " + key, "Content-Type": "application/json", "User-Agent": "giga-clips"},
-                                         data=json.dumps({"model": model, "temperature": 0.6, "max_tokens": 1500, "messages": [{"role": "user", "content": prompt}]}).encode())
-            t = json.loads(urllib.request.urlopen(req, timeout=60).read())["choices"][0]["message"]["content"].strip().strip('"').splitlines()[0]
-            if 3 < len(t) < 90: return t
-        except Exception as e:
-            log("groq:", e)
-    return None
+            j = groq("chat/completions", json.dumps({"model": model, "temperature": 0.2, "max_tokens": 3000, "reasoning_effort": "medium",
+                                                     "response_format": {"type": "json_object"}, "messages": [{"role": "user", "content": prompt}]}).encode(), "application/json")
+            r = json.loads(j["choices"][0]["message"]["content"])
+            r["nota"] = sum(max(0, min(m, float(r.get(k, 0)))) for k, m in CRITERIOS.items())
+            r["inicio"], r["fin"] = float(r["inicio"]), float(r["fin"])
+            r["titular"] = re.sub(r'["#]', "", str(r.get("titular", ""))).strip()
+            return r
+        except Exception as e: ult = e
+    raise RuntimeError(f"juez: {ult}")
+
+
+def ajustar(ini, fin, palabras, total):
+    """Lleva el corte a bordes de palabra y a la duración permitida, para no empezar ni terminar a media frase."""
+    mn, mx = CFG["duracion_min"], CFG["duracion_max"]
+    ini = max(0.0, min(ini, total - mn)); fin = min(total, max(fin, ini + mn)); fin = min(fin, ini + mx)
+    if palabras:
+        cerca = min(palabras, key=lambda w: abs(w["s"] - ini)); ini = max(0.0, cerca["s"] - 0.12) if abs(cerca["s"] - ini) < 3 else ini
+        c = [w for w in palabras if w["e"] > ini + mn - 1]
+        if c:
+            ult = min(c, key=lambda w: abs(w["e"] - fin))
+            if abs(ult["e"] - fin) < 3: fin = min(total, ult["e"] + 0.5)
+    return round(ini, 2), round(min(max(fin, ini + mn), ini + mx + 1, total), 2)
+
+
+def brillo(ruta):
+    r = subprocess.run(["ffmpeg", "-i", str(ruta), "-vf", "fps=1,scale=160:-2,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-an", "-f", "null", "-"], capture_output=True, text=True)
+    v = [float(x) for x in re.findall(r"YAVG=([0-9.]+)", r.stdout)]
+    return statistics.mean(v) if v else 0.0
+
+
+def auditar(ruta, canal, chat_txt, t_reaccion):
+    """Nota final de 0 a 100 = juez + revisión técnica. Devuelve el veredicto con el corte recomendado."""
+    total = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(ruta)], capture_output=True, text=True).stdout or 0)
+    frases, palabras = transcribir(ruta)
+    if len(palabras) < 8: return {"nota": 0, "motivo": "casi no se entiende lo que dicen", "titular": "", "tipo": "noticia", "fallas": []}
+    v = juzgar(canal, frases, chat_txt, t_reaccion, total)
+    ini, fin = ajustar(v["inicio"], v["fin"], palabras, total)
+    dentro = [w for w in palabras if ini <= w["s"] < fin]; fr = [f for f in frases if f["e"] > ini and f["s"] < fin]
+    voz = sum(min(1.2, w["e"] - w["s"]) for w in dentro) / (fin - ini); conf = statistics.mean(f["conf"] for f in fr) if fr else -2; luz = brillo(ruta)
+    fallas = []
+    if voz < 0.25: fallas.append(("mucho silencio", 10))
+    if conf < -0.75: fallas.append(("audio difícil de entender", 12))
+    if luz < 28: fallas.append(("imagen muy oscura", 6))
+    if len(v["titular"].split()) < 3: fallas.append(("titular malo", 8))
+    v.update({"ini": ini, "fin": fin, "fallas": [f[0] for f in fallas], "voz": round(voz, 2), "conf": round(conf, 2), "luz": round(luz),
+              "juez": v["nota"], "nota": round(max(0, v["nota"] - sum(f[1] for f in fallas))), "texto": " ".join(w["w"] for w in dentro)})
+    return v
+
+
+def linea(nombre, v):
+    det = "/".join(str(int(float(v.get(k, 0)))) for k in CRITERIOS)
+    return f"{nombre} · nota {v['nota']} ({det}) · {v.get('fin', 0) - v.get('ini', 0):.0f} s · {v.get('titular')} · {v.get('motivo')}" + (f" · fallas: {', '.join(v['fallas'])}" if v["fallas"] else "")
 
 
 def a_drive(ruta, nombre, nota):
@@ -227,27 +313,36 @@ def es_el_mismo_directo(rec, principal):
 
 
 # ---------------------------------------------------------------- bucle principal
+INFORME = []
+
+
 def procesar(rec, chat, slug, outdir, p):
-    """Corta el momento, le pone titular y lo sube. p = (hora del pico, cuántas veces más rápido)."""
+    """Toma el momento ancho, lo juzga y, si pasa, corta lo mejor y lo sube. p = (hora del pico, cuántas veces más rápido)."""
+    ancho = rec.dir / f"ancho_{int(p[0])}.mp4"
     try:
         principal = CFG["canales"][0]
+        t_pico = p[0] - rec.t0 - CFG["retraso_chat"]
+        a, b = max(0, t_pico - CFG["segundos_antes"]), t_pico + CFG["segundos_despues"]
+        if not rec.cortar(a, b, ancho): log("no se pudo cortar el momento"); return False
         if slug != principal and es_el_mismo_directo(rec, principal):
             log(f"{slug} está pasando el mismo directo que {principal}: ese momento sale de allá, aquí no lo repito"); return False
-        t_pico = p[0] - rec.t0 - CFG["retraso_chat"]
-        ini, fin = max(0, t_pico - CFG["segundos_antes"]), t_pico + CFG["segundos_despues"]
         nombre = f"{slug}_{datetime.fromtimestamp(p[0], ZoneInfo('America/Bogota')):%Y%m%d_%H%M%S}"
+        canal = {"westcol": "WestCOL", "chanty": "Chanty"}.get(slug, slug)
+        v = auditar(ancho, canal, chat.textos(p[0] - 20, p[0] + 5), t_pico - (a // SEG) * SEG - 3)
+        pasa = v["nota"] >= CFG["nota_minima"]
+        log(("✅ " if pasa else "🗑️ descartado: ") + linea(nombre, v)); INFORME.append((pasa, nombre, v))
+        if not pasa: return False
         ruta = outdir / f"{nombre}.mp4"
-        if not rec.cortar(ini, fin, ruta): log("no se pudo cortar", nombre); return False
-        txt = chat.textos(p[0] - 20, p[0] + 5)
-        dicho = transcribir(ruta)
-        tit = titular({"westcol": "WestCOL", "chanty": "Chanty"}.get(slug, slug), dicho, txt) or ""
-        nota = f"{tit}\nPico de chat x{p[1]:.1f} · canal {slug}\n{dicho[:600]}"
+        if not rec.recortar(ancho, v["ini"], v["fin"], ruta): log("no se pudo recortar", nombre); return False
+        nota = f"{v['titular']}\nNota {v['nota']}/100 · tipo {v['tipo']} · chat x{p[1]:.1f} · canal {slug}\n{v['motivo']}\n{v['texto'][:600]}"
         (outdir / f"{nombre}.txt").write_text(nota, encoding="utf-8")
-        limpio = re.sub(r"[^\w\s-]", "", tit).strip().replace(" ", "_")[:60]
-        a_drive(ruta, f"{nombre}{'_' + limpio if limpio else ''}.mp4", nota)
-        log(f"✂️ clip: {ruta.name} · {tit}"); return True
+        limpio = re.sub(r"[^\w\s-]", "", v["titular"]).strip().replace(" ", "_")[:60]
+        a_drive(ruta, f"{nombre}_{v['nota']}_{limpio}.mp4", nota)
+        return True
     except Exception as e:
-        log("error procesando clip:", type(e).__name__, str(e)[:120]); return False
+        log("error procesando clip:", type(e).__name__, str(e)[:200]); return False
+    finally:
+        ancho.unlink(missing_ok=True)
 
 
 async def trabajar(slug, horas, probar):
@@ -283,7 +378,7 @@ async def trabajar(slug, horas, probar):
             for t, x in nuevos:
                 mayor = max(mayor, x)
                 if candidato and x > candidato[1]: candidato = (t, x)
-                elif not candidato and x >= umbral and t - ultimo_clip > CFG["espera_entre_clips"] and t - rec.t0 > CFG["segundos_antes"]: candidato = (t, x)
+                elif not candidato and x >= umbral and t - ultimo_clip > CFG["espera_entre_clips"] and t - rec.t0 > 40: candidato = (t, x)
                 if candidato and t - candidato[0] >= 10:  # ya pasó el punto más alto
                     log(f"🔥 pico de chat: {candidato[1]:.1f} veces lo normal")
                     pendientes.append(candidato); ultimo_clip = candidato[0]; umbral = min(CFG["umbral_max"], umbral + CFG["sube_por_clip"]); candidato = None
@@ -298,7 +393,8 @@ async def trabajar(slug, horas, probar):
             rec.limpiar()
         if probar:
             prueba = outdir / "prueba.mp4"
-            ok = rec.cortar(5, 25, prueba)
+            ancho = rec.dir / "prueba_ancho.mp4"
+            ok = rec.cortar(5, 30, ancho) and rec.recortar(ancho, 0, 15, prueba)
             log("PRUEBA: chat mensajes =", chat.total, "| clip de prueba =", ok, prueba.stat().st_size if ok else 0)
             if ok and os.environ.get("DRIVE_WEBHOOK"): a_drive(prueba, f"PRUEBA_{slug}.mp4", "Prueba del clipper en vivo")
     finally:
@@ -307,16 +403,30 @@ async def trabajar(slug, horas, probar):
     return hechos
 
 
+def auditar_drive():
+    """Califica los clips que ya están en Drive (no los borra ni los cambia)."""
+    url = os.environ["DRIVE_WEBHOOK"]; lista = creq.get(url, timeout=60).json()["clips"]
+    for c in lista[:12]:
+        try:
+            d = creq.get(url, params={"id": c["id"]}, timeout=300).json(); f = Path("aud.mp4"); f.write_bytes(base64.b64decode(d["data"]))
+            canal = "Chanty" if c["name"].startswith("chanty") else "WestCOL"
+            v = auditar(f, canal, "(no disponible)", 30); log(linea(c["note"].splitlines()[0] if c["note"] else c["name"], v)); log("   dicen:", v.get("texto", "")[:400])
+        except Exception as e: log(c["name"], type(e).__name__, str(e)[:200])
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--canal", required=True)
+    ap.add_argument("--canal", default="")
+    ap.add_argument("--auditar-drive", action="store_true")
     ap.add_argument("--horas", type=float, default=CFG["horas_por_corrida"])
     ap.add_argument("--probar", action="store_true")
     a = ap.parse_args()
+    if a.auditar_drive: return auditar_drive()
     n = asyncio.run(trabajar(a.canal, a.horas, a.probar))
     log("clips hechos:", n)
     with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a") as f:
-        f.write(f"### {a.canal}: {n} clips\n")
+        f.write(f"### {a.canal}: {n} clips publicados de {len(INFORME)} momentos revisados\n\n| | Hora | Nota | Titular | Motivo |\n|---|---|---|---|---|\n")
+        for ok, nom, v in INFORME: f.write(f"| {'✅' if ok else '🗑️'} | {nom} | {v['nota']} | {v.get('titular')} | {v.get('motivo')} {', '.join(v['fallas'])} |\n")
 
 
 if __name__ == "__main__":
