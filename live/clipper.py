@@ -193,10 +193,46 @@ def a_drive(ruta, nombre, nota):
     return False
 
 
+# ---------------------------------------------------------------- repetidos
+def _pcm(args):
+    import numpy as np
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", *args, "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"], capture_output=True, timeout=60)
+    return np.frombuffer(r.stdout, dtype=np.int16).astype("float32")
+
+
+def parecido(corto, largo):
+    """Correlación normalizada máxima: cerca de 1 si `corto` suena dentro de `largo`, cerca de 0 si son audios distintos."""
+    import numpy as np
+    if len(corto) < 8000 * 4 or len(largo) <= len(corto) or corto.std() < 1: return 0.0
+    c = corto - corto.mean(); l = largo - largo.mean(); n = len(c)
+    f = 1 << (len(l) + n).bit_length()
+    x = np.fft.irfft(np.fft.rfft(l, f) * np.conj(np.fft.rfft(c, f)), f)[:len(l) - n + 1]
+    ac = np.concatenate([[0.0], np.cumsum(l.astype("float64") ** 2)]); e = np.sqrt(np.maximum(ac[n:] - ac[:-n], 1))
+    return float(np.max(x / (e * np.sqrt((c.astype("float64") ** 2).sum()))))
+
+
+def es_el_mismo_directo(rec, principal):
+    """True si este canal está pasando la misma señal que el canal principal (pasa cuando salen juntos)."""
+    try:
+        info = canal_info(principal)
+        if not info.get("livestream"): return False
+        otro = _pcm(["-i", info["playback_url"], "-t", "10"])
+        time.sleep(2 * SEG)  # el otro canal puede ir unos segundos atrás
+        partes = sorted(rec.dir.glob("s*.ts"))[:-1][-14:]
+        mio = _pcm(["-i", "concat:" + "|".join(map(str, partes))])
+        r = parecido(otro, mio); log(f"parecido con {principal}: {r:.2f}")
+        return r > 0.6
+    except Exception as e:
+        log("no pude comparar canales:", type(e).__name__, str(e)[:100]); return False
+
+
 # ---------------------------------------------------------------- bucle principal
 def procesar(rec, chat, slug, outdir, p):
     """Corta el momento, le pone titular y lo sube. p = (hora del pico, cuántas veces más rápido)."""
     try:
+        principal = CFG["canales"][0]
+        if slug != principal and es_el_mismo_directo(rec, principal):
+            log(f"{slug} está pasando el mismo directo que {principal}: ese momento sale de allá, aquí no lo repito"); return False
         t_pico = p[0] - rec.t0 - CFG["retraso_chat"]
         ini, fin = max(0, t_pico - CFG["segundos_antes"]), t_pico + CFG["segundos_despues"]
         nombre = f"{slug}_{datetime.fromtimestamp(p[0], ZoneInfo('America/Bogota')):%Y%m%d_%H%M%S}"
