@@ -28,6 +28,7 @@ jobs:
       lista: ${{ steps.l.outputs.lista }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }   # siempre la última versión, aunque la corrida haya esperado en cola
       - id: l
         run: |
           if [ -n "${{ inputs.canal }}" ]; then echo 'lista=["${{ inputs.canal }}"]' >> $GITHUB_OUTPUT;
@@ -46,6 +47,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }   # siempre la última versión, aunque la corrida haya esperado en cola
       - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
       - run: pip install -q curl_cffi numpy
       - name: Grabar y cortar
