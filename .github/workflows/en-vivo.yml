@@ -13,6 +13,11 @@ on:
         type: boolean
         default: false
 
+      auditar:
+        description: "Solo calificar los clips que ya están en Drive"
+        type: boolean
+        default: false
+
 permissions:
   contents: write
 
@@ -37,7 +42,7 @@ jobs:
       matrix:
         canal: ${{ fromJson(needs.canales.outputs.lista) }}
     concurrency:
-      group: en-vivo-${{ matrix.canal }}
+      group: en-vivo-${{ matrix.canal }}${{ inputs.auditar && '-auditar' || '' }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +52,7 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           DRIVE_WEBHOOK: ${{ secrets.DRIVE_WEBHOOK }}
-        run: python -m live.clipper --canal ${{ matrix.canal }} ${{ inputs.probar && '--probar' || '' }}
+        run: python -m live.clipper --canal ${{ matrix.canal }} ${{ inputs.probar && '--probar' || '' }} ${{ inputs.auditar && '--auditar-drive' || '' }}
       - name: Copia de respaldo en GitHub
         if: always()
         env:
