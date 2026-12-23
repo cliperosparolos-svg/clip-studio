@@ -185,7 +185,7 @@ def guion(ruta, frases, palabras, total):
     bordes = [0.0] + [x for w in palabras for x in (w["s"], w["e"])] + [total]
     for a, b in zip(bordes[::2], bordes[1::2]):
         if b - a >= 1.2:
-            que = "SILENCIO" if nivel(a, b) < habla * 0.35 else "RISAS O BULLA SIN PALABRAS" if nivel(a, b) > habla * 0.9 else "PAUSA, nadie habla"
+            que = "HUECO MUERTO: no se habla, puede ser música o camino, NO es silencio incómodo" if b - a > 7 else "SILENCIO" if nivel(a, b) < habla * 0.35 else "RISAS O BULLA SIN PALABRAS" if nivel(a, b) > habla * 0.9 else "PAUSA, nadie habla"
             ev.append((a, f"[{a:.1f}-{b:.1f}] *** {que}, {b - a:.1f} s ***")); huecos.append((a, b, que))
     return "\n".join(t for _, t in sorted(ev)), huecos
 
@@ -216,6 +216,8 @@ Califica con dureza:
 - humor (0-40): 0-8 no hay chiste; 9-18 apenas simpático; 19-28 da risa; 29-40 para mandárselo a un amigo.
 - estilo (0-10): es humor de West, no un comentario cualquiera.
 - remate (0-20): termina en el golpe, en la cara o en el silencio después del golpe.
+UN SILENCIO SOLO ES CHISTE si justo antes alguien le dijo algo a otra persona (una pregunta, una pulla, un piropo, una confesión) y el otro se queda sin respuesta de 1,5 a 6 segundos. Un rato sin hablar, música, o alguien que dice "gracias" y se calla NO es chiste: humor 0.
+{CFG['anclas']}
 Aburrido, y por lo tanto humor bajo: logística, agradecer, saludar, cantar o bailar música, prometer plata sin que pase nada chistoso, manejar, gritos que no se entienden.
 
 CORTE: la duración la decide el chiste, no la rellenes ni la recortes por costumbre. Una frase con su silencio puede durar {CFG['duracion_min']} a 12 s; un intercambio, 12 a 25 s; una historia con remate, 25 a {CFG['duracion_max']} s. Empieza en la frase que prepara el chiste. Si después del remate hay un silencio incómodo o una reacción, DÉJALO dentro y termina ahí; si no, corta apenas cae el remate.
@@ -236,6 +238,25 @@ Responde SOLO este JSON:
             return r
         except Exception as e: ult = e
     raise RuntimeError(f"juez: {ult}")
+
+
+def escuchar_en_frio(extracto, chiste):
+    """Segundo juez, escéptico: ve solo el pedazo elegido y dice de 0 a 10 si de verdad da risa."""
+    prompt = f"""Eres un espectador colombiano de 20 años pasando videos en TikTok. No conoces al streamer y no le debes nada. Este es TODO lo que se oye en un clip:
+
+{extracto}
+
+Un editor entusiasta dice que da risa por esto: "{chiste}"
+Ese editor tiene la mala costumbre de inventarse chistes donde solo hay frases sueltas, pausas normales o errores de transcripción. ¿Tiene razón?
+Escala: 0 no hay nada; 2 frases sueltas; 4 toca esforzarse para verle la gracia; 5 simpático pero lo pasas; 7 te ríes y lo ves completo; 9 se lo mandas a un amigo. La mayoría de clips merece entre 1 y 4.
+Responde SOLO este JSON: {{"razon":"una frase","real":0}}"""
+    for model in ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]:
+        try:
+            j = groq("chat/completions", json.dumps({"model": model, "temperature": 0, "max_tokens": 2000, "reasoning_effort": "medium",
+                                                     "response_format": {"type": "json_object"}, "messages": [{"role": "user", "content": prompt}]}).encode(), "application/json")
+            r = json.loads(j["choices"][0]["message"]["content"]); return max(0.0, min(10.0, float(r["real"]))), str(r.get("razon", ""))[:200]
+        except Exception as e: log("escéptico:", str(e)[:120])
+    return 5.0, "no se pudo comprobar"
 
 
 def ajustar(ini, fin, palabras, total):
@@ -269,6 +290,11 @@ def auditar(ruta, canal, chat_txt, t_reaccion):
     if voz < 0.08: fallas.append(("casi todo es silencio", 10))
     if conf < -0.75: fallas.append(("audio difícil de entender", 12))
     if luz < 28: fallas.append(("imagen muy oscura", 6))
+    muerto = sum(min(b, fin) - max(a, ini) for a, b, _ in huecos if b - a > 7 and min(b, fin) > max(a, ini))
+    if muerto > 3: fallas.append(("un rato largo sin que pase nada", 25))
+    if len(dentro) < 7: fallas.append(("casi no dicen nada", 25))
+    real, razon = escuchar_en_frio("\n".join(l for l in texto.splitlines() if ini - 0.3 <= float(l[1:].split("-")[0]) < fin), v["motivo"]) if v["nota"] - sum(f[1] for f in fallas) >= 50 else (0.0, "no pasó el primer juez")
+    v["nota"], v["real"], v["razon"] = min(v["nota"], real * 10 + 5), real, razon
     if len(v["titular"].split()) < 3: fallas.append(("titular malo", 8))
     v.update({"ini": ini, "fin": fin, "fallas": [f[0] for f in fallas], "voz": round(voz, 2), "conf": round(conf, 2), "luz": round(luz),
               "juez": v["nota"], "nota": round(max(0, v["nota"] - sum(f[1] for f in fallas))), "texto": " ".join(w["w"] for w in dentro), "silencios": [f"{b - a:.1f}" for a, b, q in huecos if a >= ini - 0.2 and b <= fin + 0.2 and "BULLA" not in q]})
@@ -277,7 +303,7 @@ def auditar(ruta, canal, chat_txt, t_reaccion):
 
 def linea(nombre, v):
     det = "/".join(str(int(float(v.get(k, 0)))) for k in CRITERIOS)
-    return f"{nombre} · nota {v['nota']} ({det}) · {v.get('fin', 0) - v.get('ini', 0):.0f} s · {v.get('tipo')} · {v.get('titular')} · CHISTE: {v.get('motivo')}" + (f" · silencios {v['silencios']}" if v.get("silencios") else "") + (f" · fallas: {', '.join(v['fallas'])}" if v["fallas"] else "")
+    return f"{nombre} · nota {v['nota']} ({det}) · {v.get('fin', 0) - v.get('ini', 0):.0f} s · {v.get('tipo')} · {v.get('titular')} · CHISTE: {v.get('motivo')} · ESCÉPTICO {v.get('real')}: {v.get('razon')}" + (f" · silencios {v['silencios']}" if v.get("silencios") else "") + (f" · fallas: {', '.join(v['fallas'])}" if v["fallas"] else "")
 
 
 def a_drive(ruta, nombre, nota):
