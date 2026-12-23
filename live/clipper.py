@@ -135,12 +135,36 @@ class Chat:
 
 
 # ---------------------------------------------------------------- titulares y Drive
-def titular(clip_txt):
+def transcribir(ruta):
+    """Lo que se dice en el clip (Groq whisper). Devuelve '' si no se puede."""
     key = os.environ.get("GROQ_API_KEY")
-    if not key or not clip_txt: return None
-    prompt = (f"Clip del directo de {CFG['nombres']}. Mensajes del chat en ese momento:\n{clip_txt[:2500]}\n\n"
-              "Escribe UN titular tipo noticia en español de Colombia, 4 a 9 palabras, fórmula quién + qué pasó (ej: 'WestCOL le hace un regalo a Sami'). "
-              "Sin comillas ni hashtags. Responde solo el titular.")
+    if not key: return ""
+    audio = Path(ruta).with_suffix(".mp3")
+    try:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(ruta), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", str(audio)], check=True)
+        lim = "gigaclips7f3a"
+        campos = "".join(f'--{lim}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k, v in
+                         {"model": "whisper-large-v3-turbo", "language": "es", "response_format": "json"}.items())
+        cuerpo = (campos + f'--{lim}\r\nContent-Disposition: form-data; name="file"; filename="a.mp3"\r\nContent-Type: audio/mpeg\r\n\r\n').encode() \
+            + audio.read_bytes() + f"\r\n--{lim}--\r\n".encode()
+        req = urllib.request.Request("https://api.groq.com/openai/v1/audio/transcriptions", data=cuerpo, method="POST",
+                                     headers={"Authorization": "Bearer " + key, "Content-Type": f"multipart/form-data; boundary={lim}", "User-Agent": "giga-clips"})
+        return json.loads(urllib.request.urlopen(req, timeout=90).read()).get("text", "").strip()
+    except Exception as e:
+        log("transcripción:", type(e).__name__, str(e)[:100]); return ""
+    finally:
+        audio.unlink(missing_ok=True)
+
+
+def titular(canal, dicho, chat_txt):
+    key = os.environ.get("GROQ_API_KEY")
+    if not key or not (dicho or chat_txt): return None
+    prompt = (f"Clip de 40 segundos del directo de {canal} en Kick. Personas que suelen aparecer: {CFG['nombres']}.\n\n"
+              f"LO QUE SE DICE EN EL CLIP (transcripción automática, puede tener errores):\n{dicho[:2500] or '(no se entendió)'}\n\n"
+              f"REACCIÓN DEL CHAT:\n{chat_txt[:1200]}\n\n"
+              "Escribe UN titular tipo noticia en español de Colombia, de 4 a 9 palabras, con la fórmula quién + qué pasó, concreto "
+              "(ej: 'WestCOL le hace un regalo a Sami'). Cuenta solo lo que se dice en el clip; no inventes hechos ni acuses a nadie. "
+              "Si no es claro quién habla, usa el nombre del canal. Nada genérico como 'provoca polémica'. Sin comillas ni hashtags. Responde solo el titular.")
     for model in ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]:
         try:
             req = urllib.request.Request("https://api.groq.com/openai/v1/chat/completions", method="POST",
@@ -179,8 +203,9 @@ def procesar(rec, chat, slug, outdir, p):
         ruta = outdir / f"{nombre}.mp4"
         if not rec.cortar(ini, fin, ruta): log("no se pudo cortar", nombre); return False
         txt = chat.textos(p[0] - 20, p[0] + 5)
-        tit = titular(txt) or ""
-        nota = f"{tit}\nPico de chat x{p[1]:.1f} · canal {slug}"
+        dicho = transcribir(ruta)
+        tit = titular({"westcol": "WestCOL", "chanty": "Chanty"}.get(slug, slug), dicho, txt) or ""
+        nota = f"{tit}\nPico de chat x{p[1]:.1f} · canal {slug}\n{dicho[:600]}"
         (outdir / f"{nombre}.txt").write_text(nota, encoding="utf-8")
         limpio = re.sub(r"[^\w\s-]", "", tit).strip().replace(" ", "_")[:60]
         a_drive(ruta, f"{nombre}{'_' + limpio if limpio else ''}.mp4", nota)
