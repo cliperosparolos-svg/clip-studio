@@ -106,7 +106,7 @@ class Chat:
                     txt = m.get("content") or ""
                     pts = 1 if RISA.search(txt) else 0
                     t = datetime.fromisoformat(m["created_at"].replace("Z", "+00:00")).timestamp()
-                    self.msgs[m["id"]] = (t, pts, re.sub(r"\[emote:\d+:([^\]]+)\]", r"\1", txt)); self.total += 1
+                    self.msgs[m["id"]] = (t, pts and str((m.get("sender") or {}).get("id") or m.get("user_id") or m["id"]), re.sub(r"\[emote:\d+:([^\]]+)\]", r"\1", txt)); self.total += 1
             if empata or not arr or not sig or sig == cursor: break
             cursor = sig
         with self.lock:
@@ -126,7 +126,10 @@ class Chat:
         with self.lock: vals = [(v[0], v[1]) for v in self.msgs.values()]
         if not vals: return [], 0
         b = collections.Counter()
-        for t, p in vals: b[int(t // self.TRAMO)] += p
+        vistos = set()
+        for t, quien in vals:
+            k = int(t // self.TRAMO); b[k] += 0
+            if quien and (k, quien) not in vistos: vistos.add((k, quien)); b[k] += 1  # una risa por persona: no cuenta el que repite
         ini, fin = min(b), max(b)  # el último tramo puede estar incompleto: no se evalúa
         if fin - ini < 24: return [], 0  # hacen falta 2 minutos para saber qué es normal
         base = max(2.0, statistics.median(b[k] for k in range(ini + 1, fin)))
@@ -135,8 +138,8 @@ class Chat:
         return out, base / self.TRAMO
 
     def textos(self, desde, hasta):
-        with self.lock: v = sorted(x for x in self.msgs.values() if desde <= x[0] <= hasta)
-        return "\n".join(x[2] for x in v)
+        with self.lock: v = sorted((x[0], x[2]) for x in self.msgs.values() if desde <= x[0] <= hasta)
+        return "\n".join(x[1] for x in v)
 
 
 # ---------------------------------------------------------------- titulares y Drive
@@ -249,12 +252,14 @@ def escuchar_en_frio(extracto, chiste):
 Un editor entusiasta dice que da risa por esto: "{chiste}"
 Ese editor tiene la mala costumbre de inventarse chistes donde solo hay frases sueltas, pausas normales o errores de transcripción. ¿Tiene razón?
 Escala: 0 no hay nada; 2 frases sueltas; 4 toca esforzarse para verle la gracia; 5 simpático pero lo pasas; 7 te ríes y lo ves completo; 9 se lo mandas a un amigo. La mayoría de clips merece entre 1 y 4.
-Responde SOLO este JSON: {{"razon":"una frase","real":0}}"""
+Responde SOLO un JSON con dos campos: "razon" (tu explicación en una frase, con tus palabras) y "real" (el número de la escala)."""
     for model in ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]:
         try:
             j = groq("chat/completions", json.dumps({"model": model, "temperature": 0, "max_tokens": 2000, "reasoning_effort": "medium",
                                                      "response_format": {"type": "json_object"}, "messages": [{"role": "user", "content": prompt}]}).encode(), "application/json")
-            r = json.loads(j["choices"][0]["message"]["content"]); return max(0.0, min(10.0, float(r["real"]))), str(r.get("razon", ""))[:200]
+            r = json.loads(j["choices"][0]["message"]["content"])
+            if len(str(r.get("razon", ""))) < 15: raise ValueError("respuesta vacía")
+            return max(0.0, min(10.0, float(r["real"]))), str(r.get("razon", ""))[:200]
         except Exception as e: log("escéptico:", str(e)[:120])
     return 5.0, "no se pudo comprobar"
 
@@ -276,11 +281,11 @@ def brillo(ruta):
     return statistics.mean(v) if v else 0.0
 
 
-def auditar(ruta, canal, chat_txt, t_reaccion):
+def auditar(ruta, canal, chat_txt, t_reaccion, risa=0.0):
     """Nota final de 0 a 100 = juez + revisión técnica. Devuelve el veredicto con el corte recomendado."""
     total = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(ruta)], capture_output=True, text=True).stdout or 0)
     frases, palabras = transcribir(ruta)
-    if len(palabras) < 4: return {"nota": 0, "motivo": "casi no se entiende lo que dicen", "titular": "", "tipo": "noticia", "fallas": []}
+    if len(palabras) < 4: return por_risa({"nota": 0, "motivo": "casi no se entiende lo que dicen", "titular": "", "tipo": "otro", "fallas": []}, risa, t_reaccion, palabras, total)
     texto, huecos = guion(ruta, frases, palabras, total)
     v = juzgar(canal, texto, chat_txt, t_reaccion, total)
     ini, fin = ajustar(v["inicio"], v["fin"], palabras, total)
@@ -298,6 +303,16 @@ def auditar(ruta, canal, chat_txt, t_reaccion):
     if len(v["titular"].split()) < 3: fallas.append(("titular malo", 8))
     v.update({"ini": ini, "fin": fin, "fallas": [f[0] for f in fallas], "voz": round(voz, 2), "conf": round(conf, 2), "luz": round(luz),
               "juez": v["nota"], "nota": round(max(0, v["nota"] - sum(f[1] for f in fallas))), "texto": " ".join(w["w"] for w in dentro), "silencios": [f"{b - a:.1f}" for a, b, q in huecos if a >= ini - 0.2 and b <= fin + 0.2 and "BULLA" not in q]})
+    if v["nota"] >= 40: v["nota"] = min(100, v["nota"] + round(max(0, min(12, 3 * (risa - 3)))))  # si el chat se rió mucho, sube
+    return por_risa(v, risa, t_reaccion, palabras, total)
+
+
+def por_risa(v, risa, t_reaccion, palabras, total):
+    """Chistes que se ven y no se oyen: la IA no ve el video, pero si el chat entero se muere de risa, la gente ya lo juzgó."""
+    if v["nota"] >= CFG["nota_minima"] or risa < CFG["risa_visual"]: return v
+    ini, fin = ajustar(t_reaccion - 12, t_reaccion + 7, palabras, total)
+    v.update({"nota": CFG["nota_minima"], "ini": ini, "fin": fin, "tipo": "visual", "titular": "", "fallas": [],
+              "motivo": f"El chat se rió {risa:.0f} veces más de lo normal, pero el chiste no se oye: mírelo y póngale usted el titular", "texto": " ".join(w["w"] for w in palabras if ini <= w["s"] < fin)})
     return v
 
 
@@ -371,15 +386,15 @@ def procesar(rec, chat, slug, outdir, p):
             log(f"{slug} está pasando el mismo directo que {principal}: ese momento sale de allá, aquí no lo repito"); return False
         nombre = f"{slug}_{datetime.fromtimestamp(p[0], ZoneInfo('America/Bogota')):%Y%m%d_%H%M%S}"
         canal = {"westcol": "WestCOL", "chanty": "Chanty"}.get(slug, slug)
-        v = auditar(ancho, canal, chat.textos(p[0] - 20, p[0] + 5), t_pico - (a // SEG) * SEG - 3)
+        v = auditar(ancho, canal, chat.textos(p[0] - 20, p[0] + 5), t_pico - (a // SEG) * SEG - 3, p[1])
         pasa = v["nota"] >= CFG["nota_minima"]
         log(("✅ " if pasa else "🗑️ descartado: ") + linea(nombre, v)); INFORME.append((pasa, nombre, v))
         if not pasa: return False
         ruta = outdir / f"{nombre}.mp4"
         if not rec.recortar(ancho, v["ini"], v["fin"], ruta): log("no se pudo recortar", nombre); return False
-        nota = f"{v['titular']}\nNota {v['nota']}/100 · tipo {v['tipo']} · chat x{p[1]:.1f} · canal {slug}\n{v['motivo']}\n{v['texto'][:600]}"
+        nota = f"{v['titular'] or '👀 Chiste visual, sin titular'}\nNota {v['nota']}/100 · tipo {v['tipo']} · chat x{p[1]:.1f} · canal {slug}\n{v['motivo']}\n{v['texto'][:600]}"
         (outdir / f"{nombre}.txt").write_text(nota, encoding="utf-8")
-        limpio = re.sub(r"[^\w\s-]", "", v["titular"]).strip().replace(" ", "_")[:60]
+        limpio = re.sub(r"[^\w\s-]", "", v["titular"] or "chiste visual").strip().replace(" ", "_")[:60]
         a_drive(ruta, f"{nombre}_{v['nota']}_{limpio}.mp4", nota)
         return True
     except Exception as e:
