@@ -92,7 +92,7 @@ class Chat:
 
     def leer(self):
         cursor, primera = "", not self.msgs
-        for _ in range(3 if primera else 12):
+        for _ in range(50 if primera else 12):  # al arrancar lee minutos anteriores, para saber qué es normal
             arr, sig = self._pagina(cursor)
             empata = False
             with self.lock:
@@ -278,7 +278,7 @@ async def trabajar(slug, horas, probar):
                 if not info.get("livestream"): break
                 rec = Grabador(info["playback_url"], Path("rec") / f"{slug}_{int(now)}")
                 continue
-            umbral = max(CFG["factor_pico"], umbral - CFG["baja_por_minuto"] * 5 / 60)
+            umbral = max(CFG["umbral_min"], umbral - CFG["baja_por_minuto"] * 5 / 60)
             nuevos, base = chat.razones()
             for t, x in nuevos:
                 mayor = max(mayor, x)
