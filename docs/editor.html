@@ -292,7 +292,7 @@ async function pedirIA(prompt, campo) {
 }
 async function enFrio(a, b, chiste) { // segundo juez, escéptico: ¿el chiste existe o se lo inventaron?
   const ex = guion().split('\n').filter(l => { const t = parseFloat(l.slice(1)); return t >= a - 0.3 && t < b; }).join('\n');
-  return pedirIA(`Eres un espectador colombiano de 20 años pasando videos en TikTok. No conoces al streamer. Esto es TODO lo que se oye en un clip:\n\n${ex}\n\nUn editor entusiasta dice que da risa por esto: "${chiste}"\nEse editor tiene la mala costumbre de inventarse chistes donde solo hay frases sueltas, pausas normales o errores de transcripción. ¿Tiene razón?\nEscala: 0 no hay nada; 2 frases sueltas; 4 toca esforzarse para verle la gracia; 5 simpático pero lo pasas; 7 te ríes y lo ves completo; 9 se lo mandas a un amigo. La mayoría de clips merece entre 1 y 4.\nResponde SOLO este JSON: {"razon":"una frase","real":0}`, 'real');
+  return pedirIA(`Eres un espectador colombiano de 20 años pasando videos en TikTok. No conoces al streamer. Esto es TODO lo que se oye en un clip:\n\n${ex}\n\nUn editor entusiasta dice que da risa por esto: "${chiste}"\nEse editor tiene la mala costumbre de inventarse chistes donde solo hay frases sueltas, pausas normales o errores de transcripción. ¿Tiene razón?\nEscala: 0 no hay nada; 2 frases sueltas; 4 toca esforzarse para verle la gracia; 5 simpático pero lo pasas; 7 te ríes y lo ves completo; 9 se lo mandas a un amigo. La mayoría de clips merece entre 1 y 4.\nResponde SOLO un JSON con dos campos: "razon" (tu explicación en una frase, con tus palabras) y "real" (el número de la escala).`, 'real');
 }
 function autoNote(t) { $('autoStatus').innerHTML = t; }
 async function autoEdit() { if (exporting) return; const f = fileRef; while (autoBusy) await new Promise(r => setTimeout(r, 200)); if (fileRef !== f || exporting) return; autoBusy = true; try { await autoEditRun(); } finally { autoBusy = false; } }
@@ -303,7 +303,7 @@ async function autoEditRun() {
   if (fileRef !== mio) return;
   if (listo && words.length) {
     done.push(`${words.length} palabras de subtítulos`); let a = Math.max(0, words[0].s - 0.15), b = Math.min(dur, words[words.length - 1].e + 0.6);
-    if (liveMeta && liveMeta.nota) { juicio = liveMeta; $('hook').value = liveMeta.titular; done.push('corte y titular del robot'); a = 0; b = dur; } // el robot ya eligió el corte y el titular
+    if (liveMeta && liveMeta.nota) { juicio = liveMeta; $('hook').value = /^👀/.test(liveMeta.titular) ? '' : liveMeta.titular; done.push('corte del robot'); a = 0; b = dur; } // el robot ya eligió el corte y el titular
     else { const ai = await askLLM(); if (fileRef !== mio) return;
       if (ai) { const M = { entiende: 15, gancho: 15, humor: 40, estilo: 10, remate: 20 }; juicio = { nota: Math.round(Object.keys(M).reduce((n, k) => n + Math.max(0, Math.min(M[k], +ai[k] || 0)), 0)), motivo: ai.chiste };
         $('hook').value = String(ai.titular || '').replace(/["#]/g, '').trim(); done.push('titular');
@@ -317,7 +317,7 @@ async function autoEditRun() {
   const h = $('hook').value; applyTpl(split ? 'split' : 'noticia'); $('hook').value = h; // el titular en caja blanca es el formato de las cuentas grandes
   if (!split) { const l = mejorEncuadre(); $('layout').value = l; if (luz && luz < 45) $('filter').value = 'none'; updRows(); done.push(l === 'noticia' ? (ruta ? 'encuadre siguiendo la cara' : 'encuadre al centro') : 'video completo, para que se vean todos'); }
   if (segs.length && segs.reduce((n, k) => n + k.c, 0) / segs.length < -0.95) { $('subStyle').value = 'no'; done.push('sin subtítulos, porque el audio no se entiende bien'); }
-  if (!$('hook').value.trim()) $('hook').value = liveMeta && liveMeta.titular || 'Escriba aquí quién hizo qué';
+  if (!$('hook').value.trim()) $('hook').value = 'Escriba aquí quién hizo qué';
   makeCaption(); revisar(); done.unshift('plantilla ' + TPL[split ? 'split' : 'noticia'].n);
   autoNote('✅ Edición automática: ' + done.join(' · ') + '. Mire la revisión de abajo y dele ▶.' +
     (hasKey && aiError ? '<br>⚠️ La IA no pudo calificar el clip (' + aiError.replace(/[<>&]/g, '') + ').' : '') +
@@ -439,7 +439,7 @@ function mejorEncuadre() { // recorte vertical si manda una cara; video completo
 $('pan').addEventListener('input', () => { $('seguir').checked = false; });
 
 // ---------- revisión antes de publicar
-const GENERICO = /comentario (extra|raro)|polémica|algo (raro|increíble)|lo que pasó|se armó|discurso caótico|reacciona a|en directo$/i;
+const GENERICO = /^escriba aquí|comentario (extra|raro)|polémica|algo (raro|increíble)|lo que pasó|se armó|discurso caótico|reacciona a|en directo$/i;
 function revisar() {
   if (!dur || !fileRef) { $('audit').innerHTML = ''; return; }
   const L = trimB() - trimA(), h = $('hook').value.trim(), nw = h.split(/\s+/).filter(Boolean).length, r = [];
@@ -600,7 +600,7 @@ async function abrirLive(c, tit) {
   if (exporting) return; $('liveList').querySelectorAll('button').forEach(b => b.disabled = true); autoNote('⏳ Descargando el clip desde Drive…');
   try { const j = await (await fetch(liveUrl() + '?id=' + encodeURIComponent(c.id))).json(); if (!j.ok) throw new Error(j.error);
     const bin = atob(j.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    const nt = c.note || '', nm = nt.match(/Nota (\d+)\/100/); await load(new File([u8], j.name, { type: j.mime || 'video/mp4' }), { titular: tit, nota: nm ? +nm[1] : 0, motivo: nt.split('\n')[2] || '' }); if (tit && !$('hook').value.trim()) { $('hook').value = tit; makeCaption(); }
+    const nt = c.note || '', nm = nt.match(/Nota (\d+)\/100/); await load(new File([u8], j.name, { type: j.mime || 'video/mp4' }), { titular: tit, nota: nm ? +nm[1] : 0, motivo: nt.split('\n')[2] || '' }); if (tit && !/^👀/.test(tit) && !$('hook').value.trim()) { $('hook').value = tit; makeCaption(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (e) { autoNote('❌ No pude abrir el clip: ' + e.message); }
   $('liveList').querySelectorAll('button').forEach(b => b.disabled = false);
