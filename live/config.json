@@ -11,7 +11,7 @@
   "retraso_chat": 4,
   "espera_entre_clips": 240,
   "horas_por_corrida": 5.6,
-  "mb_max": 34,
+  "mb_max": 24,
   "sube_por_clip": 0.6,
   "baja_por_minuto": 0.05,
   "umbral_min": 2.0
