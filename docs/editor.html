@@ -106,6 +106,7 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
 </div>
 </main>
 <script>
+let audioBuf = null;
 {
 const $ = id => document.getElementById(id);
 const W = 1080, H = 1920, cv = $('view'), g = cv.getContext('2d');
@@ -147,7 +148,7 @@ $('file').onchange = e => { const f = e.target.files[0]; if (f) load(f); };
 let fileRef = null;
 async function load(f) {
   if (exporting) return; vid.pause(); dur = 0; $('dl').style.display = 'none'; $('expInfo').textContent = '';
-  fileRef = f; vid.src = URL.createObjectURL(f); words = []; $('subs').value = '';
+  fileRef = f; audioBuf = null; vid.src = URL.createObjectURL(f); words = []; $('subs').value = '';
   const ok = await new Promise(r => { vid.onloadedmetadata = () => r(true); vid.onerror = () => r(false); });
   if (!ok || !vid.videoWidth) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); $('empty').style.display = ''; $('empty').textContent = 'No se pudo leer el video'; return autoNote('❌ Chrome no puede leer este video (suele pasar con MOV o HEVC de iPhone). Conviértelo a MP4 (H.264) y súbelo otra vez.'); }
   $('empty').style.display = 'none';
@@ -155,7 +156,7 @@ async function load(f) {
   $('trimA').value = 0; $('trimB').value = 1000; vid.currentTime = 0; updTrim();
   try { // picos de volumen para zooms y sonidos
     const ab = await f.arrayBuffer(); const oc = new OfflineAudioContext(1, 44100, 44100);
-    const buf = await oc.decodeAudioData(ab); const d = buf.getChannelData(0), hop = Math.floor(buf.sampleRate / 10), rms = [];
+    const buf = await oc.decodeAudioData(ab); audioBuf = buf; const d = buf.getChannelData(0), hop = Math.floor(buf.sampleRate / 10), rms = [];
     for (let i = 0; i + hop < d.length; i += hop) { let s = 0; for (let j = i; j < i + hop; j++) s += d[j] * d[j]; rms.push(Math.sqrt(s / hop)); }
     const thr = [...rms].sort((a, b) => a - b)[Math.floor(rms.length * 0.93)] || 1; peaks = []; let last = -9;
     rms.forEach((v, i) => { const t = i / 10; if (v >= thr && t - last > 2.5) { peaks.push(t); last = t; } });
@@ -233,16 +234,26 @@ $('play').onclick = async () => {
 
 // ---------- subtítulos
 $('key').value = (() => { try { return localStorage.getItem('groqKey') || ''; } catch (e) { return ''; } })();
+// solo el sonido, en WAV de 16 kHz: 40 s pesan 1,3 MB en vez de los 20 MB del video
+async function soloAudio() {
+  if (!audioBuf) return null;
+  const n = Math.ceil(audioBuf.duration * 16000), oc = new OfflineAudioContext(1, n, 16000), src = oc.createBufferSource(); src.buffer = audioBuf; src.connect(oc.destination); src.start();
+  const d = (await oc.startRendering()).getChannelData(0), v = new DataView(new ArrayBuffer(44 + n * 2)), t = (o, x) => [...x].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  t(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
+  return new File([v.buffer], 'audio.wav', { type: 'audio/wav' });
+}
 async function transcribe() {
   const key = $('key').value.trim(); if (!fileRef || !key) return false;
   try { localStorage.setItem('groqKey', key); } catch (e) { }
   alertNote('Transcribiendo…'); const fd = new FormData();
-  fd.append('file', fileRef, fileRef.name || 'clip.mp4'); fd.append('model', 'whisper-large-v3-turbo'); fd.append('language', 'es');
+  const mio = fileRef, wav = await soloAudio().catch(() => null);
+  fd.append('file', wav || fileRef, wav ? 'audio.wav' : fileRef.name || 'clip.mp4'); fd.append('model', 'whisper-large-v3-turbo'); fd.append('language', 'es');
   fd.append('response_format', 'verbose_json'); fd.append('timestamp_granularities[]', 'word');
   try {
     const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
     if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 160));
-    const j = await r.json(); words = (j.words || []).map(w => ({ w: w.word.trim(), s: w.start, e: w.end })).filter(w => w.w);
+    const j = await r.json(); if (fileRef !== mio) return false; words = (j.words || []).map(w => ({ w: w.word.trim(), s: w.start, e: w.end })).filter(w => w.w);
     $('subs').value = words.map(w => w.w).join(' '); alertNote(`Listo: ${words.length} palabras. Puedes corregirlas en el cuadro.`); makeCaption(); return true;
   } catch (e) { alertNote('No se pudo transcribir: ' + e.message + '. Si el archivo pesa más de 25 MB, recórtalo o escribe el texto a mano.'); return false; }
 }
@@ -265,7 +276,7 @@ async function askLLM(text) {
   return null;
 }
 function autoNote(t) { $('autoStatus').innerHTML = t; }
-async function autoEdit() { if (exporting || autoBusy) return; autoBusy = true; try { await autoEditRun(); } finally { autoBusy = false; } }
+async function autoEdit() { if (exporting) return; const f = fileRef; while (autoBusy) await new Promise(r => setTimeout(r, 200)); if (fileRef !== f || exporting) return; autoBusy = true; try { await autoEditRun(); } finally { autoBusy = false; } }
 async function autoEditRun() {
   if (!fileRef) return; const done = []; $('hook').value = '';
   autoNote('⏳ Analizando el video…');
