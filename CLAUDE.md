@@ -18,7 +18,7 @@ El dueño es colombiano, escribe en español y prefiere respuestas cortas y simp
 https://cliperosparolos-svg.github.io/clip-studio/editor.html
 
 Funciona todo en el navegador del usuario:
-- Lienzo de 1080×1920. Exporta con MediaRecorder a MP4 H.264. La grabación usa su propio reloj de 30 fps (Worker + MediaStreamTrackGenerator) para no trabarse si la ventana queda tapada. Si el navegador no lo soporta, usa `canvas.captureStream`.
+- Lienzo de 1080×1920. Exporta con MediaRecorder a MP4 H.264; selector de peso: 3,5 / 5 (por defecto) / 8 Mbps de video y audio a 128 kbps (antes 12 Mbps, demasiado pesado). La grabación usa su propio reloj de 30 fps (Worker + MediaStreamTrackGenerator) para no trabarse si la ventana queda tapada. Si el navegador no lo soporta, usa `canvas.captureStream`.
 - Al exportar no se descarga solo: aparece el botón «⬇ Descargar video». Chrome bloqueaba las descargas automáticas repetidas.
 - El letrero "Sube un clip para empezar" es HTML encima del lienzo. **Nunca** debe dibujarse en el lienzo, porque se colaba en los videos.
 - Plantillas: Noticia (ColClips), Doble (Lonche), Dividido (clip arriba e imagen abajo), Viral West, Pelea, Risa y Limpio.
@@ -37,10 +37,25 @@ Antes de publicar, prueba con Playwright usando `/usr/bin/google-chrome` (si exi
 2. Toca `#export` y espera a que se vea `#dl`.
 3. Revisa con ffprobe que la duración del video sea igual a la del audio, que sea fluido y que el primer cuadro no salga negro.
 
+## Clips en vivo de Kick (`live/`, `.github/workflows/en-vivo.yml`)
+Cada ~20 min GitHub Actions revisa los canales de `live/config.json` (westcol y chanty) y graba si hay directo. Probado de punta a punta el 22 dic 2026.
+- Chat: `/api/v2/channels/{id}/messages`, retrocediendo con `cursor`. La primera página va en caché ~10 s: hay que usar la hora de cada mensaje, no contar mensajes nuevos. Pusher ya no sirve.
+- Pico = risas del chat (KEKW, jaja, etc.) sobre lo normal, una por persona cada 5 s. Los aplausos (HYPERCLAP) no cuentan: son spam de música. Parámetros en `live/config.json`.
+- Dos jueces de Groq: el primero explica el chiste y califica (humor 40, remate 20, entiende 15, gancho 15, estilo 10); el segundo es escéptico y pone tope (`real*10+5`). Pasa con 65 o más. Ninguno ve el video, solo lo oye.
+- Si el chat se ríe 7 veces más de lo normal (`risa_visual`) y los jueces no lo entienden, pasa como "👀 Chiste visual, sin titular" para que el dueño decida.
+- Un silencio solo es incómodo si alguien esperaba respuesta y dura entre 1,5 y 6 s. Los huecos de más de 7 s restan. Duración libre: 6 a 60 s.
+- Si chanty pasa la misma señal que westcol (correlación de audio > 0,6), no repite el clip.
+- `--auditar-drive` (casilla "auditar" del workflow) califica los clips que ya están en Drive sin cambiarlos.
+- Referencia medida el 22 dic 2026: 7 de los 8 videos propios con más de 15K vistas duran 11 a 21 s; en @wcol_clipss la mediana de los 120 mejores es 24 s y en @colclips___ 36 s.
+- El editor sigue la cara (MediaPipe) y muestra "Revisión antes de publicar" en 🟢🟡🔴 con los mismos dos jueces.
+- Drive: Apps Script "GIGA CLIPS Drive" (`live/drive_apps_script.js`), carpeta "GIGA CLIPS en vivo". Su URL es secreta: secreto `DRIVE_WEBHOOK` en GitHub y localStorage en el editor. Nunca subirla al repositorio.
+- El editor lista los clips en el panel "Clips en vivo". Para subtítulos envía solo el audio.
+- La release pública `en-vivo` guarda copia de los clips; falta que el dueño decida si se quita.
+
 ## Otras partes
 - `studio/`: fábrica automática en Python que corre en GitHub Actions (`.github/workflows/producir.yml`). Encuadra a quien habla, pone subtítulos y hace auditoría. YouTube bloquea los servidores de GitHub, así que úsala solo con Drive o Kick.
 - `studio/metrics.py` y `docs/index.html`: panel de métricas. `data/metrics/snapshots.csv` tiene 99 videos, pero solo vistas, hora y texto.
-- `studio/moments.py` todavía usa los modelos llama de Groq, que ya no existen: hay que cambiarlos por `openai/gpt-oss-120b` y `openai/gpt-oss-20b`.
+- `studio/moments.py` ya usa `openai/gpt-oss-20b` y `openai/gpt-oss-120b` de Groq.
 
 ## Datos medidos (99 videos)
 - Mediana 788 vistas, media 3.173. El 10 % de los videos trae el 69 % de todas las vistas.
