@@ -39,6 +39,7 @@ textarea{width:100%;min-height:90px}
 body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;opacity:.45}body.grabando .stage .card .row{opacity:1}
 #topExp{position:sticky;top:0;z-index:20;background:#0e0f11;border-bottom:1px solid var(--line);padding:8px 18px}#topExp .row{max-width:1264px;margin:0 auto}#topExp .note{margin:0}
 @media(min-width:901px){.stage{top:76px}canvas#view{width:auto;height:max(360px,calc(100vh - 270px));margin:0 auto}}
+#liveList{max-height:260px;overflow:auto}#liveList button{display:block;width:100%;text-align:left;margin:4px 0;font-weight:600}#liveList small{display:block;color:#999;font-weight:400}
 </style>
 </head>
 <body>
@@ -55,6 +56,10 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
   <div class="card"><div class="drop" id="drop">Arrastra aquí tu clip o haz clic para elegirlo<br><small>MP4 o MOV, idealmente de 15 a 45 segundos</small></div><input type="file" id="file" accept="video/*" hidden>
     <div class="row"><label><input type="checkbox" id="autoOn" checked> ✨ Edición automática al subir</label><button id="autoRedo">Rehacer edición automática</button></div>
     <p class="note" id="autoStatus">Sube un clip: elijo la plantilla según el video, quito el silencio del inicio, pongo subtítulos, titular, efectos y descripción. Después cambias lo que quieras.</p></div>
+  <div class="card" id="liveCard"><h3>📥 Clips en vivo (Kick)</h3>
+    <p class="note">El robot graba los directos de West y Chanty, corta los momentos en que el chat explota y los guarda en su Drive. Toque uno para editarlo.</p>
+    <div class="row"><button id="liveLoad">Ver clips nuevos</button><button id="liveCfg">⚙️ Enlace del Drive</button><a id="liveFolder" class="note" target="_blank" style="display:none">Abrir carpeta en Drive</a></div>
+    <div id="liveList" class="note"></div></div>
 
   <div class="card"><h2>1 · Plantilla</h2><div class="tpls" id="tpls"></div>
     <p class="note">Basadas en tus 66 videos de GIGA CLIPS y en @colclips___ (482K) y @wcol_clipss (201K). Tus 3 videos de más de 25K son de West, Mazza y Lonche; las cuentas grandes usan un titular tipo noticia (quién hizo qué) en una caja blanca.</p></div>
@@ -478,6 +483,30 @@ function makeCaption() { const h = $('hook').value.trim();
   $('caption').value = `${h || 'Lo de West no tiene nombre'} | Sigue a GIGA CLIPS para más 🔥 #westcol #kick ${names.join(' ')} #fyp`.replace(/\s+/g, ' '); }
 $('hook').oninput = makeCaption;
 $('copyCap').onclick = () => navigator.clipboard.writeText($('caption').value).then(() => $('copyCap').textContent = 'Copiado ✓').catch(() => { });
+
+// ---------- clips en vivo desde Drive
+const liveUrl = () => { try { return localStorage.getItem('driveWebhook') || ''; } catch (e) { return ''; } };
+$('liveCfg').onclick = () => { const u = prompt('Pegue el enlace de la aplicación web de Drive (termina en /exec):', liveUrl()); if (u !== null) { try { localStorage.setItem('driveWebhook', u.trim()); } catch (e) { } if (u.trim()) $('liveLoad').click(); } };
+$('liveLoad').onclick = async () => {
+  const u = liveUrl(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) { $('liveList').textContent = 'Primero toque «⚙️ Enlace del Drive» y pegue el enlace.'; return; }
+  $('liveList').textContent = 'Buscando clips…';
+  try { const j = await (await fetch(u + (u.includes('?') ? '&' : '?') + 'list=1')).json(); if (!j.ok) throw new Error(j.error);
+    if (j.carpeta) { $('liveFolder').href = j.carpeta; $('liveFolder').style.display = ''; }
+    if (!j.clips.length) { $('liveList').textContent = 'Todavía no hay clips. Aparecen cuando West o Chanty están en vivo y el chat explota.'; return; }
+    $('liveList').innerHTML = ''; j.clips.forEach(c => { const b = document.createElement('button'); const tit = (c.note || '').split('\n')[0];
+      b.innerHTML = `${tit ? tit.replace(/[<>&]/g, '') : c.name.replace(/[<>&]/g, '')}<small>${new Date(c.t).toLocaleString('es-CO')} · ${c.mb} MB</small>`;
+      b.onclick = () => abrirLive(c, tit); $('liveList').appendChild(b); });
+  } catch (e) { $('liveList').textContent = 'No pude leer el Drive: ' + e.message; }
+};
+async function abrirLive(c, tit) {
+  if (exporting) return; $('liveList').querySelectorAll('button').forEach(b => b.disabled = true); autoNote('⏳ Descargando el clip desde Drive…');
+  try { const j = await (await fetch(liveUrl() + '?id=' + encodeURIComponent(c.id))).json(); if (!j.ok) throw new Error(j.error);
+    const bin = atob(j.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    await load(new File([u8], j.name, { type: j.mime || 'video/mp4' })); if (tit && !$('hook').value.trim()) { $('hook').value = tit; makeCaption(); }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) { autoNote('❌ No pude abrir el clip: ' + e.message); }
+  $('liveList').querySelectorAll('button').forEach(b => b.disabled = false);
+}
 renderSfx();
 }
 </script>
