@@ -59,7 +59,7 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
     <p class="note" id="autoStatus">Suba un clip: sigo la cara, dejo la mejor parte, pongo subtítulos, titular y descripción, y le digo si vale la pena publicarlo. Después cambie lo que quiera.</p>
     <div id="audit"></div></div>
   <div class="card" id="liveCard"><h3>📥 Clips en vivo (Kick)</h3>
-    <p class="note">El robot graba los directos de West y Chanty. Cuando el chat explota, una IA califica el momento de 0 a 100 y solo guarda los que pasan de 65. Toque uno para editarlo.</p>
+    <p class="note">El robot graba los directos de West y Chanty. Cuando el chat se ríe, una IA busca el chiste, lo califica de 0 a 100 y solo guarda los que pasan de 65. Toque uno para editarlo.</p>
     <div class="row"><button id="liveLoad">Ver clips nuevos</button><button id="liveCfg">⚙️ Enlace del Drive</button><a id="liveFolder" class="note" target="_blank" style="display:none">Abrir carpeta en Drive</a></div>
     <div id="liveList" class="note"></div></div>
 
@@ -264,9 +264,17 @@ $('auto').onclick = async () => { if (!fileRef) return alertNote('Primero sube u
 
 // ---------- edición automática al subir
 let aiError = '';
+const HUMOR = "- Silencio incómodo: alguien dice algo fuera de lugar, nadie responde, y esa pausa es el chiste.\n- Respuesta absurda o demasiado sincera, dicha en serio, con cara de nada.\n- No sabe algo que todo el mundo sabe y lo dice con seguridad (\"¿qué es una tarjeta de crédito?\").\n- Le tira a los amigos: burla corta y seca que los deja callados; el otro queda mal o no sabe qué decir.\n- Coqueteo que sale mal, rechazo, celos, la ex que aparece en la charla.\n- El oso: alguien se equivoca, se cae, lo pillan mintiendo o intenta disimular.\n- Se enoja por una bobada.\n- Doble sentido y picardía colombiana.", EJEMPLOS = "- Kris R parece que tuviera un filtro\n- WestCOL se enoja porque su mouse se descargó\n- El socio y yo cuando abrimos la boca\n- El robot noqueó a West y Blessd ni enterado\n- Cuando me preguntan que si quiero volver con mi ex\n- WestCOL no sabe que es una tarjeta de crédito\n- Chanty tratando de no filtrar el hotel donde está\n- Yo reconciliándome con mi ex\n- Yo después de que mi mamá no me dejara ir\n- Por qué le dicen DJ calambre a WestCOL\n- Contraté un DJ que cobra barato\n- Leandro le tira a Chanty por hacerse el diferente\n- Se le cayó la película a MrStivenTC\n- Leandro no quiso abrirle la puerta a Chanty\n- Mazza opaca a Chanty\n- La novia de Mazza con el short de West";
+function guion() { // lo que se dice, con los silencios y la bulla marcados
+  const d = audioBuf && audioBuf.getChannelData(0), sr = audioBuf ? audioBuf.sampleRate : 1;
+  const niv = (a, b) => { if (!d) return 0; let q = 0, n = 0; for (let i = a * sr | 0; i < Math.min(d.length, b * sr); i += 16) { q += d[i] * d[i]; n++; } return Math.sqrt(q / Math.max(1, n)); };
+  const hs = words.map(w => niv(w.s, w.e)).sort((a, b) => a - b), habla = hs[hs.length >> 1] || 0.05, ev = segs.map(x => [x.s, `[${x.s.toFixed(1)}-${x.e.toFixed(1)}] ${x.t}`]);
+  let fin = 0; for (const w of [...words, { s: dur, e: dur }]) { if (w.s - fin >= 1.2) { const v = niv(fin, w.s); ev.push([fin, `[${fin.toFixed(1)}-${w.s.toFixed(1)}] *** ${v < habla * 0.35 ? 'SILENCIO' : v > habla * 0.9 ? 'RISAS O BULLA SIN PALABRAS' : 'PAUSA, nadie habla'}, ${(w.s - fin).toFixed(1)} s ***`]); } fin = Math.max(fin, w.e); }
+  return ev.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('\n').slice(0, 6000);
+}
 async function askLLM() {
   const key = $('key').value.trim(); if (!key || !segs.length) return null;
-  const prompt = `Eres el editor jefe, exigente, de una cuenta de TikTok de clips de streamers colombianos de Kick (WestCOL y su grupo: Tomás Mazza, El Chanty, La Piquiña, Sami, Lonche, Willito, Leandro). Transcripción automática de un clip de ${dur.toFixed(0)} s, con tiempos en segundos:\n${segs.map(x => `[${x.s.toFixed(1)}-${x.e.toFixed(1)}] ${x.t}`).join('\n').slice(0, 5000)}\n\nTitulares reales con millones de vistas: "WestCOL se enoja porque su mouse se descargó", "WestCOL no sabe que es una tarjeta de crédito", "Chanty tratando de no filtrar el hotel donde está", "WestCOL le reclama a Karina por el clip viral", "Leandro no quiso abrirle la puerta a Chanty", "Mazza opaca a Chanty".\nFunciona: alguien se enoja o queda mal; coqueteos y celos; plata y regalos; bromas y respuestas ingeniosas; confesiones; llanto; famosos. No funciona: logística, saludos, leer el chat sin gracia, gritos que no se entienden, frases sin contexto.\n\nCalifica con dureza: entiende (0-20, se entiende sin ver el directo), gancho (0-20, atrapa en 2 segundos), emocion (0-25), tema (0-20, se parece a lo que funciona), remate (0-15). Elige inicio y fin de UNA historia completa de 11 a 45 s (ideal 12 a 30), empezando en la frase que engancha.\nTitular: 4 a 10 palabras, quién + qué pasó, concreto y CIERTO según la transcripción. No exageres, no inventes, no acuses de delitos, nada genérico. Si no es claro quién habla, usa WestCOL.\nResponde SOLO este JSON: {"entiende":0,"gancho":0,"emocion":0,"tema":0,"remate":0,"inicio":0,"fin":0,"titular":"","motivo":"una frase corta"}`;
+  const prompt = `Eres el editor de una cuenta de TikTok que vive del HUMOR de WestCOL y su combo en Kick (Tomás Mazza, Chanty, La Piquiña, Sami, Lonche, Willito, Leandro). Eres muy difícil de hacer reír: de cada 10 clips publicas 1 o 2.\n\nASÍ ES EL HUMOR DE WEST:\n${HUMOR}\n\nTRANSCRIPCIÓN de un clip de ${dur.toFixed(0)} s (automática, con errores; silencios y bulla marcados con ***):\n${guion()}\n\nTITULARES REALES con millones de vistas:\n${EJEMPLOS}\n\nPrimero escribe en "chiste" exactamente qué da risa y por qué, citando la frase o el silencio. Si no puedes señalar un chiste, una respuesta absurda, un oso o una tensión incómoda concreta, "humor" vale máximo 8.\nCalifica con dureza: entiende (0-15), gancho (0-15, primeros 2 segundos), humor (0-40: 0-8 no hay chiste, 9-18 apenas simpático, 19-28 da risa, 29-40 para mandárselo a un amigo), estilo (0-10, es humor de West), remate (0-20, termina en el golpe o en el silencio de después).\nAburrido, humor bajo: logística, agradecer, saludar, cantar o bailar, prometer plata sin nada chistoso, manejar, gritos que no se entienden.\nCORTE: la duración la decide el chiste: una frase con su silencio, 6 a 12 s; un intercambio, 12 a 25 s; una historia, 25 a 60 s. Empieza en la frase que prepara el chiste. Si tras el remate hay silencio incómodo o reacción, déjalo dentro y termina ahí.\nTITULAR en español de Colombia, 4 a 12 palabras, sin dañar el remate: (1) quién + qué pasó, concreto y CIERTO; o (2) meme: "Yo cuando...", "Cuando te preguntan...". No exageres, no inventes, no acuses de delitos, nada genérico. Si no es claro quién habla, usa WestCOL.\nResponde SOLO este JSON: {"chiste":"","entiende":0,"gancho":0,"humor":0,"estilo":0,"remate":0,"inicio":0,"fin":0,"titular":""}`;
   aiError = '';
   for (const model of ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b']) { // si Groq retira uno, sigue con el otro
     try {
@@ -287,12 +295,12 @@ async function autoEditRun() {
   if (fileRef !== mio) return;
   if (listo && words.length) {
     done.push(`${words.length} palabras de subtítulos`); let a = Math.max(0, words[0].s - 0.15), b = Math.min(dur, words[words.length - 1].e + 0.6);
-    if (liveMeta && liveMeta.nota) { juicio = liveMeta; $('hook').value = liveMeta.titular; done.push('titular del robot'); } // el robot ya eligió el corte y el titular
+    if (liveMeta && liveMeta.nota) { juicio = liveMeta; $('hook').value = liveMeta.titular; done.push('corte y titular del robot'); a = 0; b = dur; } // el robot ya eligió el corte y el titular
     else { const ai = await askLLM(); if (fileRef !== mio) return;
-      if (ai) { const M = { entiende: 20, gancho: 20, emocion: 25, tema: 20, remate: 15 }; juicio = { nota: Math.round(Object.keys(M).reduce((n, k) => n + Math.max(0, Math.min(M[k], +ai[k] || 0)), 0)), motivo: ai.motivo };
+      if (ai) { const M = { entiende: 15, gancho: 15, humor: 40, estilo: 10, remate: 20 }; juicio = { nota: Math.round(Object.keys(M).reduce((n, k) => n + Math.max(0, Math.min(M[k], +ai[k] || 0)), 0)), motivo: ai.chiste };
         $('hook').value = String(ai.titular || '').replace(/["#]/g, '').trim(); done.push('titular');
-        const x = +ai.inicio, y = +ai.fin; if (dur > 30 && y - x >= 9 && x >= 0 && y <= dur + 1) { // clip largo: se queda con la mejor parte, en borde de palabra
-          const w0 = words.reduce((p, q) => Math.abs(q.s - x) < Math.abs(p.s - x) ? q : p), w1 = words.reduce((p, q) => Math.abs(q.e - y) < Math.abs(p.e - y) ? q : p); if (w1.e - w0.s >= 8) { a = Math.max(0, w0.s - 0.12); b = Math.min(dur, w1.e + 0.5); } } } }
+        const x = +ai.inicio, y = +ai.fin; if (y - x >= 5 && x >= 0 && y <= dur + 1) { // se queda con el chiste y respeta el silencio del final
+          const w0 = words.find(w => w.e > x + 0.05), w1 = words.filter(w => w.s < y && y < w.e + 0.15).pop(); a = w0 && w0.s - x < 1.5 ? Math.max(0, w0.s - 0.12) : x; b = Math.min(dur, w1 ? w1.e + 0.35 : y); } } }
     if (a > 0.6) $('trimA').value = Math.round(1000 * a / dur); if (dur - b > 0.8) $('trimB').value = Math.round(1000 * b / dur);
     updTrim(); if (a > 0.6 || dur - b > 0.8) done.push(`dejé la mejor parte (${(trimB() - trimA()).toFixed(0)} s)`); vid.currentTime = trimA();
   }
@@ -393,7 +401,7 @@ async function buscarCaras() { // mira 2 cuadros por segundo en una copia oculta
   }
   v.removeAttribute('src'); v.load(); if (fileRef !== mio) return;
   luz = l / Math.max(1, out.length); const cara = piel.sort((a, b) => a - b)[piel.length >> 1]; // se aclara según la cara, para no quemarla
-  subirLuz = cara ? Math.max(1, Math.min(1.35, 95 / cara)) : luz < 45 ? 1.2 : 1; if (d) { caras = out; trazarRuta(); }
+  subirLuz = luz > 60 ? 1 : cara ? Math.max(1, Math.min(1.3, 90 / cara)) : 1.15; if (d) { caras = out; trazarRuta(); }
 }
 function trazarRuta() { // elige a quién mostrar en todo el clip y arma planos quietos: solo corta cuando hace falta
   ruta = null; const con = caras.filter(k => k.f.length); if (con.length < Math.max(3, caras.length * 0.15)) return;
@@ -427,8 +435,8 @@ function revisar() {
   if (!dur || !fileRef) { $('audit').innerHTML = ''; return; }
   const L = trimB() - trimA(), h = $('hook').value.trim(), nw = h.split(/\s+/).filter(Boolean).length, r = [];
   const add = (ok, si, no, peso) => r.push({ ok, txt: ok ? si : no, peso });
-  if (juicio) add(juicio.nota >= 65, `Contenido: ${juicio.nota}/100. ${juicio.motivo || ''}`, `Contenido flojo: ${juicio.nota}/100. ${juicio.motivo || ''}`, juicio.nota < 50 ? 3 : 2);
-  add(L >= 9 && L <= 46, `Dura ${L.toFixed(0)} s (sus mejores videos duran de 11 a 21 s)`, L < 9 ? `Dura solo ${L.toFixed(0)} s` : `Dura ${L.toFixed(0)} s: recórtelo a menos de 45`, 1);
+  if (juicio) add(juicio.nota >= 65, `Humor y contenido: ${juicio.nota}/100. ${juicio.motivo || ''}`, `No da risa: ${juicio.nota}/100. ${juicio.motivo || ''}`, juicio.nota < 50 ? 3 : 2);
+  add(L >= 5.5 && L <= 62, `Dura ${L.toFixed(0)} s`, L < 5.5 ? `Dura solo ${L.toFixed(0)} s` : `Dura ${L.toFixed(0)} s: muy largo, recórtelo`, 1);
   add(nw >= 3 && nw <= 13 && !GENERICO.test(h), 'El titular dice quién y qué pasó', 'Titular genérico: diga quién hizo qué, sin exagerar', 1);
   if (words.length) add(words.some(w => w.e > trimA() && w.s < trimA() + 1.2), 'Empieza hablando de una vez', 'Los primeros segundos no dicen nada: mueva el inicio', 1);
   if (segs.length) { const c = segs.reduce((a, b) => a + b.c, 0) / segs.length; add(c > -0.75, 'Se entiende lo que dicen', 'El audio se entiende mal: revise los subtítulos', 1); }
