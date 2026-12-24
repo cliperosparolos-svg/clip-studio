@@ -17,6 +17,8 @@ from curl_cffi import requests as creq
 
 RAIZ = Path(__file__).resolve().parent
 CFG = json.loads((RAIZ / "config.json").read_text(encoding="utf-8"))
+try: APRENDIDO = json.loads((RAIZ.parent / "docs" / "aprendido.json").read_text(encoding="utf-8"))  # lo escribe studio/aprender.py cada mañana
+except Exception: APRENDIDO = {}
 # Solo cuenta la risa y la vergüenza ajena. Los aplausos y bailes (HYPERCLAP, vibePls...) son más de la mitad del chat cuando suena música y no dicen nada del momento.
 RISA = re.compile(r"kek|lul|lmao|jaja|jeje|(?:ja){2,}|(?:aj){2,}|jsj|\bxd+\b|\blol\b|clown|payaso|😂|🤣|💀|😭|stare|monkas?\b|awkward|inc[oó]mod|silencio|cringe|\bqu[eé] oso\b|qued[oó] (?:mal|callad)|lo dej[oó] (?:en visto|callad)|\bclip|no+ pues", re.I)
 SEG = 6  # segundos por pedazo de grabación
@@ -196,6 +198,25 @@ def guion(ruta, frases, palabras, total):
     return "\n".join(t for _, t in sorted(ev)), huecos
 
 
+def aprendido_txt():
+    if not APRENDIDO: return ""
+    return "LO QUE MÁS HA RENDIDO ÚLTIMAMENTE en el nicho:\n" + "\n".join("- " + e for e in APRENDIDO.get("ejemplos", [])[:8]) \
+        + "\nMEDIDO en " + str(APRENDIDO.get("videos")) + " videos (por cuánto se multiplican las vistas): " + "; ".join(APRENDIDO.get("frases", [])[:8]) + ". Úsalo solo para desempatar: nunca alargues, recortes ni cambies la verdad por esto.\n"
+
+
+def potencial(dur, titular, texto):
+    """Puntos extra o de menos (hasta 6) según lo medido en TikTok: duración y personas que aparecen."""
+    ef = APRENDIDO.get("efectos") or {}; m = 1.0
+    seguro = lambda e: e["x"] if e["lo"] > 1 or e["hi"] < 1 else 1.0  # lo que puede ser azar no cuenta
+    for nombre, e in (ef.get("duracion") or {}).items():
+        n = [int(x) for x in re.findall(r"\d+", nombre)]
+        if (nombre.startswith("hasta") and dur < n[0] + .5) or (nombre.startswith("más") and dur >= n[0] + .5) or (len(n) == 2 and n[0] - .5 <= dur < n[1] + .5): m *= seguro(e)
+    junto = re.sub(r"[^a-záéíóúñ]", "", (titular + texto).lower())
+    pers = [seguro(e) for t, e in (ef.get("persona") or {}).items() if re.sub(r"^(el|la)(?=\w{4})", "", t) in junto]
+    if pers: m *= max(pers, key=lambda x: abs(x - 1))
+    return round(max(-6, min(6, 6 * (m - 1) if m >= 1 else -6 * (1 / m - 1))))
+
+
 def juzgar(canal, texto, chat_txt, t_reaccion, total):
     """La IA decide si el momento da risa, dónde empieza, dónde termina y cómo se titula."""
     prompt = f"""Eres el editor de una cuenta de TikTok que vive del HUMOR de WestCOL y su combo en Kick. Conoces ese humor y eres muy difícil de hacer reír: de cada 10 momentos publicas 1 o 2.
@@ -214,7 +235,7 @@ El chat se rió por algo que pasó cerca del segundo {t_reaccion:.0f}.
 
 TITULARES REALES con millones de vistas en cuentas como esta (vistas, duración):
 {CFG['ejemplos']}
-
+{aprendido_txt()}
 Primero escribe en "chiste" exactamente qué da risa y por qué, citando la frase o el silencio. Si no puedes señalar un chiste, una respuesta absurda, un oso o una tensión incómoda concreta, "humor" vale máximo 8, aunque el chat esté movido.
 Califica con dureza:
 - entiende (0-15): se entiende sin haber visto el directo.
@@ -312,7 +333,9 @@ def auditar(ruta, canal, chat_txt, t_reaccion, risa=0.0):
     if len(v["titular"].split()) < 3: fallas.append(("titular malo", 8))
     v.update({"ini": ini, "fin": fin, "fallas": [f[0] for f in fallas], "voz": round(voz, 2), "conf": round(conf, 2), "luz": round(luz),
               "juez": v["nota"], "nota": round(max(0, v["nota"] - sum(f[1] for f in fallas))), "texto": " ".join(w["w"] for w in dentro), "silencios": [f"{b - a:.1f}" for a, b, q in huecos if a >= ini - 0.2 and b <= fin + 0.2 and "BULLA" not in q]})
-    if v["nota"] >= 40: v["nota"] = min(100, v["nota"] + round(max(0, min(12, 3 * (risa - 3)))))  # si el chat se rió mucho, sube
+    if v["nota"] >= 40:
+        v["nota"] = min(100, v["nota"] + round(max(0, min(12, 3 * (risa - 3)))))  # si el chat se rió mucho, sube
+        v["potencial"] = potencial(fin - ini, v["titular"], v["texto"]); v["nota"] = max(0, min(100, v["nota"] + v["potencial"]))
     return por_risa(v, risa, t_reaccion, palabras, total)
 
 
@@ -329,7 +352,7 @@ def por_risa(v, risa, t_reaccion, palabras, total):
 
 def linea(nombre, v):
     det = "/".join(str(int(float(v.get(k, 0)))) for k in CRITERIOS)
-    return f"{nombre} · nota {v['nota']} ({det}) · {v.get('fin', 0) - v.get('ini', 0):.0f} s · {v.get('tipo')} · {v.get('titular')} · CHISTE: {v.get('motivo')} · ESCÉPTICO {v.get('real')}: {v.get('razon')}" + (f" · silencios {v['silencios']}" if v.get("silencios") else "") + (f" · fallas: {', '.join(v['fallas'])}" if v["fallas"] else "")
+    return f"{nombre} · nota {v['nota']} ({det}) · {v.get('fin', 0) - v.get('ini', 0):.0f} s · {v.get('tipo')} · {v.get('titular')} · CHISTE: {v.get('motivo')} · TIKTOK {v.get('potencial', 0):+d} · ESCÉPTICO {v.get('real')}: {v.get('razon')}" + (f" · silencios {v['silencios']}" if v.get("silencios") else "") + (f" · fallas: {', '.join(v['fallas'])}" if v["fallas"] else "")
 
 
 def a_drive(ruta, nombre, nota):
@@ -504,7 +527,7 @@ async def trabajar(slug, horas, probar, antes=()):
 def auditar_drive():
     """Califica los clips que ya están en Drive (no los borra ni los cambia)."""
     url = os.environ["DRIVE_WEBHOOK"]; lista = creq.get(url, timeout=60).json()["clips"]
-    for c in lista[:12]:
+    for c in [x for x in lista if not x["name"].startswith("REGISTRO")][:12]:
         try:
             d = creq.get(url, params={"id": c["id"]}, timeout=300).json(); f = Path("aud.mp4"); f.write_bytes(base64.b64decode(d["data"]))
             canal = "Chanty" if c["name"].startswith("chanty") else "WestCOL"
