@@ -21,7 +21,7 @@ Funciona todo en el navegador del usuario:
 - Lienzo de 1080×1920. Exporta con MediaRecorder a MP4 H.264; selector de peso: 3,5 / 5 (por defecto) / 8 Mbps de video y audio a 128 kbps (antes 12 Mbps, demasiado pesado). La grabación usa su propio reloj de 30 fps (Worker + MediaStreamTrackGenerator) para no trabarse si la ventana queda tapada. Si el navegador no lo soporta, usa `canvas.captureStream`.
 - Al exportar no se descarga solo: aparece el botón «⬇ Descargar video». Chrome bloqueaba las descargas automáticas repetidas.
 - El letrero "Sube un clip para empezar" es HTML encima del lienzo. **Nunca** debe dibujarse en el lienzo, porque se colaba en los videos.
-- Plantillas: Noticia (ColClips), Doble (Lonche), Dividido (clip arriba e imagen abajo), Viral West, Pelea, Risa y Limpio.
+- Plantillas: **Cuadrado viral** (por defecto) y **Meme**, sacadas el 23 dic 2026 de las portadas de los 30 más vistos de @colclips___ y 30 de @wcol_clipss: clip casi cuadrado (y 476, alto 968) sobre negro, caja blanca montada en el borde de arriba y KICK en el borde de abajo; el meme lleva «Yo cuando…» en letra blanca dentro del clip. También Noticia llena, Doble (Lonche), Dividido (clip arriba e imagen abajo), Viral West, Pelea, Risa y Limpio.
 - Edición automática al subir un clip:
   - Groq whisper-large-v3-turbo hace la transcripción con tiempos por palabra.
   - Un modelo de chat de Groq escribe el titular y elige el tipo de clip. Prueba en orden `openai/gpt-oss-120b`, luego `openai/gpt-oss-20b`, luego `qwen/qwen3.8-27b`. Llama 3.3 ya no existe en Groq.
@@ -38,7 +38,7 @@ Antes de publicar, prueba con Playwright usando `/usr/bin/google-chrome` (si exi
 3. Revisa con ffprobe que la duración del video sea igual a la del audio, que sea fluido y que el primer cuadro no salga negro.
 
 ## Clips en vivo de Kick (`live/`, `.github/workflows/en-vivo.yml`)
-Un solo robot ("guardia"): graba a West; si no está, a Chanty; si prende West mientras graba a Chanty, se pasa solo. De 5 p. m. a 3 a. m. revisa Kick cada minuto (`guardia_horas`); el resto del día lo levanta el cron (GitHub lo corre cada 40–60 min, no cada 20). Cada turno dura 5,6 h y el siguiente queda en cola.
+Un solo robot ("guardia"): graba a West; si no está, a Chanty; si prende West mientras graba a Chanty, se pasa solo. Trabaja solo de 5 p. m. a 3 a. m. (`guardia_horas` y el cron; lo pidió el dueño): revisa Kick cada minuto. Fuera de ese horario solo arranca a mano. Si un directo sigue después de las 3 a. m., lo graba hasta que termine su turno. GitHub atrasa el cron, por eso hay varios intentos a las 5 p. m. Cada turno dura 5,6 h y el siguiente queda en cola.
 - Cupo gratis de Groq (dic 2026): 100 llamadas al día por modelo y 7.200 s de audio por modelo de voz. Por eso el segundo juez usa `qwen/qwen3.8-27b` y la voz pasa a turbo si se acaba.
 - Canciones (`"musica": true`) y frases sin sentido (errores de transcripción) no son chiste: nota 0.
 - Chat: `/api/v2/channels/{id}/messages`, retrocediendo con `cursor`. La primera página va en caché ~10 s: hay que usar la hora de cada mensaje, no contar mensajes nuevos. Pusher ya no sirve.
