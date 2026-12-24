@@ -23,6 +23,7 @@ HORAS = [(0, 6, "madrugada (12 a 6 a. m.)"), (6, 12, "mañana (6 a. m. a 12 m.)"
          (16, 20, "final de la tarde (4 a 8 p. m.)"), (20, 24, "noche (8 p. m. a 12)")]
 GENERICO = re.compile(r"west|kick|fyp|viral|parati|foryou|colombia|clips|tiktok|humor|meme|stream|mexico|argentina|risa|ganga|xyz", re.I)
 PLANTILLAS = {"cuadro": 0.9, "viral": 0.4, "noticia": 0.2, "lonche": 0, "risa": 0}  # ventaja de arranque: el cuadrado de los más vistos de las cuentas grandes y la de nuestro video de 61 mil vistas. Se diluye con datos propios
+COMPLETO = os.environ.get("COMPLETO") == "true"  # vuelve a leer todo, no solo lo nuevo
 SD = 1.21  # dispersión medida del logaritmo de las vistas en nuestra cuenta
 
 
@@ -130,15 +131,19 @@ def textos(ef, filas, propia):
 
 
 def main():
-    c = cfg(); propia = c["cuenta_tiktok"]; filas = []; viejo = os.path.join(DATA, "estudio.csv"); prev = {}
+    c = cfg(); propia = c["cuenta_tiktok"]; filas = []; leidos = []; viejo = os.path.join(DATA, "estudio.csv"); prev = {}
     if os.path.exists(viejo):
         for r in csv.DictReader(open(viejo, encoding="utf-8")): prev[r["id"]] = r
-    for h, lim in [(propia, 100 if prev else 200)] + [(x, 120 if prev else 450) for x in c.get("competidores", [])]:  # la primera vez lee mucho; después solo lo nuevo
+    for h, lim in [(propia, 100 if prev and not COMPLETO else 200)] + [(x, 120 if prev and not COMPLETO else 450) for x in c.get("competidores", [])]:  # la primera vez lee mucho; después solo lo nuevo
         vs = profile(h, lim); print(f"@{h}: {len(vs)} videos leídos")
+        leidos += vs
         for v in vs:
             if v["ts"] and v["duration"] and v["views"]: prev[v["id"]] = {"cuenta": h, "id": v["id"], "vistas": v["views"], "compartidos": v["shares"], "ts": int(v["ts"]), "dur": v["duration"], "texto": v["title"].replace("\n", " ")}
     with open(viejo, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, ["cuenta", "id", "vistas", "compartidos", "ts", "dur", "texto"]); w.writeheader(); w.writerows(sorted(prev.values(), key=lambda r: int(r["ts"])))
+    try:
+        from . import portadas; portadas.guardar(leidos)
+    except Exception as e: print("Portadas:", type(e).__name__, str(e)[:200])
     todas = [fila(r["cuenta"], {"id": r["id"], "views": int(r["vistas"]), "shares": int(r["compartidos"] or 0), "ts": int(r["ts"]), "duration": float(r["dur"]), "title": r["texto"]}) for r in prev.values()]
     ahora = NOW.timestamp(); filas = [f for f in todas if 2 * 86400 < ahora - f["ts"] < 200 * 86400]  # con menos de 2 días las vistas no han terminado de llegar
     if len(filas) < 60: print("Muy pocos videos para aprender:", len(filas)); return

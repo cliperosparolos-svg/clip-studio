@@ -22,7 +22,7 @@ def cfg():
 def profile(handle, limit=60):
     """Lista de videos del perfil con sus contadores públicos."""
     p = subprocess.run(["yt-dlp", "-J", "--ignore-errors", "--playlist-end", str(limit), "--no-warnings",
-                        f"https://www.tiktok.com/@{handle}"], capture_output=True, text=True, timeout=900)
+                        f"https://www.tiktok.com/@{handle}"], capture_output=True, text=True, timeout=1500)
     try:
         d = json.loads(p.stdout or "{}") or {}
     except json.JSONDecodeError:
@@ -34,7 +34,8 @@ def profile(handle, limit=60):
         vids.append({"id": str(e.get("id")), "views": e.get("view_count") or 0, "likes": e.get("like_count") or 0,
                      "comments": e.get("comment_count") or 0, "shares": e.get("repost_count") or 0,
                      "ts": e.get("timestamp") or 0, "title": (e.get("description") or e.get("title") or "")[:300],
-                     "duration": e.get("duration") or 0, "url": e.get("webpage_url") or ""})
+                     "duration": e.get("duration") or 0, "url": e.get("webpage_url") or "",
+                     "portada": next((t["url"] for k in ("originCover", "cover") for t in e.get("thumbnails") or [] if t.get("id") == k and t.get("url")), e.get("thumbnail") or "")})
     if not vids:
         print(f"Aviso: no pude leer @{handle} ({(p.stderr or '')[-200:].strip()})")
     return vids
