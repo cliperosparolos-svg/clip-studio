@@ -45,7 +45,7 @@ Un solo robot ("guardia"): graba a West; si no está, a Chanty; si prende West m
 - Pico = risas del chat (KEKW, jaja, etc.) sobre lo normal, una por persona cada 5 s. Los aplausos (HYPERCLAP) no cuentan: son spam de música. Parámetros en `live/config.json`.
 - Dos jueces de Groq: el primero explica el chiste y califica (humor 40, remate 20, entiende 15, gancho 15, estilo 10); el segundo es escéptico y pone tope (`real*10+5`). Pasa con 65 o más. Ninguno ve el video, solo lo oye.
 - Si el chat se ríe 7 veces más de lo normal (`risa_visual`) y los jueces no lo entienden, pasa como "👀 Chiste visual, sin titular" para que el dueño decida.
-- Un silencio solo es incómodo si alguien esperaba respuesta y dura entre 1,5 y 6 s. Los huecos de más de 7 s restan. Duración libre: 6 a 60 s.
+- Un silencio solo es incómodo si alguien esperaba respuesta y dura entre 1,5 y 6 s. Los huecos de más de 7 s restan. Duración libre: 6 a 75 s.
 - Si chanty pasa la misma señal que westcol (correlación de audio > 0,6), no repite el clip.
 - `--auditar-drive` (casilla "auditar" del workflow) califica los clips que ya están en Drive sin cambiarlos.
 - Referencia medida el 22 dic 2026: 7 de los 8 videos propios con más de 15K vistas duran 11 a 21 s; en @wcol_clipss la mediana de los 120 mejores es 24 s y en @colclips___ 36 s.
@@ -71,6 +71,8 @@ Detectar → filtrar → editar → publicar → medir → aprender.
 - El robot lee ese archivo: ejemplos y efectos van al juez, y `potencial()` suma o resta hasta 6 puntos.
 - El editor sortea la plantilla con los pesos de Thompson sampling y, al tocar "Descargar", anota en Drive un archivo `REGISTRO_…` (plantilla, titular, duración, nota). `aprender.py` lo une con el video publicado por duración, fecha y palabras.
 - El panel (`docs/index.html`) muestra "Qué está funcionando".
+
+- Primer estudio (23 dic 2026, 914 videos): más de 60 s ×1,65 (54 videos); 22 a 30 s ×0,85; Katy Cardona ×1,58; Párense de Manos ×1,65; La Granja del Borrego ×1,76; Rey de la City ×0,68. Todo eso explica solo el 11 % de la diferencia de vistas: lo demás es el contenido del clip.
 
 ## Próximo trabajo
 1. Señal temprana: vistas de la primera hora. Retención: solo si el dueño exporta los CSV de TikTok Studio a `data/studio/`.
