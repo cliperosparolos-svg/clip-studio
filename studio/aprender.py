@@ -22,7 +22,7 @@ DURS = [(0, 9.5, "hasta 9 s"), (9.5, 15.5, "10 a 15 s"), (15.5, 21.5, "16 a 21 s
 HORAS = [(0, 6, "madrugada (12 a 6 a. m.)"), (6, 12, "mañana (6 a. m. a 12 m.)"), (12, 16, "tarde (12 a 4 p. m.)"),
          (16, 20, "final de la tarde (4 a 8 p. m.)"), (20, 24, "noche (8 p. m. a 12)")]
 GENERICO = re.compile(r"west|kick|fyp|viral|parati|foryou|colombia|clips|tiktok|humor|meme|stream|mexico|argentina|risa|ganga|xyz", re.I)
-PLANTILLAS = {"noticia": 3, "viral": 2, "lonche": 1, "risa": 1}  # videos imaginarios de arranque: la de caja blanca es la de las cuentas grandes
+PLANTILLAS = {"noticia": 0.5, "viral": 0.4, "lonche": 0, "risa": 0}  # ventaja de arranque: la de las cuentas grandes y la de nuestro video de 61 mil vistas. Se diluye con datos propios
 SD = 1.21  # dispersión medida del logaritmo de las vistas en nuestra cuenta
 
 
@@ -118,7 +118,7 @@ def thompson(pares, mios, rondas=4000):
         if NOW.timestamp() - v["ts"] > 2 * 86400: datos[r["plantilla"]].append(math.log(v["vistas"] + 1))
     rnd = random.Random(7); gana = Counter()
     for _ in range(rondas):
-        gana[max(PLANTILLAS, key=lambda p: rnd.gauss((base * PLANTILLAS[p] + sum(datos[p]) + 0.15 * PLANTILLAS[p] * (p == "noticia")) / (PLANTILLAS[p] + len(datos[p])), SD / math.sqrt(PLANTILLAS[p] + len(datos[p]))))] += 1
+        gana[max(PLANTILLAS, key=lambda p: rnd.gauss((2 * (base + PLANTILLAS[p]) + sum(datos[p])) / (2 + len(datos[p])), SD / math.sqrt(2 + len(datos[p]))))] += 1  # cada una arranca con 2 videos imaginarios
     return {p: {"peso": round(max(0.1, gana[p] / rondas), 2), "clips": len(datos[p]), "mediana": int(math.exp(st.median(datos[p]))) if datos[p] else None} for p in PLANTILLAS}
 
 
@@ -133,7 +133,7 @@ def main():
     c = cfg(); propia = c["cuenta_tiktok"]; filas = []; viejo = os.path.join(DATA, "estudio.csv"); prev = {}
     if os.path.exists(viejo):
         for r in csv.DictReader(open(viejo, encoding="utf-8")): prev[r["id"]] = r
-    for h, lim in [(propia, 200)] + [(x, 450) for x in c.get("competidores", [])]:
+    for h, lim in [(propia, 100 if prev else 200)] + [(x, 120 if prev else 450) for x in c.get("competidores", [])]:  # la primera vez lee mucho; después solo lo nuevo
         vs = profile(h, lim); print(f"@{h}: {len(vs)} videos leídos")
         for v in vs:
             if v["ts"] and v["duration"] and v["views"]: prev[v["id"]] = {"cuenta": h, "id": v["id"], "vistas": v["views"], "compartidos": v["shares"], "ts": int(v["ts"]), "dur": v["duration"], "texto": v["title"].replace("\n", " ")}
