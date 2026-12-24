@@ -38,7 +38,9 @@ Antes de publicar, prueba con Playwright usando `/usr/bin/google-chrome` (si exi
 3. Revisa con ffprobe que la duración del video sea igual a la del audio, que sea fluido y que el primer cuadro no salga negro.
 
 ## Clips en vivo de Kick (`live/`, `.github/workflows/en-vivo.yml`)
-Cada ~20 min GitHub Actions revisa los canales de `live/config.json` (westcol y chanty) y graba si hay directo. Probado de punta a punta el 22 dic 2026.
+Un solo robot ("guardia"): graba a West; si no está, a Chanty; si prende West mientras graba a Chanty, se pasa solo. De 5 p. m. a 3 a. m. revisa Kick cada minuto (`guardia_horas`); el resto del día lo levanta el cron (GitHub lo corre cada 40–60 min, no cada 20). Cada turno dura 5,6 h y el siguiente queda en cola.
+- Cupo gratis de Groq (dic 2026): 100 llamadas al día por modelo y 7.200 s de audio por modelo de voz. Por eso el segundo juez usa `qwen/qwen3.8-27b` y la voz pasa a turbo si se acaba.
+- Canciones (`"musica": true`) y frases sin sentido (errores de transcripción) no son chiste: nota 0.
 - Chat: `/api/v2/channels/{id}/messages`, retrocediendo con `cursor`. La primera página va en caché ~10 s: hay que usar la hora de cada mensaje, no contar mensajes nuevos. Pusher ya no sirve.
 - Pico = risas del chat (KEKW, jaja, etc.) sobre lo normal, una por persona cada 5 s. Los aplausos (HYPERCLAP) no cuentan: son spam de música. Parámetros en `live/config.json`.
 - Dos jueces de Groq: el primero explica el chiste y califica (humor 40, remate 20, entiende 15, gancho 15, estilo 10); el segundo es escéptico y pone tope (`real*10+5`). Pasa con 65 o más. Ninguno ve el video, solo lo oye.
@@ -63,11 +65,13 @@ Cada ~20 min GitHub Actions revisa los canales de `live/config.json` (westcol y 
 - Hora: a las 3 p. m. la mediana fue 1.420 (9 videos), contra unas 700 entre 6 y 7 p. m. Son pocos videos para confirmarlo.
 - Cuentas de referencia: @colclips___ (482K seguidores; titular tipo noticia en caja blanca), @wcol_clipss (201K; "KICK" grande abajo), @lonchediario (dos planos y titular condensado en la mitad).
 
-## Próximo trabajo (lo pidió el dueño)
-1. **Registro automático en el editor:** que cada exportación guarde plantilla, titular, personas, duración y fecha. Puede ser localStorage más un botón para descargar el CSV.
-2. **Análisis en el panel:**
-   - Regresión sobre el logaritmo de las vistas: cuánto multiplica cada plantilla, persona, hora y duración.
-   - Reparto de clips por Thompson sampling entre plantillas (publicar más con la que va ganando sin dejar de probar las otras).
-   - Señal temprana: vistas de la primera hora y retención de los primeros 3 segundos.
-   - Unir con los CSV que el dueño exporte de TikTok Studio, guardados en `data/studio/`.
-3. No usar machine learning pesado hasta tener unos 300 clips etiquetados.
+## Sistema que aprende (`studio/aprender.py`, corre a diario en `metricas.yml`)
+Detectar → filtrar → editar → publicar → medir → aprender.
+- Lee videos de nuestra cuenta y de los competidores (yt-dlp), guarda `data/estudio.csv` y hace una regresión sobre el logaritmo de las vistas, con efecto de cuenta y época, encogimiento y margen del 90 %. Escribe `docs/aprendido.json`.
+- El robot lee ese archivo: ejemplos y efectos van al juez, y `potencial()` suma o resta hasta 6 puntos.
+- El editor sortea la plantilla con los pesos de Thompson sampling y, al tocar "Descargar", anota en Drive un archivo `REGISTRO_…` (plantilla, titular, duración, nota). `aprender.py` lo une con el video publicado por duración, fecha y palabras.
+- El panel (`docs/index.html`) muestra "Qué está funcionando".
+
+## Próximo trabajo
+1. Señal temprana: vistas de la primera hora. Retención: solo si el dueño exporta los CSV de TikTok Studio a `data/studio/`.
+2. No usar machine learning pesado hasta tener unos 300 clips etiquetados.
