@@ -43,7 +43,7 @@ def cajas_blancas(img):
 def medir(img):
     img = cv2.resize(img, (540, round(img.shape[0] * 540 / img.shape[1])), interpolation=cv2.INTER_AREA if img.shape[1] > 540 else cv2.INTER_CUBIC); H, W = img.shape[:2]
     gris = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY); lado = np.concatenate([gris[:, :W // 12], gris[:, -W // 12:]], 1)  # en los bordes no estorba el titular
-    neg = (np.percentile(lado, 90, axis=1) < 22); franjas = np.flatnonzero(np.diff(np.concatenate([[0], (~neg).astype(int), [0]]))).reshape(-1, 2)
+    neg = (np.percentile(lado, 85, axis=1) < 7); franjas = np.flatnonzero(np.diff(np.concatenate([[0], (~neg).astype(int), [0]]))).reshape(-1, 2)
     ini, fin = max(franjas, key=lambda k: k[1] - k[0]) if len(franjas) else (0, H); arriba, abajo = int(ini), int(H - fin)  # el tramo más alto que no es negro: así no engaña un logo en la esquina
     alto = H - arriba - abajo; prop = W / max(1, alto)
     formato = "lleno" if arriba < 0.06 * H and abajo < 0.06 * H else "cuadrado" if 0.8 < prop < 1.4 else "ancho" if prop >= 1.4 else "alto"
