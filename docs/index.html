@@ -17,7 +17,7 @@
   .kpi .v { font-size:26px; font-weight:700 } .kpi .l { color:var(--muted); font-size:12px }
   h2 { font-size:15px; margin:0 0 4px } .note { color:var(--muted); font-size:12px; margin:0 0 10px }
   table { width:100%; border-collapse:collapse; font-size:13px } td,th { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left }
-  th { color:var(--muted); font-weight:600 } td.n { text-align:right; font-variant-numeric:tabular-nums } a { color:var(--accent) }
+  th { color:var(--muted); font-weight:600 } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums } a { color:var(--accent) }
   .tag { display:inline-block; padding:2px 8px; margin:2px; border-radius:99px; background:var(--line); font-size:12px }
   canvas { max-height:260px }
 </style>
@@ -27,6 +27,7 @@
 <main>
   <section class="card"><div class="kpis" id="kpis"></div></section>
   <section class="card"><h2>Vistas por video (más recientes a la derecha)</h2><p class="note">Azul: 10.000 vistas o más. La línea punteada es la mediana de la cuenta.</p><canvas id="cVideos"></canvas></section>
+  <section class="card"><h2>Qué está funcionando</h2><p class="note" id="apNota">Todavía no hay estudio.</p><div id="ap"></div></section>
   <section class="card half"><h2>Mediana de vistas por hora de publicación</h2><p class="note">Hora de Colombia. Entre paréntesis, cuántos videos hay en cada hora: con menos de 5, tómalo como pista.</p><canvas id="cHora"></canvas></section>
   <section class="card half"><h2>Vistas totales acumuladas</h2><p class="note">Una medición por día (se actualiza sola cada mañana).</p><canvas id="cDiario"></canvas></section>
   <section class="card"><h2>Prueba A/B de estilos de edición</h2><p class="note">Mediana de vistas por estilo. Solo cuenta los clips hechos por Clip Studio que ya se publicaron.</p><div id="ab"></div></section>
@@ -71,6 +72,14 @@ fetch('data.json?' + Date.now()).then(r => r.json()).then(d => {
   document.getElementById('tabla').innerHTML = '<table><tr><th>Publicado</th><th>Texto</th><th class="n">Vistas</th><th class="n">Interacción %</th><th>Estilo</th><th class="n">% visto completo</th></tr>' +
     d.videos.slice(0, 120).map(v => `<tr><td>${v.publicado.slice(0, 16).replace('T', ' ')}</td><td><a href="${v.url}" target="_blank">${v.texto.slice(0, 50) || '—'}</a></td><td class="n">${fmt(v.vistas)}</td><td class="n">${v.engagement_pct || '—'}</td><td>${v.receta || '—'}</td><td class="n">${v.visto_completo_pct ?? '—'}</td></tr>`).join('') + '</table>';
 });
+fetch('aprendido.json?' + Date.now()).then(r => r.ok ? r.json() : null).then(a => {
+  if (!a) return; const esc = t => String(t).replace(/[<>&]/g, '');
+  document.getElementById('apNota').textContent = `Estudio de ${fmt(a.videos)} videos propios y de las cuentas grandes, comparando cada video solo con los de su misma cuenta. ×2 = el doble de vistas. ✔ = el margen de error del 90 % descarta que sea azar. Clips del editor ya medidos: ${a.clips_medidos}.`;
+  const nom = { duracion: 'Duración', titulo: 'Título', persona: 'Persona', hora: 'Hora' };
+  document.getElementById('ap').innerHTML = Object.keys(nom).filter(g => a.efectos[g]).map(g => `<table><tr><th>${nom[g]}</th><th class="n">Vistas</th><th class="n">Margen</th><th class="n">Videos</th></tr>` +
+    Object.entries(a.efectos[g]).map(([k, e]) => `<tr><td>${esc(k)}</td><td class="n">${e.lo > 1 || e.hi < 1 ? '✔ ' : ''}×${e.x.toFixed(2)}</td><td class="n">${e.lo.toFixed(2)} a ${e.hi.toFixed(2)}</td><td class="n">${e.n}</td></tr>`).join('') + '</table><br>').join('') +
+    '<table><tr><th>Plantilla del editor</th><th class="n">Se usa</th><th class="n">Clips medidos</th><th class="n">Mediana</th></tr>' + (() => { const t = Object.values(a.plantillas).reduce((n, p) => n + p.peso, 0); return Object.entries(a.plantillas).map(([k, p]) => `<tr><td>${esc(k)}</td><td class="n">${Math.round(100 * p.peso / t)} %</td><td class="n">${p.clips}</td><td class="n">${p.mediana ? fmt(p.mediana) : '—'}</td></tr>`).join(''); })() + '</table>';
+}).catch(() => { });
 </script>
 </body>
 </html>
