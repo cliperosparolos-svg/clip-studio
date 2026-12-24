@@ -1,0 +1,255 @@
+{
+ "actualizado": "2026-12-24T01:31+00:00",
+ "videos": 914,
+ "explicado": 0.111,
+ "medianas": {
+  "giga_clips_": 829,
+  "wcol_clipss": 2276,
+  "colclips___": 8757
+ },
+ "efectos": {
+  "duracion": {
+   "más de 60 s": {
+    "x": 1.65,
+    "lo": 1.28,
+    "hi": 2.08,
+    "n": 54
+   },
+   "10 a 15 s": {
+    "x": 1.14,
+    "lo": 0.97,
+    "hi": 1.34,
+    "n": 133
+   },
+   "31 a 45 s": {
+    "x": 0.99,
+    "lo": 0.89,
+    "hi": 1.1,
+    "n": 218
+   },
+   "46 a 60 s": {
+    "x": 0.99,
+    "lo": 0.84,
+    "hi": 1.16,
+    "n": 97
+   },
+   "16 a 21 s": {
+    "x": 0.96,
+    "lo": 0.83,
+    "hi": 1.11,
+    "n": 157
+   },
+   "hasta 9 s": {
+    "x": 0.9,
+    "lo": 0.75,
+    "hi": 1.1,
+    "n": 55
+   },
+   "22 a 30 s": {
+    "x": 0.85,
+    "lo": 0.78,
+    "hi": 0.95,
+    "n": 200
+   }
+  },
+  "hora": {
+   "mañana (6 a. m. a 12 m.)": {
+    "x": 1.4,
+    "lo": 1.02,
+    "hi": 1.88,
+    "n": 26
+   },
+   "madrugada (12 a 6 a. m.)": {
+    "x": 1.32,
+    "lo": 0.98,
+    "hi": 1.67,
+    "n": 26
+   },
+   "tarde (12 a 4 p. m.)": {
+    "x": 0.99,
+    "lo": 0.81,
+    "hi": 1.18,
+    "n": 109
+   },
+   "final de la tarde (4 a 8 p. m.)": {
+    "x": 0.99,
+    "lo": 0.91,
+    "hi": 1.07,
+    "n": 417
+   },
+   "noche (8 p. m. a 12)": {
+    "x": 0.97,
+    "lo": 0.88,
+    "hi": 1.06,
+    "n": 336
+   }
+  },
+  "titulo": {
+   "cuenta qué pasó (5 palabras o más)": {
+    "x": 1.23,
+    "lo": 0.92,
+    "hi": 1.6,
+    "n": 47
+   },
+   "título corto (2 a 4 palabras)": {
+    "x": 1.22,
+    "lo": 0.84,
+    "hi": 1.73,
+    "n": 47
+   },
+   "sin título": {
+    "x": 0.98,
+    "lo": 0.95,
+    "hi": 1.0,
+    "n": 818
+   }
+  },
+  "persona": {
+   "lagranjadelborrego": {
+    "x": 1.76,
+    "lo": 1.25,
+    "hi": 2.35,
+    "n": 37
+   },
+   "parensedemanos": {
+    "x": 1.65,
+    "lo": 1.32,
+    "hi": 2.05,
+    "n": 73
+   },
+   "katycardona": {
+    "x": 1.58,
+    "lo": 1.32,
+    "hi": 1.91,
+    "n": 82
+   },
+   "lamansionvip": {
+    "x": 1.3,
+    "lo": 1.01,
+    "hi": 1.61,
+    "n": 13
+   },
+   "naimdarrechi": {
+    "x": 1.26,
+    "lo": 1.0,
+    "hi": 1.56,
+    "n": 21
+   },
+   "lonchedehuevito": {
+    "x": 1.23,
+    "lo": 0.9,
+    "hi": 1.69,
+    "n": 17
+   },
+   "luquitarodriguez": {
+    "x": 1.18,
+    "lo": 0.94,
+    "hi": 1.5,
+    "n": 59
+   },
+   "tomasmazza": {
+    "x": 1.08,
+    "lo": 0.73,
+    "hi": 1.52,
+    "n": 74
+   },
+   "willito": {
+    "x": 1.07,
+    "lo": 0.8,
+    "hi": 1.43,
+    "n": 29
+   },
+   "lasapaaaaa": {
+    "x": 1.01,
+    "lo": 0.85,
+    "hi": 1.17,
+    "n": 137
+   },
+   "leandroloaiza": {
+    "x": 1.01,
+    "lo": 0.84,
+    "hi": 1.26,
+    "n": 20
+   },
+   "dekko": {
+    "x": 0.99,
+    "lo": 0.82,
+    "hi": 1.27,
+    "n": 23
+   },
+   "elchanty": {
+    "x": 0.92,
+    "lo": 0.77,
+    "hi": 1.08,
+    "n": 91
+   },
+   "lapiquiña": {
+    "x": 0.88,
+    "lo": 0.75,
+    "hi": 1.02,
+    "n": 141
+   },
+   "samulx": {
+    "x": 0.84,
+    "lo": 0.73,
+    "hi": 1.0,
+    "n": 130
+   },
+   "reydelacity": {
+    "x": 0.68,
+    "lo": 0.57,
+    "hi": 0.83,
+    "n": 163
+   }
+  }
+ },
+ "frases": [
+  "sale lagranjadelborrego: ×1.76 vistas (37 videos)",
+  "dura más de 60 s: ×1.65 vistas (54 videos)",
+  "sale parensedemanos: ×1.65 vistas (73 videos)",
+  "sale katycardona: ×1.58 vistas (82 videos)",
+  "sale reydelacity: ×0.68 vistas (163 videos)",
+  "publicado en la mañana (6 a. m. a 12 m.): ×1.4 vistas (26 videos)",
+  "sale lamansionvip: ×1.3 vistas (13 videos)",
+  "dura 22 a 30 s: ×0.85 vistas (200 videos)"
+ ],
+ "plantillas": {
+  "noticia": {
+   "peso": 0.24,
+   "clips": 0,
+   "mediana": null
+  },
+  "viral": {
+   "peso": 0.2,
+   "clips": 0,
+   "mediana": null
+  },
+  "lonche": {
+   "peso": 0.28,
+   "clips": 0,
+   "mediana": null
+  },
+  "risa": {
+   "peso": 0.28,
+   "clips": 0,
+   "mediana": null
+  }
+ },
+ "clips_medidos": 0,
+ "ejemplos": [
+  "Golpeo gente 🗣️ (61 mil, 20 s, 74 veces lo normal de su cuenta)",
+  "West poniendo la reversa (31 mil, 21 s, 38 veces lo normal de su cuenta)",
+  "Se pasó bueno en la granja del borrego 😂 (290 mil, 82 s, 33 veces lo normal de su cuenta)",
+  "Desde hace tiempo no se veían 💣 así (268 mil, 53 s, 31 veces lo normal de su cuenta)",
+  "La novia de mazza con el short de mi lider (25 mil, 13 s, 30 veces lo normal de su cuenta)",
+  "Que cagada esos mks 🤣🤣 (5 mil, 21 s, 7 veces lo normal de su cuenta)",
+  "Westcol enseña un truco para comer gratis en Vanguardia (57 mil, 18 s, 6 veces lo normal de su cuenta)",
+  "Llego Hades al stream de WestCOL (53 mil, 18 s, 6 veces lo normal de su cuenta)",
+  "Se quedó pensando 👀 (5 mil, 21 s, 6 veces lo normal de su cuenta)",
+  "Jajajajaja team sangre (5 mil, 5 s, 6 veces lo normal de su cuenta)",
+  "Pobre Diego jaajajaj (5 mil, 73 s, 5 veces lo normal de su cuenta)",
+  "Jjajaja nadie se las lavo (4 mil, 8 s, 4 veces lo normal de su cuenta)",
+  "West confirma que sigue con Luisa (4 mil, 15 s, 4 veces lo normal de su cuenta)",
+  "No dejaría ver a Westcol a mi hijo ni a nadie de la ganga (3 mil, 14 s, 4 veces lo normal de su cuenta)"
+ ]
+}
