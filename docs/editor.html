@@ -68,7 +68,7 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
 
   <div class="card"><h2>2 · Gancho (texto de arriba)</h2>
     <input type="text" id="hook" placeholder="Ej: Mazza opaca a Chanty 😳" style="width:100%">
-    <div class="row"><select id="hookStyle"><option value="noticia">Titular tipo noticia</option><option value="blanco">Caja blanca</option><option value="negro">Caja negra</option><option value="rojo">Caja roja</option><option value="amarillo">Amarillo con borde</option><option value="lonche">Lonche: letras blancas en la mitad</option></select><select id="hookFont"><option value="TikTok Sans" selected>Letra: TikTok (nativa)</option><option value="Montserrat">Letra: Montserrat Black (viral)</option><option value="Anton">Letra: Anton (impacto)</option><option value="Bangers">Letra: Bangers (cómica)</option><option value="Oswald">Letra: Oswald (Lonche)</option></select>
+    <div class="row"><select id="hookStyle"><option value="noticia">Titular tipo noticia</option><option value="meme">Meme: letra blanca sobre el clip</option><option value="blanco">Caja blanca</option><option value="negro">Caja negra</option><option value="rojo">Caja roja</option><option value="amarillo">Amarillo con borde</option><option value="lonche">Lonche: letras blancas en la mitad</option></select><select id="hookFont"><option value="TikTok Sans" selected>Letra: TikTok (nativa)</option><option value="Montserrat">Letra: Montserrat Black (viral)</option><option value="Anton">Letra: Anton (impacto)</option><option value="Bangers">Letra: Bangers (cómica)</option><option value="Oswald">Letra: Oswald (Lonche)</option></select>
     <label><input type="checkbox" id="hookAll" checked> Todo el clip</label></div>
     <p class="note">Fórmula de las cuentas grandes: quién + qué pasó, en una frase ("WestCOL le hace un regalo a Sami", "La katana tiene miedo de Leandro").</p></div>
 
@@ -80,7 +80,7 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
     <p class="note" id="subInfo">La transcripción automática usa tu clave gratuita de Groq (console.groq.com → API Keys).</p></div>
 
   <div class="card"><h2>4 · Imagen</h2>
-    <div class="row"><label>Encuadre</label><select id="layout"><option value="noticia">Noticia: franja negra arriba y video lleno</option><option value="clasico">Clásico: video al centro, fondo negro</option><option value="blur">Video al centro, fondo desenfocado</option><option value="full">Pantalla completa (recorte vertical)</option><option value="doble">Doble: acercamiento arriba, plano abierto abajo</option><option value="split">Dividido: clip arriba, imagen abajo</option></select></div>
+    <div class="row"><label>Encuadre</label><select id="layout"><option value="cuadro">Cuadrado sobre fondo negro (el de los más virales)</option><option value="noticia">Noticia: franja negra arriba y video lleno</option><option value="clasico">Clásico: video al centro, fondo negro</option><option value="blur">Video al centro, fondo desenfocado</option><option value="full">Pantalla completa (recorte vertical)</option><option value="doble">Doble: acercamiento arriba, plano abierto abajo</option><option value="split">Dividido: clip arriba, imagen abajo</option></select></div>
     <div id="imgRow" style="display:none"><div class="row"><button id="imgBtn">🖼 Importar imagen de abajo</button><input type="file" id="imgFile" accept="image/*" hidden><button id="imgDel" style="display:none">Quitar</button><span class="note" id="imgInfo">JPG o PNG. Sin imagen, abajo sale el mismo video desenfocado.</span></div>
     <div class="row"><label>Imagen</label><select id="imgFit"><option value="cover">Llenar la mitad (recorta)</option><option value="contain">Mostrarla completa</option></select><label>Moverla</label><input type="range" id="imgPos" min="0" max="100" value="50" style="width:140px"></div></div>
     <div class="row" id="panRow"><label><input type="checkbox" id="seguir" checked> 🎯 Seguir la cara</label><label>Mover a mano</label><input type="range" id="pan" min="0" max="100" value="50"></div>
@@ -122,7 +122,9 @@ const trimA = () => +$('trimA').value / 1000 * dur, trimB = () => Math.max(trimA
 
 // ---------- plantillas (a partir de lo que más vistas te dio)
 const TPL = {
-  noticia: { n: 'Noticia (ColClips)', d: 'Titular en caja blanca y video a pantalla llena, como @colclips___ (482K)', set: { hookStyle: 'noticia', subStyle: 'karaoke', subY: 1290, layout: 'noticia', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
+  cuadro: { n: 'Cuadrado viral (ColClips)', d: 'Clip cuadrado sobre negro, titular en caja blanca y KICK abajo: así van 5 de los 6 videos más vistos de @colclips___', set: { hookStyle: 'noticia', hookFont: 'TikTok Sans', subStyle: 'minimal', subY: 1310, layout: 'cuadro', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
+  meme: { n: 'Meme (Wcol)', d: '«Yo cuando…» en letra blanca sobre el clip cuadrado, como los más vistos de @wcol_clipss', set: { hookStyle: 'meme', hookFont: 'TikTok Sans', subStyle: 'minimal', subY: 1310, layout: 'cuadro', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
+  noticia: { n: 'Noticia llena', d: 'Titular en caja blanca y video a pantalla llena', set: { hookStyle: 'noticia', subStyle: 'karaoke', subY: 1290, layout: 'noticia', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
   lonche: { n: 'Doble (Lonche)', d: 'Primer plano arriba, plano abierto abajo y titular en la mitad, como @lonchediario', set: { hookStyle: 'lonche', hookFont: 'Oswald', subStyle: 'minimal', subY: 1640, layout: 'doble', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
   split: { n: 'Dividido', d: 'Clip arriba y tu imagen abajo', set: { hookStyle: 'blanco', subStyle: 'karaoke', subY: 790, layout: 'split', filter: 'viva', zoom: 'golpe', shake: false, music: 'no', wmPos: 'kick' }, sfx: [['whoosh', 0]] },
   viral: { n: 'Viral West', d: 'Como tus 58K: texto arriba, video al centro', set: { hookStyle: 'blanco', subStyle: 'karaoke', subY: 1380, layout: 'clasico', filter: 'viva', zoom: 'golpe', shake: false, music: 'no', wmPos: 'kick' }, sfx: [['whoosh', 0]] },
@@ -163,7 +165,7 @@ async function load(f, meta) {
     const thr = [...rms].sort((a, b) => a - b)[Math.floor(rms.length * 0.93)] || 1; peaks = []; let last = -9;
     rms.forEach((v, i) => { const t = i / 10; if (v >= thr && t - last > 2.5) { peaks.push(t); last = t; } });
   } catch (e) { peaks = []; }
-  if (!document.querySelector('.tpl.sel')) applyTpl('noticia');
+  if (!document.querySelector('.tpl.sel')) applyTpl('cuadro');
   makeCaption();
   if ($('autoOn').checked) autoEdit(); else buscarCaras().then(revisar).catch(() => { });
 }
@@ -275,7 +277,7 @@ function guion() { // lo que se dice, con los silencios y la bulla marcados
 }
 async function askLLM() {
   const key = $('key').value.trim(); if (!key || !segs.length) return null;
-  const prompt = `Eres el editor de una cuenta de TikTok que vive del HUMOR de WestCOL y su combo en Kick (Tomás Mazza, Chanty, La Piquiña, Sami, Lonche, Willito, Leandro). Eres muy difícil de hacer reír: de cada 10 clips publicas 1 o 2.\n\nASÍ ES EL HUMOR DE WEST:\n${HUMOR}\n\nTRANSCRIPCIÓN de un clip de ${dur.toFixed(0)} s (automática, con errores; silencios y bulla marcados con ***):\n${guion()}\n\nTITULARES REALES con millones de vistas:\n${EJEMPLOS}\n\nPrimero escribe en "chiste" exactamente qué da risa y por qué, citando la frase o el silencio. Si no puedes señalar un chiste, una respuesta absurda, un oso o una tensión incómoda concreta, "humor" vale máximo 8.\nCalifica con dureza: entiende (0-15), gancho (0-15, primeros 2 segundos), humor (0-40: 0-8 no hay chiste, 9-18 apenas simpático, 19-28 da risa, 29-40 para mandárselo a un amigo), estilo (0-10, es humor de West), remate (0-20, termina en el golpe o en el silencio de después).\nUN SILENCIO SOLO ES CHISTE si justo antes alguien le dijo algo a otra persona y el otro se queda sin respuesta de 1,5 a 6 segundos. Un rato sin hablar, música, o decir "gracias" y callarse NO es chiste: humor 0.\nUNA FRASE SIN SENTIDO NO ES UN CHISTE: la transcripción es automática y, si una frase no se entiende o mezcla palabras raras ("la obleburría", "¡No les maquen!"), es un error de transcripción o la letra de una canción: humor 0. "Absurdo" es algo que SÍ se entiende y es una burrada. Cantar tampoco: humor 0.\n${ANCLAS}\nAburrido, humor bajo: logística, agradecer, saludar, cantar o bailar, prometer plata sin nada chistoso, manejar, gritos que no se entienden.\nCORTE: la duración la decide el chiste: una frase con su silencio, 6 a 12 s; un intercambio, 12 a 25 s; una historia, 25 a 75 s. Empieza en la frase que prepara el chiste. Si tras el remate hay silencio incómodo o reacción, déjalo dentro y termina ahí.\nTITULAR en español de Colombia, 4 a 12 palabras, sin dañar el remate: (1) quién + qué pasó, concreto y CIERTO; o (2) meme: "Yo cuando...", "Cuando te preguntan...". No exageres, no inventes, no acuses de delitos, nada genérico. Si no es claro quién habla, usa WestCOL.\nResponde SOLO este JSON: {"chiste":"","entiende":0,"gancho":0,"humor":0,"estilo":0,"remate":0,"inicio":0,"fin":0,"titular":""}`;
+  const prompt = `Eres el editor de una cuenta de TikTok que vive del HUMOR de WestCOL y su combo en Kick (Tomás Mazza, Chanty, La Piquiña, Sami, Lonche, Willito, Leandro). Eres muy difícil de hacer reír: de cada 10 clips publicas 1 o 2.\n\nASÍ ES EL HUMOR DE WEST:\n${HUMOR}\n\nTRANSCRIPCIÓN de un clip de ${dur.toFixed(0)} s (automática, con errores; silencios y bulla marcados con ***):\n${guion()}\n\nTITULARES REALES con millones de vistas:\n${EJEMPLOS}\n\nPrimero escribe en "chiste" exactamente qué da risa y por qué, citando la frase o el silencio. Si no puedes señalar un chiste, una respuesta absurda, un oso o una tensión incómoda concreta, "humor" vale máximo 8.\nCalifica con dureza: entiende (0-15), gancho (0-15, primeros 2 segundos), humor (0-40: 0-8 no hay chiste, 9-18 apenas simpático, 19-28 da risa, 29-40 para mandárselo a un amigo), estilo (0-10, es humor de West), remate (0-20, termina en el golpe o en el silencio de después).\nUN SILENCIO SOLO ES CHISTE si justo antes alguien le dijo algo a otra persona y el otro se queda sin respuesta de 1,5 a 6 segundos. Un rato sin hablar, música, o decir "gracias" y callarse NO es chiste: humor 0.\nUNA FRASE SIN SENTIDO NO ES UN CHISTE: la transcripción es automática y, si una frase no se entiende o mezcla palabras raras ("la obleburría", "¡No les maquen!"), es un error de transcripción o la letra de una canción: humor 0. "Absurdo" es algo que SÍ se entiende y es una burrada. Cantar tampoco: humor 0.\n${ANCLAS}\nAburrido, humor bajo: logística, agradecer, saludar, cantar o bailar, prometer plata sin nada chistoso, manejar, gritos que no se entienden.\nCORTE: la duración la decide el chiste: una frase con su silencio, 6 a 12 s; un intercambio, 12 a 25 s; una historia, 25 a 75 s. Empieza en la frase que prepara el chiste. Si tras el remate hay silencio incómodo o reacción, déjalo dentro y termina ahí.\nTITULAR en español de Colombia, 4 a 12 palabras, sin dañar el remate: (1) quién + qué pasó, concreto y CIERTO; o (2) meme: "Yo cuando...", "Cuando te preguntan...". Si la gracia es una cara, una reacción o una frase corta, prefiere el meme. No exageres, no inventes, no acuses de delitos, nada genérico. Si no es claro quién habla, usa WestCOL.\nResponde SOLO este JSON: {"chiste":"","entiende":0,"gancho":0,"humor":0,"estilo":0,"remate":0,"inicio":0,"fin":0,"titular":""}`;
   return pedirIA(prompt, 'titular');
 }
 async function pedirIA(prompt, campo) {
@@ -298,7 +300,7 @@ function autoNote(t) { $('autoStatus').innerHTML = t; }
 async function autoEdit() { if (exporting) return; const f = fileRef; while (autoBusy) await new Promise(r => setTimeout(r, 200)); if (fileRef !== f || exporting) return; autoBusy = true; try { await autoEditRun(); } finally { autoBusy = false; } }
 let aprendido = null; fetch('aprendido.json?' + Date.now()).then(r => r.ok ? r.json() : null).then(j => { aprendido = j; }).catch(() => { });
 function sortearPlantilla() { // usa más la que va ganando en TikTok, sin dejar de probar las otras (Thompson sampling)
-  const p = Object.entries((aprendido && aprendido.plantillas) || {}).filter(([k]) => TPL[k]); if (!p.length) return 'noticia';
+  const p = Object.entries((aprendido && aprendido.plantillas) || {}).filter(([k]) => TPL[k]); if (!p.some(([k]) => k === 'cuadro')) p.push(['cuadro', { peso: 0.6 }]);
   let x = Math.random() * p.reduce((n, [, v]) => n + v.peso, 0); for (const [k, v] of p) { x -= v.peso; if (x <= 0) return k; } return p[0][0];
 }
 async function autoEditRun() {
@@ -319,8 +321,8 @@ async function autoEditRun() {
     updTrim(); if (a > 0.6 || dur - b > 0.8) done.push(`dejé la mejor parte (${(trimB() - trimA()).toFixed(0)} s)`); vid.currentTime = trimA();
   }
   await pc; if (fileRef !== mio) return;
-  const h = $('hook').value, tpl = split ? 'split' : sortearPlantilla(); applyTpl(tpl); $('hook').value = h; // el titular en caja blanca es el formato de las cuentas grandes
-  if (!split) { const l = mejorEncuadre(); $('layout').value = l; if (luz && luz < 45) $('filter').value = 'none'; updRows(); done.push(l === 'noticia' ? (ruta ? 'encuadre siguiendo la cara' : 'encuadre al centro') : 'video completo, para que se vean todos'); }
+  const h = $('hook').value, tpl = split ? 'split' : /^(yo |cuando |mood|pov|t[uú] cuando|el socio y yo)/i.test(h.trim()) ? 'meme' : sortearPlantilla(); applyTpl(tpl); $('hook').value = h; // el titular en caja blanca es el formato de las cuentas grandes
+  if (!split) { const l = mejorEncuadre(TPL[tpl].set.layout === 'cuadro' ? 'cuadro' : 'noticia'); $('layout').value = l; if (luz && luz < 45) $('filter').value = 'none'; updRows(); done.push(l !== 'clasico' ? (ruta ? 'encuadre siguiendo la cara' : 'encuadre al centro') : 'video completo, para que se vean todos'); }
   if (segs.length && segs.reduce((n, k) => n + k.c, 0) / segs.length < -0.95) { $('subStyle').value = 'no'; done.push('sin subtítulos, porque el audio no se entiende bien'); }
   if (!$('hook').value.trim()) $('hook').value = 'Escriba aquí quién hizo qué';
   makeCaption(); revisar(); done.unshift('plantilla ' + TPL[tpl].n);
@@ -357,7 +359,7 @@ function thumbs() { if (!vid.videoWidth || vid.readyState < 2 || exporting) retu
 vid.addEventListener('loadeddata', thumbs); vid.addEventListener('seeked', () => { if (vid.paused) thumbs(); });
 // ---------- imagen de la mitad de abajo
 let botImg = null;
-function updRows() { const l = $('layout').value; $('panRow').style.display = ['full', 'noticia', 'split', 'doble'].includes(l) ? '' : 'none'; $('imgRow').style.display = l === 'split' ? '' : 'none'; markFilter(); }
+function updRows() { const l = $('layout').value; $('panRow').style.display = ['full', 'noticia', 'cuadro', 'split', 'doble'].includes(l) ? '' : 'none'; $('imgRow').style.display = l === 'split' ? '' : 'none'; markFilter(); }
 $('imgBtn').onclick = () => $('imgFile').click();
 $('imgFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { botImg = im; $('imgInfo').textContent = '✅ ' + f.name; $('imgDel').style.display = ''; }; im.onerror = () => { $('imgInfo').textContent = 'No pude abrir esa imagen. Usa JPG o PNG.'; }; im.src = URL.createObjectURL(f); e.target.value = ''; };
 $('imgDel').onclick = () => { botImg = null; $('imgDel').style.display = 'none'; $('imgInfo').textContent = 'Sin imagen, abajo sale el mismo video desenfocado.'; };
@@ -436,10 +438,10 @@ function camara(t) { let i = ruta.length - 1; while (i > 0 && ruta[i].t > t) i--
   const dx = Math.abs(b.x - a.x), T = dx > 0.2 ? 0 : 0.5, u = T ? Math.min(1, (t - b.t) / T) : 1, e = u * u * (3 - 2 * u); return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e }; }
 function offX(s, dw) { return s.seguir && ruta ? Math.min(0, Math.max(W - dw, W / 2 - camara(vid.currentTime).x * dw)) : (W - dw) * s.pan; }
 function offY(s, dh, hh) { return s.seguir && ruta ? Math.min(0, Math.max(hh - dh, hh * 0.45 - camara(vid.currentTime).y * dh)) : Math.min(0, hh * 0.5 - dh * 0.32); }
-function mejorEncuadre() { // recorte vertical si manda una cara; video completo si hay dos lejos o ninguna
-  const en = (caras || []).filter(k => k.t >= trimA() - 0.3 && k.t <= trimB() + 0.3); if (!en.length) return 'noticia'; const n = en.length, cf = W / ((H - 400) * vid.videoWidth / vid.videoHeight);
+function mejorEncuadre(base = 'noticia') { // recorte vertical si manda una cara; video completo si hay dos lejos o ninguna
+  const en = (caras || []).filter(k => k.t >= trimA() - 0.3 && k.t <= trimB() + 0.3); if (!en.length) return base; const n = en.length, cf = W / ((base === 'cuadro' ? CUADRO[1] : H - 400) * vid.videoWidth / vid.videoHeight);
   const dos = en.filter(({ f }) => { if (f.length < 2) return false; const [a, b] = [...f].sort((p, q) => q.w - p.w); return b.w > a.w * 0.25 && Math.abs(a.x - b.x) + (a.w + b.w) / 2 > cf; }).length / n;
-  return !ruta || en.filter(k => k.f.length).length / n < 0.35 || dos > 0.25 ? 'clasico' : 'noticia';
+  return !ruta || en.filter(k => k.f.length).length / n < 0.35 || dos > 0.25 ? 'clasico' : base;
 }
 $('pan').addEventListener('input', () => { $('seguir').checked = false; });
 
@@ -450,7 +452,7 @@ function revisar() {
   const L = trimB() - trimA(), h = $('hook').value.trim(), nw = h.split(/\s+/).filter(Boolean).length, r = [];
   const add = (ok, si, no, peso) => r.push({ ok, txt: ok ? si : no, peso });
   if (juicio) add(juicio.nota >= 65, `Humor y contenido: ${juicio.nota}/100. ${juicio.motivo || ''}`, `No da risa: ${juicio.nota}/100. ${juicio.motivo || ''}`, juicio.nota < 50 ? 3 : 2);
-  add(L >= 5.5 && L <= 62, `Dura ${L.toFixed(0)} s`, L < 5.5 ? `Dura solo ${L.toFixed(0)} s` : `Dura ${L.toFixed(0)} s: muy largo, recórtelo`, 1);
+  add(L >= 5.5 && L <= 78, `Dura ${L.toFixed(0)} s`, L < 5.5 ? `Dura solo ${L.toFixed(0)} s` : `Dura ${L.toFixed(0)} s: muy largo, recórtelo`, 1);
   add(nw >= 3 && nw <= 13 && !GENERICO.test(h), 'El titular dice quién y qué pasó', 'Titular genérico: diga quién hizo qué, sin exagerar', 1);
   if (words.length) add(words.some(w => w.e > trimA() && w.s < trimA() + 1.2), 'Empieza hablando de una vez', 'Los primeros segundos no dicen nada: mueva el inicio', 1);
   if (segs.length) { const c = segs.reduce((a, b) => a + b.c, 0) / segs.length; add(c > -0.75, 'Se entiende lo que dicen', 'El audio se entiende mal: revise los subtítulos', 1); }
@@ -460,6 +462,7 @@ function revisar() {
   $('audit').innerHTML = `<b class="t">${est}</b>` + r.map(k => `<div>${k.ok ? '✅' : '⚠️'} ${String(k.txt).replace(/[<>&]/g, '')}</div>`).join('');
 }
 ['hook', 'trimA', 'trimB', 'subs'].forEach(k => $(k).addEventListener('input', revisar));
+const CUADRO = [476, 968]; // alto y tamaño del clip en los más vistos de @colclips___, medidos en sus portadas
 function draw() {
   if (!dur || vid.readyState < 2 || !vid.videoWidth) return; // sin cuadro listo: se conserva el último, nunca se dibuja un letrero
   const s = S(); g.save(); g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
@@ -473,14 +476,17 @@ function draw() {
   let R = [0, 0, W, H];
   if (s.layout === 'split') { drawSplit(s, z, sx, sy, vw, vh); R = null; }
   else if (s.layout === 'doble') { drawDoble(s, z, sx, sy, vw, vh); R = null; }
-  else if (s.layout === 'noticia') { R = [0, 400, W, H - 400]; const top = 400, bh = H - top, sc = Math.max(W / vw, bh / vh), dw = vw * sc, dh = vh * sc; const ox = offX(s, dw); g.setTransform(z, 0, 0, z, W / 2 * (1 - z) + sx, (top + bh / 2) * (1 - z) + sy); g.filter = fil(s); g.save(); g.beginPath(); g.rect(0, top, W, bh); g.clip(); g.drawImage(vid, ox, top + (bh - dh) / 2, dw, dh); g.restore(); }
+  else if (s.layout === 'noticia' || s.layout === 'cuadro') { const top = s.layout === 'cuadro' ? CUADRO[0] : 400, bh = s.layout === 'cuadro' ? CUADRO[1] : H - top; R = [0, top, W, bh]; const sc = Math.max(W / vw, bh / vh), dw = vw * sc, dh = vh * sc; const ox = offX(s, dw); g.setTransform(z, 0, 0, z, W / 2 * (1 - z) + sx, (top + bh / 2) * (1 - z) + sy); g.filter = fil(s); g.save(); g.beginPath(); g.rect(0, top, W, bh); g.clip(); g.drawImage(vid, ox, top + (bh - dh) / 2, dw, dh); g.restore(); }
   else if (s.layout === 'full') { const sc = Math.max(W / vw, H / vh), dw = vw * sc, dh = vh * sc; const ox = offX(s, dw); g.drawImage(vid, -W / 2 + ox, -dh / 2, dw, dh); }
   else { const sc = Math.min(W / vw, (H * 0.62) / vh), dw = vw * sc, dh = vh * sc; g.drawImage(vid, -dw / 2, -dh / 2, dw, dh); R = [W / 2 - dw * z / 2 + sx, H / 2 - dh * z / 2 + sy, dw * z, dh * z]; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none'; if (R) layer(g, s.filter, ...R);
   // gancho
   if (s.hook && s.hookStyle === 'noticia' && (s.hookAll || rel < 3.5)) {
-    g.font = F(s.hookFont, s.hookFont === 'Anton' || s.hookFont === 'Bangers' ? 62 : 56, s.hookFont === 'TikTok Sans' ? 700 : null); g.textAlign = 'center'; const lines = wrap(s.hook, 860).slice(0, 3), lh = 70, bw = Math.max(...lines.map(l => g.measureText(l).width)) + 56, bhh = lines.length * lh + 30, by = (s.layout === 'split' ? H / 2 : 290) - bhh / 2;
+    g.font = F(s.hookFont, s.hookFont === 'Anton' || s.hookFont === 'Bangers' ? 62 : 56, s.hookFont === 'TikTok Sans' ? 700 : null); g.textAlign = 'center'; const lines = wrap(s.hook, 860).slice(0, 3), lh = 70, bw = Math.max(...lines.map(l => g.measureText(l).width)) + 56, bhh = lines.length * lh + 30, by = (s.layout === 'split' ? H / 2 : s.layout === 'cuadro' ? CUADRO[0] - 14 : 290) - bhh / 2;
     g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 20; g.shadowOffsetY = 6; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(W / 2 - bw / 2, by, bw, bhh, 18); g.fill(); g.restore(); g.fillStyle = '#0b0b0b'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, W / 2, by + 15 + lh / 2 + i * lh + 2)); g.textBaseline = 'alphabetic';
+  } else if (s.hook && s.hookStyle === 'meme' && (s.hookAll || rel < 3.5)) { // como lo escribe la gente en TikTok: blanca, con borde negro fino, dentro del clip
+    g.font = F(s.hookFont, 60, s.hookFont === 'TikTok Sans' ? 700 : null); g.textAlign = 'center'; g.lineJoin = 'round'; const lines = wrap(s.hook, 880).slice(0, 4), y0 = (s.layout === 'split' ? H / 2 - 40 : s.layout === 'cuadro' ? CUADRO[0] + 100 : 330);
+    lines.forEach((l, i) => { const y = y0 + i * 72; g.lineWidth = 11; g.strokeStyle = '#000'; g.strokeText(l, W / 2, y); g.fillStyle = '#fff'; g.fillText(l, W / 2, y); });
   } else if (s.hook && s.hookStyle === 'lonche' && (s.hookAll || rel < 3.5)) { // letras blancas condensadas con borde negro, sobre la línea del medio
     let fs = s.hookFont === 'Oswald' || s.hookFont === 'Anton' ? 86 : 70, lines; g.textAlign = 'center'; g.lineJoin = 'round'; do { g.font = F(s.hookFont, fs); lines = wrap(s.hook.toUpperCase(), 990); if (lines.length <= 2 || fs <= 54) break; fs -= 4; } while (true); lines = lines.slice(0, 3); const lh = fs * 1.12;
     const y0 = (['doble', 'split'].includes(s.layout) ? H / 2 : 330) - (lines.length - 1) * lh / 2 + fs * 0.36;
@@ -493,7 +499,7 @@ function draw() {
       g.fillStyle = st[1]; g.fillText(l, W / 2, y); });
   }
   // marca de agua
-  if (s.wmPos === 'kick') { drawGiga(26, 16, 175); if (s.wm2) { if (['split', 'doble'].includes(s.layout)) drawKick(W - 150, 60, 220); else drawKick(W / 2, 1560, 270); } }
+  if (s.wmPos === 'kick') { drawGiga(26, 16, 175); if (s.wm2) { if (['split', 'doble'].includes(s.layout)) drawKick(W - 150, 60, 220); else if (s.layout === 'cuadro') drawKick(W / 2, CUADRO[0] + CUADRO[1] - 88, 256); else drawKick(W / 2, 1560, 270); } }
   else {
   const wy = s.wmPos === 'arriba' ? (s.hook ? 250 + 88 * 2 + 10 : 200) : 1560;
   g.textAlign = 'center'; g.globalAlpha = 0.9;
