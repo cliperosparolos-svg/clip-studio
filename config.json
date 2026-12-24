@@ -1,7 +1,21 @@
 {
   "cuenta_tiktok": "giga_clips_",
   "videos_a_leer": 80,
-  "competidores": ["colclips___", "wcol_clipss"],
+  "competidores": [
+    "colclips___",
+    "wcol_clipss"
+  ],
   "mercado": "Colombia y México",
-  "zona_horaria": "America/Bogota"
+  "zona_horaria": "America/Bogota",
+  "cuentas_estudio": [
+    "kick_westcol",
+    "westcol_clips007",
+    "kick_colombia",
+    "westcol._.clips",
+    "clips.kick.colomb",
+    "teoclips21",
+    "senseiclips5",
+    "westcol_clips43",
+    "twitchwestcol"
+  ]
 }
