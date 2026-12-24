@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: "17 12 * * *"   # todos los días, 7:17 a. m. hora de Colombia
   workflow_dispatch:
+    inputs:
+      completo:
+        description: "Volver a leer todos los videos, no solo los nuevos (tarda ~30 min)"
+        type: boolean
+        default: false
   push:
     paths: ["data/studio/**", "config.json"]
 permissions:
@@ -10,18 +15,20 @@ permissions:
 jobs:
   metricas:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q yt-dlp openpyxl numpy
+      - run: pip install -q yt-dlp openpyxl numpy "opencv-python-headless<5" scikit-learn
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y tesseract-ocr tesseract-ocr-spa > /dev/null
       - run: python -m studio.metrics
       - name: Aprender qué funciona
         continue-on-error: true
         env:
           DRIVE_WEBHOOK: ${{ secrets.DRIVE_WEBHOOK }}
+          COMPLETO: ${{ inputs.completo }}
         run: python -m studio.aprender
       - name: Guardar
         run: |
