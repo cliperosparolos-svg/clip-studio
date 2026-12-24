@@ -251,7 +251,7 @@ MÚSICA: si la mayor parte de lo que se oye en el pedazo elegido es letra de can
 Aburrido, y por lo tanto humor bajo: logística, agradecer, saludar, cantar o bailar música, prometer plata sin que pase nada chistoso, manejar, gritos que no se entienden.
 
 CORTE: la duración la decide el chiste, no la rellenes ni la recortes por costumbre. Una frase con su silencio puede durar {CFG['duracion_min']} a 12 s; un intercambio, 12 a 25 s; una historia con remate, 25 a {CFG['duracion_max']} s. Empieza en la frase que prepara el chiste. Si después del remate hay un silencio incómodo o una reacción, DÉJALO dentro y termina ahí; si no, corta apenas cae el remate.
-TITULAR, en español de Colombia, 4 a 12 palabras, sin dañar el remate. Dos formas válidas: (1) quién + qué pasó, concreto y CIERTO según la transcripción; (2) meme con el que la gente se identifique: "Yo cuando...", "Cuando te preguntan...". No exageres, no inventes hechos, no acuses de delitos, nada genérico ("hace un comentario extraño"). Si no es claro quién habla, usa {canal}.
+TITULAR, en español de Colombia, 4 a 12 palabras, sin dañar el remate. Dos formas válidas: (1) quién + qué pasó, concreto y CIERTO según la transcripción; (2) meme con el que la gente se identifique: "Yo cuando...", "Cuando te preguntan...". Si la gracia es una cara, una reacción o una frase corta, prefiere el meme. No exageres, no inventes hechos, no acuses de delitos, nada genérico ("hace un comentario extraño"). Si no es claro quién habla, usa {canal}.
 
 Responde SOLO este JSON:
 {{"chiste":"","musica":false,"entiende":0,"gancho":0,"humor":0,"estilo":0,"remate":0,"inicio":0.0,"fin":0.0,"titular":"","tipo":"silencio|absurdo|burla|oso|confesion|pelea|otro"}}"""
@@ -572,8 +572,10 @@ def main():
     ap.add_argument("--auditar-drive", action="store_true")
     ap.add_argument("--horas", type=float, default=CFG["horas_por_corrida"])
     ap.add_argument("--probar", action="store_true")
+    ap.add_argument("--programado", action="store_true", help="arrancó solo: respeta el horario de guardia")
     a = ap.parse_args()
     if a.auditar_drive: return auditar_drive()
+    if a.programado and not hora_de_guardia(): return log("fuera del horario de guardia (5 p. m. a 3 a. m.); no reviso nada")
     canales = [a.canal] if a.canal else CFG["canales"]
     n = asyncio.run(trabajar(canales[0], a.horas, True)) if a.probar else guardia(canales, a.horas)
     log("clips hechos:", n)
