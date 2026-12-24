@@ -22,5 +22,10 @@
   "ejemplos": "- Kris R parece que tuviera un filtro (10,6 M, 16 s)\n- WestCOL se enoja porque su mouse se descargó (7,8 M, 26 s)\n- El socio y yo cuando abrimos la boca (7,1 M, 30 s)\n- El robot noqueó a West y Blessd ni enterado (7,0 M, 27 s)\n- Cuando me preguntan que si quiero volver con mi ex (5,8 M, 6 s)\n- WestCOL no sabe que es una tarjeta de crédito (4,9 M, 28 s)\n- Chanty tratando de no filtrar el hotel donde está (4,8 M, 34 s)\n- Yo reconciliándome con mi ex (4,7 M, 14 s)\n- Yo después de que mi mamá no me dejara ir (4,6 M, 58 s)\n- Por qué le dicen DJ calambre a WestCOL (4,5 M, 12 s)\n- Contraté un DJ que cobra barato (4,1 M, 13 s)\n- Leandro le tira a Chanty por hacerse el diferente (4,1 M, 38 s)\n- Se le cayó la película a MrStivenTC (3,9 M, 54 s)\n- Leandro no quiso abrirle la puerta a Chanty (3,0 M, 8 s)\n- Mazza opaca a Chanty (61 mil, 20 s; de nuestra cuenta)\n- La novia de Mazza con el short de West (25 mil, 13 s; de nuestra cuenta)",
   "humor": "- Silencio incómodo: alguien dice algo fuera de lugar, nadie responde, y esa pausa es el chiste.\n- Respuesta absurda o demasiado sincera, dicha en serio, con cara de nada.\n- No sabe algo que todo el mundo sabe y lo dice con seguridad (\"¿qué es una tarjeta de crédito?\").\n- Le tira a los amigos: burla corta y seca que los deja callados; el otro queda mal o no sabe qué decir.\n- Coqueteo que sale mal, rechazo, celos, la ex que aparece en la charla.\n- El oso: alguien se equivoca, se cae, lo pillan mintiendo o intenta disimular.\n- Se enoja por una bobada.\n- Doble sentido y picardía colombiana.",
   "anclas": "EJEMPLOS PARA CALIBRAR \"humor\" (los primeros son de clips reales que salieron aburridos):\n- \"Gracias.\" y 8 segundos sin hablar → 0\n- \"¡Vaya! ¡Hey! Todo súper bien organizado, mira la logística.\" → 2\n- \"Ay que rico, me encanta. Muchas gracias bro, me hacen falta.\" → 5\n- \"Nos vamos a esa estancia. Ok, vamos.\" → 0\n- \"—¿Usted ya la superó? —Sí, claro. [silencio 3 s] —¿Entonces por qué la llama? —Pa' saludar.\" → 30\n- \"—Yo leo mucho. —¿Cuál fue el último libro? [silencio 4 s] —El de... ese grande.\" → 34\n- \"Se me descargó el mouse, ¡marica, no puede ser, me voy de esta casa!\" → 28",
-  "risa_visual": 7
+  "risa_visual": 7,
+  "guardia_horas": [
+    17,
+    3
+  ],
+  "guardia_cada_s": 60
 }

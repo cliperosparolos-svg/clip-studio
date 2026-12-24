@@ -4,7 +4,8 @@ Graba el directo de un canal, escucha el chat y, cuando el chat explota
 (risas, "clip", emotes), corta el momento y lo manda a Drive.
 
 Uso:
-  python -m live.clipper --canal westcol            # trabaja mientras haya directo
+  python -m live.clipper                            # guardia: West primero, si no Chanty
+  python -m live.clipper --canal westcol            # solo ese canal
   python -m live.clipper --canal westcol --probar   # solo revisa que todo conecte
 """
 import argparse, asyncio, base64, collections, json, os, re, shutil, statistics, subprocess, sys, threading, time, urllib.error, urllib.request
@@ -150,8 +151,9 @@ def groq(ruta_api, cuerpo, tipo):
                                      headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"], "Content-Type": tipo, "User-Agent": "giga-clips"})
         try: return json.loads(urllib.request.urlopen(req, timeout=120).read())
         except urllib.error.HTTPError as e:
-            if e.code != 429 or i == 3: raise RuntimeError(f"Groq {e.code}: {e.read()[:160]!r}")
-            time.sleep(min(60, float(e.headers.get("retry-after") or 20) + 1))
+            esperar = float(e.headers.get("retry-after") or 20) + 1
+            if e.code != 429 or i == 3 or esperar > 90: raise RuntimeError(f"Groq {e.code}: {e.read()[:200]!r}")  # si se acabó el cupo del día, pasa al otro modelo
+            time.sleep(esperar)
 
 
 def transcribir(ruta):
@@ -160,12 +162,13 @@ def transcribir(ruta):
     try:
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(ruta), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", str(audio)], check=True)
         lim = "gigaclips7f3a"
-        campos = [("model", "whisper-large-v3"), ("language", "es"), ("response_format", "verbose_json"), ("prompt", CFG["vocabulario"]),
+        campos = [("language", "es"), ("response_format", "verbose_json"), ("prompt", CFG["vocabulario"]),
                   ("timestamp_granularities[]", "word"), ("timestamp_granularities[]", "segment")]
-        cuerpo = ("".join(f'--{lim}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k, v in campos)
+        cuerpo = lambda modelo: ("".join(f'--{lim}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k, v in [("model", modelo)] + campos)
                   + f'--{lim}\r\nContent-Disposition: form-data; name="file"; filename="a.mp3"\r\nContent-Type: audio/mpeg\r\n\r\n').encode() \
             + audio.read_bytes() + f"\r\n--{lim}--\r\n".encode()
-        j = groq("audio/transcriptions", cuerpo, f"multipart/form-data; boundary={lim}")
+        try: j = groq("audio/transcriptions", cuerpo("whisper-large-v3"), f"multipart/form-data; boundary={lim}")
+        except RuntimeError as e: log("transcripción:", str(e)[:120], "→ uso turbo"); j = groq("audio/transcriptions", cuerpo("whisper-large-v3-turbo"), f"multipart/form-data; boundary={lim}")
         frases = [{"s": x["start"], "e": x["end"], "t": x["text"].strip(), "conf": x.get("avg_logprob", 0)} for x in j.get("segments") or []
                   if x.get("no_speech_prob", 0) < 0.7 and x.get("compression_ratio", 1) < 2.6 and x["text"].strip()]
         dentro = lambda w: any(f["s"] - 0.3 <= w["start"] <= f["e"] + 0.3 for f in frases)
@@ -220,6 +223,8 @@ Califica con dureza:
 - estilo (0-10): es humor de West, no un comentario cualquiera.
 - remate (0-20): termina en el golpe, en la cara o en el silencio después del golpe.
 UN SILENCIO SOLO ES CHISTE si justo antes alguien le dijo algo a otra persona (una pregunta, una pulla, un piropo, una confesión) y el otro se queda sin respuesta de 1,5 a 6 segundos. Un rato sin hablar, música, o alguien que dice "gracias" y se calla NO es chiste: humor 0.
+UNA FRASE SIN SENTIDO NO ES UN CHISTE: la transcripción es automática y, si una frase no se entiende o mezcla palabras raras ("la obleburría", "¡No les maquen!"), es un error de transcripción o la letra de una canción: humor 0. "Absurdo" es algo que SÍ se entiende y es una burrada.
+MÚSICA: si la mayor parte de lo que se oye en el pedazo elegido es letra de canción (versos, rimas, frases repetidas, alguien cantando), pon "musica": true.
 {CFG['anclas']}
 Aburrido, y por lo tanto humor bajo: logística, agradecer, saludar, cantar o bailar música, prometer plata sin que pase nada chistoso, manejar, gritos que no se entienden.
 
@@ -227,11 +232,11 @@ CORTE: la duración la decide el chiste, no la rellenes ni la recortes por costu
 TITULAR, en español de Colombia, 4 a 12 palabras, sin dañar el remate. Dos formas válidas: (1) quién + qué pasó, concreto y CIERTO según la transcripción; (2) meme con el que la gente se identifique: "Yo cuando...", "Cuando te preguntan...". No exageres, no inventes hechos, no acuses de delitos, nada genérico ("hace un comentario extraño"). Si no es claro quién habla, usa {canal}.
 
 Responde SOLO este JSON:
-{{"chiste":"","entiende":0,"gancho":0,"humor":0,"estilo":0,"remate":0,"inicio":0.0,"fin":0.0,"titular":"","tipo":"silencio|absurdo|burla|oso|confesion|pelea|otro"}}"""
+{{"chiste":"","musica":false,"entiende":0,"gancho":0,"humor":0,"estilo":0,"remate":0,"inicio":0.0,"fin":0.0,"titular":"","tipo":"silencio|absurdo|burla|oso|confesion|pelea|otro"}}"""
     ult = None
-    for model in ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]:
+    for model in ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]:
         try:
-            j = groq("chat/completions", json.dumps({"model": model, "temperature": 0.3, "max_tokens": 4000, "reasoning_effort": "medium",
+            j = groq("chat/completions", json.dumps({"model": model, "temperature": 0.3, "max_tokens": 4000, **({"reasoning_effort": "medium"} if "gpt-oss" in model else {}),
                                                      "response_format": {"type": "json_object"}, "messages": [{"role": "user", "content": prompt}]}).encode(), "application/json")
             r = json.loads(j["choices"][0]["message"]["content"])
             r["nota"] = sum(max(0, min(m, float(r.get(k, 0)))) for k, m in CRITERIOS.items())
@@ -250,13 +255,13 @@ def escuchar_en_frio(extracto, chiste, risa=0.0):
 {extracto}
 
 Un editor entusiasta dice que da risa por esto: "{chiste}"
-Ese editor tiene la mala costumbre de inventarse chistes donde solo hay frases sueltas, pausas normales o errores de transcripción. ¿Tiene razón?
+Ese editor tiene la mala costumbre de inventarse chistes donde solo hay frases sueltas, pausas normales o errores de transcripción. ¿Tiene razón? Si las frases no se entienden o parecen letra de canción, es 0: no es humor absurdo, es que se oyó mal.
 Escala: 0 no hay nada; 2 frases sueltas; 4 toca esforzarse para verle la gracia; 5 simpático pero lo pasas; 7 te ríes y lo ves completo; 9 se lo mandas a un amigo. La mayoría de clips merece entre 1 y 4, pero una frase corta también puede ser buenísima: el humor de este streamer es soltar burradas serias, exageraciones y respuestas absurdas.
 Ejemplos: "Todo súper bien organizado, mira la logística" → 1. "Gracias." y silencio → 0. "Pero sí, esa es la vuelta." → 1. "Llegué, papi, que tengo el español perfecto" → 5. "Y aprietan los calzoncillos, porque son los mismos de ayer" → 7. "¿Cuál fue el último libro? [silencio] El de... ese grande" → 8.{f" Dato: en ese momento el chat en vivo se rió {risa:.0f} veces más de lo normal, así que algo gracioso pudo pasar; aun así, júzgalo por lo que se oye." if risa >= 5 else ""}
 Responde SOLO un JSON con dos campos: "razon" (tu explicación en una frase, con tus palabras) y "real" (el número de la escala)."""
-    for model in ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]:
+    for model in ["qwen/qwen3.8-27b", "openai/gpt-oss-20b", "openai/gpt-oss-120b"]:  # otro modelo distinto al primer juez: opina aparte y reparte el cupo gratis
         try:
-            j = groq("chat/completions", json.dumps({"model": model, "temperature": 0, "max_tokens": 2000, "reasoning_effort": "medium",
+            j = groq("chat/completions", json.dumps({"model": model, "temperature": 0, "max_tokens": 2000, **({"reasoning_effort": "medium"} if "gpt-oss" in model else {}),
                                                      "response_format": {"type": "json_object"}, "messages": [{"role": "user", "content": prompt}]}).encode(), "application/json")
             r = json.loads(j["choices"][0]["message"]["content"])
             if len(str(r.get("razon", ""))) < 15: raise ValueError("respuesta vacía")
@@ -290,6 +295,8 @@ def auditar(ruta, canal, chat_txt, t_reaccion, risa=0.0):
     texto, huecos = guion(ruta, frases, palabras, total)
     v = juzgar(canal, texto, chat_txt, t_reaccion, total)
     ini, fin = ajustar(v["inicio"], v["fin"], palabras, total)
+    if v.get("musica") is True:  # canciones: ni es chiste ni conviene por derechos de autor
+        v.update({"nota": 0, "ini": ini, "fin": fin, "real": 0, "razon": "es una canción", "fallas": ["música"]}); return v
     dentro = [w for w in palabras if ini <= w["s"] < fin]; fr = [f for f in frases if f["e"] > ini and f["s"] < fin]
     voz = sum(min(1.2, w["e"] - w["s"]) for w in dentro) / (fin - ini); conf = statistics.mean(f["conf"] for f in fr) if fr else -2; luz = brillo(ruta)
     fallas = []
@@ -312,7 +319,7 @@ def auditar(ruta, canal, chat_txt, t_reaccion, risa=0.0):
 def por_risa(v, risa, t_reaccion, palabras, total):
     """Chistes que se ven y no se oyen: la IA no ve el video, pero si el chat entero se muere de risa, la gente ya lo juzgó."""
     if v["nota"] >= CFG["nota_minima"] or risa < CFG["risa_visual"]: return v
-    if v.get("previa", 0) >= 60 and v.get("titular"):  # el primer juez sí halló un chiste y el chat le dio la razón
+    if v.get("previa", 0) >= 60 and v.get("titular") and v.get("real", 0) >= 3:  # el primer juez sí halló un chiste y el chat le dio la razón
         v["nota"] = CFG["nota_minima"]; return v
     ini, fin = ajustar(t_reaccion - 12, t_reaccion + 7, palabras, total)
     v.update({"nota": CFG["nota_minima"], "ini": ini, "fin": fin, "tipo": "visual", "titular": "", "fallas": [],
@@ -407,7 +414,33 @@ def procesar(rec, chat, slug, outdir, p):
         ancho.unlink(missing_ok=True)
 
 
-async def trabajar(slug, horas, probar):
+def en_vivo(slug):
+    try: return bool(canal_info(slug).get("livestream"))
+    except Exception as e: log(f"Kick no respondió por {slug}:", type(e).__name__, str(e)[:80]); return False
+
+
+def hora_de_guardia():
+    a, b = CFG["guardia_horas"]; h = datetime.now(ZoneInfo("America/Bogota")).hour
+    return a <= h < b if a < b else h >= a or h < b
+
+
+def guardia(canales, horas):
+    """Un solo robot: graba al primer canal de la lista que esté en directo; si prende uno más importante, se pasa a ese."""
+    fin, hechos, avisado = time.time() + horas * 3600, 0, False
+    while time.time() < fin - 60:
+        slug = next((c for c in canales if en_vivo(c)), None)
+        if slug:
+            avisado = False
+            try: hechos += asyncio.run(trabajar(slug, (fin - time.time()) / 3600, False, canales[:canales.index(slug)]))
+            except Exception as e: log("se cayó la grabación, vuelvo a empezar:", type(e).__name__, str(e)[:200]); time.sleep(20)
+            continue
+        if not hora_de_guardia(): log("nadie en directo y fuera del horario de guardia; termino"); break
+        if not avisado: log("nadie en directo; espero y reviso cada minuto"); avisado = True
+        time.sleep(CFG["guardia_cada_s"])
+    return hechos
+
+
+async def trabajar(slug, horas, probar, antes=()):
     info = canal_info(slug)
     chat_id = info["chatroom"]["id"]; ls = info.get("livestream")
     log(f"{slug}: seguidores={info.get('followers_count')} en_vivo={bool(ls)} chat={chat_id}")
@@ -421,7 +454,7 @@ async def trabajar(slug, horas, probar):
     fin_trabajo = time.time() + (60 if probar else horas * 3600)
     n_clips, pendientes, trabajos, candidato = 0, [], [], None
     # el umbral sube con cada clip y baja solo con el tiempo: así salen los mejores momentos y no decenas
-    umbral, ultimo_clip, mayor, t_log = CFG["factor_pico"], 0.0, 0.0, 0.0
+    umbral, ultimo_clip, mayor, t_log, t_prio = CFG["factor_pico"], 0.0, 0.0, 0.0, time.time()
 
     try:
         while time.time() < fin_trabajo:
@@ -435,6 +468,9 @@ async def trabajar(slug, horas, probar):
                 if not info.get("livestream"): break
                 rec = Grabador(info["playback_url"], Path("rec") / f"{slug}_{int(now)}")
                 continue
+            if antes and now - t_prio >= CFG["guardia_cada_s"]:
+                t_prio = now
+                if any([await asyncio.to_thread(en_vivo, c) for c in antes]): log(f"prendió un canal más importante; dejo {slug}"); break
             umbral = max(CFG["umbral_min"], umbral - CFG["baja_por_minuto"] * 5 / 60)
             nuevos, base = chat.razones()
             for t, x in nuevos:
@@ -484,10 +520,11 @@ def main():
     ap.add_argument("--probar", action="store_true")
     a = ap.parse_args()
     if a.auditar_drive: return auditar_drive()
-    n = asyncio.run(trabajar(a.canal, a.horas, a.probar))
+    canales = [a.canal] if a.canal else CFG["canales"]
+    n = asyncio.run(trabajar(canales[0], a.horas, True)) if a.probar else guardia(canales, a.horas)
     log("clips hechos:", n)
     with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a") as f:
-        f.write(f"### {a.canal}: {n} clips publicados de {len(INFORME)} momentos revisados\n\n| | Hora | Nota | Titular | Motivo |\n|---|---|---|---|---|\n")
+        f.write(f"### {a.canal or 'guardia'}: {n} clips publicados de {len(INFORME)} momentos revisados\n\n| | Hora | Nota | Titular | Motivo |\n|---|---|---|---|---|\n")
         for ok, nom, v in INFORME: f.write(f"| {'✅' if ok else '🗑️'} | {nom} | {v['nota']} | {v.get('titular')} | {v.get('motivo')} {', '.join(v['fallas'])} |\n")
 
 
