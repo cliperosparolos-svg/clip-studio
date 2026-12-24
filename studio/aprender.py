@@ -11,6 +11,7 @@ python -m studio.aprender
 """
 import csv, datetime as dt, json, math, os, random, re, statistics as st, urllib.request
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -23,7 +24,7 @@ HORAS = [(0, 6, "madrugada (12 a 6 a. m.)"), (6, 12, "mañana (6 a. m. a 12 m.)"
          (16, 20, "final de la tarde (4 a 8 p. m.)"), (20, 24, "noche (8 p. m. a 12)")]
 GENERICO = re.compile(r"west|kick|fyp|viral|parati|foryou|colombia|clips|tiktok|humor|meme|stream|mexico|argentina|risa|ganga|xyz", re.I)
 PLANTILLAS = {"cuadro": 0.9, "viral": 0.4, "noticia": 0.2, "lonche": 0, "risa": 0}  # ventaja de arranque: el cuadrado de los más vistos de las cuentas grandes y la de nuestro video de 61 mil vistas. Se diluye con datos propios
-COMPLETO = os.environ.get("COMPLETO") == "true"  # vuelve a leer todo, no solo lo nuevo
+COMPLETO = os.environ.get("COMPLETO") == "true" or not os.path.exists(os.path.join(DATA, "portadas.csv"))  # vuelve a leer todo, no solo lo nuevo
 SD = 1.21  # dispersión medida del logaritmo de las vistas en nuestra cuenta
 
 
@@ -90,11 +91,11 @@ def leer_registros():
         try:
             for c in json.loads(urllib.request.urlopen(url, timeout=90).read())["clips"]:
                 if not c["name"].startswith("REGISTRO"): continue
-                r = json.loads(c["note"]); reg[c["id"]] = {"id": c["id"], "t": str(int(r["t"])), **{k: str(r.get(k, ""))[:200] for k in ("plantilla", "titular", "dur", "nota", "filtro", "zoom", "origen")}}
+                r = json.loads(c["note"]); reg[c["id"]] = {"id": c["id"], "t": str(int(r["t"])), **{k: str(r.get(k, ""))[:200] for k in ("plantilla", "titular", "dur", "nota", "pred", "filtro", "zoom", "origen")}}
         except Exception as e: print("No pude leer los registros:", type(e).__name__)
     if reg:
         with open(ruta, "w", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, ["id", "t", "plantilla", "titular", "dur", "nota", "filtro", "zoom", "origen"], extrasaction="ignore"); w.writeheader(); w.writerows(sorted(reg.values(), key=lambda r: r["t"]))
+            w = csv.DictWriter(f, ["id", "t", "plantilla", "titular", "dur", "nota", "pred", "filtro", "zoom", "origen"], extrasaction="ignore"); w.writeheader(); w.writerows(sorted(reg.values(), key=lambda r: r["t"]))
     return list(reg.values())
 
 
@@ -134,8 +135,11 @@ def main():
     c = cfg(); propia = c["cuenta_tiktok"]; filas = []; leidos = []; viejo = os.path.join(DATA, "estudio.csv"); prev = {}
     if os.path.exists(viejo):
         for r in csv.DictReader(open(viejo, encoding="utf-8")): prev[r["id"]] = r
-    for h, lim in [(propia, 100 if prev and not COMPLETO else 200)] + [(x, 120 if prev and not COMPLETO else 450) for x in c.get("competidores", [])]:  # la primera vez lee mucho; después solo lo nuevo
-        vs = profile(h, lim); print(f"@{h}: {len(vs)} videos leídos")
+    vistas = {r["cuenta"] for r in prev.values()}
+    cuentas = [(propia, 100 if prev and not COMPLETO else 200)] + [(x, 120 if prev and not COMPLETO else 450) for x in c.get("competidores", [])] + [(x, 30 if x in vistas and not COMPLETO else 200) for x in c.get("cuentas_estudio", [])]  # la primera vez lee mucho; después solo lo nuevo
+    with ThreadPoolExecutor(4) as ex: perfiles = list(ex.map(lambda q: profile(*q), cuentas))
+    for (h, lim), vs in zip(cuentas, perfiles):
+        print(f"@{h}: {len(vs)} videos leídos")
         leidos += vs
         for v in vs:
             if v["ts"] and v["duration"] and v["views"]: prev[v["id"]] = {"cuenta": h, "id": v["id"], "vistas": v["views"], "compartidos": v["shares"], "ts": int(v["ts"]), "dur": v["duration"], "texto": v["title"].replace("\n", " ")}

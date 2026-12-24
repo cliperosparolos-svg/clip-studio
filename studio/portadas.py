@@ -3,7 +3,7 @@
 En este nicho casi nadie escribe el titular en la descripción: va pintado en el video. Sin leer la portada, un modelo
 no sabría de qué trata el clip. Guarda solo medidas y texto en data/portadas.csv, nunca la imagen.
 """
-import csv, os, re, subprocess, tempfile, urllib.request
+import csv, os, re, subprocess, tempfile, threading, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import cv2
@@ -13,7 +13,15 @@ from .metrics import DATA
 
 RUTA = os.path.join(DATA, "portadas.csv")
 CAMPOS = ["id", "formato", "caja", "caras", "cara_max", "luz", "color", "texto"]
-CARAS = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+cv2.setNumThreads(1); HILO = threading.local()
+
+
+def detector():
+    """Uno por hilo: compartirlo tumba el programa."""
+    if not hasattr(HILO, "d"): HILO.d = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    return HILO.d
+
+
 SOBRA = re.compile(r"\b(kick|rainbet|colclips\w*|wcol\w*|tiktok|gigaclips)\b", re.I)
 
 
@@ -21,7 +29,7 @@ def ocr(img, psm=6):
     """Palabras que Tesseract lee con seguridad: (texto, confianza total)."""
     with tempfile.NamedTemporaryFile(suffix=".png") as f:
         cv2.imwrite(f.name, img)
-        t = subprocess.run(["tesseract", f.name, "-", "-l", "spa", "--psm", str(psm), "tsv"], capture_output=True, text=True, timeout=40).stdout
+        t = subprocess.run(["tesseract", f.name, "-", "-l", "spa", "--psm", str(psm), "tsv"], capture_output=True, text=True, timeout=40, env={**os.environ, "OMP_THREAD_LIMIT": "1"}).stdout  # sin esto, los hilos de Tesseract se estorban
     pal = []
     for l in t.splitlines()[1:]:
         c = l.split("\t")
@@ -52,7 +60,7 @@ def medir(img):
     if formato == "lleno":  # ¿son dos mitades? un corte horizontal de lado a lado
         d = np.abs(np.diff(g2.astype("float32"), axis=0)); f = (d > 22).mean(1); k = int(np.argmax(f[int(.3 * H):int(.7 * H)])) + int(.3 * H)
         if f[k] > 0.6: formato = "dividido"
-    cj = cajas_blancas(img); caras = CARAS.detectMultiScale(cv2.equalizeHist(g2), 1.12, 6, minSize=(W // 11, W // 11))
+    cj = cajas_blancas(img); caras = detector().detectMultiScale(cv2.equalizeHist(g2), 1.12, 6, minSize=(W // 11, W // 11))
     cand = []
     for x, y, w, h in cj[:3]: cand.append(ocr(cv2.resize(img[max(0, y - 4):y + h + 4, max(0, x - 4):x + w + 4], None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)))
     t, c = " ".join(p[0] for p in cand), sum(p[1] for p in cand)
@@ -79,7 +87,11 @@ def guardar(vids):
             b = urllib.request.urlopen(urllib.request.Request(v["portada"], headers={"User-Agent": "Mozilla/5.0"}), timeout=25).read()
             return {"id": v["id"], **medir(cv2.imdecode(np.frombuffer(b, np.uint8), cv2.IMREAD_COLOR))}
         except Exception as e: return type(e).__name__
-    with ThreadPoolExecutor(4) as ex: res = list(ex.map(uno, faltan))
+    with ThreadPoolExecutor(4) as ex:
+        res = []
+        for r in ex.map(uno, faltan):
+            res.append(r)
+            if len(res) % 200 == 0: print(f"  {len(res)} de {len(faltan)} portadas", flush=True)
     for r in res:
         if isinstance(r, dict): ya[r["id"]] = r
     with open(RUTA, "w", newline="", encoding="utf-8") as f:
