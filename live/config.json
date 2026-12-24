@@ -27,5 +27,6 @@
     17,
     3
   ],
-  "guardia_cada_s": 60
+  "guardia_cada_s": 60,
+  "rescate_min": 30
 }

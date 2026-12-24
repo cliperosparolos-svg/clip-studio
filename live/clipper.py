@@ -220,7 +220,8 @@ def potencial(dur, titular, texto):
 def juzgar(canal, texto, chat_txt, t_reaccion, total):
     """La IA decide si el momento da risa, dónde empieza, dónde termina y cómo se titula."""
     prompt = f"""Eres el editor de una cuenta de TikTok que vive del HUMOR de WestCOL y su combo en Kick. Conoces ese humor y eres muy difícil de hacer reír: de cada 10 momentos publicas 1 o 2.
-Directo de {canal}. Personas que suelen aparecer: {CFG['nombres']}.
+Este es el directo de {canal}: el que habla casi siempre es {canal}. Personas que suelen aparecer: {CFG['nombres']}.
+{"" if canal == "WestCOL" else "OJO: West NO está en este directo. Nunca digas que West dijo o hizo algo; si no sabes quién habla, es " + canal + "."}
 
 ASÍ ES EL HUMOR DE WEST:
 {CFG['humor']}
@@ -406,6 +407,39 @@ def es_el_mismo_directo(rec, principal):
 
 # ---------------------------------------------------------------- bucle principal
 INFORME = []
+RESERVA = []  # los mejores descartados: si pasa media hora sin clip, sale el mejor, marcado como dudoso
+ULTIMO = {"t": 0.0}
+
+
+def entregar(rec, slug, outdir, p, v, ancho, dudoso=False):
+    nombre = f"{slug}_{datetime.fromtimestamp(p[0], ZoneInfo('America/Bogota')):%Y%m%d_%H%M%S}"; ruta = outdir / f"{nombre}.mp4"
+    if not rec.recortar(ancho, v["ini"], v["fin"], ruta): log("no se pudo recortar", nombre); return False
+    tit = v["titular"] or "👀 Chiste visual, sin titular"
+    nota = f"{'🟡 Dudoso: ' if dudoso else ''}{tit}\nNota {v['nota']}/100 · tipo {v['tipo']} · chat x{p[1]:.1f} · canal {slug}\n{'Lo mejor de la última media hora, pero no convenció: ' + str(v.get('razon', '')) if dudoso else v['motivo']}\n{v['texto'][:600]}"
+    (outdir / f"{nombre}.txt").write_text(nota, encoding="utf-8")
+    limpio = re.sub(r"[^\w\s-]", "", v["titular"] or "chiste visual").strip().replace(" ", "_")[:60]
+    a_drive(ruta, f"{nombre}_{v['nota']}_{limpio}.mp4", nota); ULTIMO["t"] = time.time()
+    return True
+
+
+def guardar_reserva(slug, p, v, ancho):
+    """Solo entra algo con un chiste posible: ni canciones, ni silencios vacíos, ni frases que no se entienden."""
+    if v.get("musica") is True or v.get("previa", 0) < 50 or v.get("real", 0) < 2 or len(v.get("texto", "").split()) < 7: return
+    copia = ancho.with_name("reserva_" + ancho.name); shutil.copy(ancho, copia)
+    RESERVA.append((v["previa"] + 6 * v["real"] + 2 * min(p[1], 12), slug, p, v, copia))
+
+
+def rescatar(rec, slug, outdir):
+    """Cada media hora sin clips entrega el mejor descartado."""
+    if time.time() - ULTIMO["t"] < CFG["rescate_min"] * 60: return
+    lista = sorted((r for r in RESERVA if r[1] == slug), key=lambda r: -r[0])
+    if not lista: return  # todavía no hay nada digno; sigue esperando
+    try:
+        _, _, p, v, f = lista[0]; log("🟡 media hora sin clips: entrego el mejor descartado"); entregar(rec, slug, outdir, p, v, f, dudoso=True)
+    except Exception as e: log("rescate:", type(e).__name__, str(e)[:150])
+    ULTIMO["t"] = time.time()
+    for r in RESERVA: r[4].unlink(missing_ok=True)
+    RESERVA.clear()
 
 
 def procesar(rec, chat, slug, outdir, p):
@@ -423,13 +457,8 @@ def procesar(rec, chat, slug, outdir, p):
         v = auditar(ancho, canal, chat.textos(p[0] - 20, p[0] + 5), t_pico - (a // SEG) * SEG - 3, p[1])
         pasa = v["nota"] >= CFG["nota_minima"]
         log(("✅ " if pasa else "🗑️ descartado: ") + linea(nombre, v)); INFORME.append((pasa, nombre, v))
-        if not pasa: return False
-        ruta = outdir / f"{nombre}.mp4"
-        if not rec.recortar(ancho, v["ini"], v["fin"], ruta): log("no se pudo recortar", nombre); return False
-        nota = f"{v['titular'] or '👀 Chiste visual, sin titular'}\nNota {v['nota']}/100 · tipo {v['tipo']} · chat x{p[1]:.1f} · canal {slug}\n{v['motivo']}\n{v['texto'][:600]}"
-        (outdir / f"{nombre}.txt").write_text(nota, encoding="utf-8")
-        limpio = re.sub(r"[^\w\s-]", "", v["titular"] or "chiste visual").strip().replace(" ", "_")[:60]
-        a_drive(ruta, f"{nombre}_{v['nota']}_{limpio}.mp4", nota)
+        if not pasa: guardar_reserva(slug, p, v, ancho); return False
+        if not entregar(rec, slug, outdir, p, v, ancho): return False
         return True
     except Exception as e:
         log("error procesando clip:", type(e).__name__, str(e)[:200]); return False
@@ -475,7 +504,7 @@ async def trabajar(slug, horas, probar, antes=()):
     chat = Chat(info["id"]); parar = asyncio.Event()
     tarea = asyncio.create_task(chat.escuchar(parar))
     fin_trabajo = time.time() + (60 if probar else horas * 3600)
-    n_clips, pendientes, trabajos, candidato = 0, [], [], None
+    n_clips, pendientes, trabajos, candidato, t_resc = 0, [], [], None, 0.0; ULTIMO["t"] = ULTIMO["t"] or time.time()
     # el umbral sube con cada clip y baja solo con el tiempo: así salen los mejores momentos y no decenas
     umbral, ultimo_clip, mayor, t_log, t_prio = CFG["factor_pico"], 0.0, 0.0, 0.0, time.time()
 
@@ -511,6 +540,8 @@ async def trabajar(slug, horas, probar, antes=()):
                     pendientes.remove(p)
                     # en otro hilo, para no dejar de leer el chat mientras corta y sube
                     trabajos.append(asyncio.create_task(asyncio.to_thread(procesar, rec, chat, slug, outdir, p))); n_clips += 1
+            if now - t_resc > 60 and time.time() - ULTIMO["t"] > CFG["rescate_min"] * 60 and all(x.done() for x in trabajos):
+                t_resc = now; trabajos.append(asyncio.create_task(asyncio.to_thread(rescatar, rec, slug, outdir)))
             rec.limpiar()
         if probar:
             prueba = outdir / "prueba.mp4"
