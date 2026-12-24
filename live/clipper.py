@@ -211,8 +211,8 @@ def potencial(dur, titular, texto):
     for nombre, e in (ef.get("duracion") or {}).items():
         n = [int(x) for x in re.findall(r"\d+", nombre)]
         if (nombre.startswith("hasta") and dur < n[0] + .5) or (nombre.startswith("más") and dur >= n[0] + .5) or (len(n) == 2 and n[0] - .5 <= dur < n[1] + .5): m *= seguro(e)
-    junto = re.sub(r"[^a-záéíóúñ]", "", (titular + texto).lower())
-    pers = [seguro(e) for t, e in (ef.get("persona") or {}).items() if re.sub(r"^(el|la)(?=\w{4})", "", t) in junto]
+    pal = {w for w in re.findall(r"[a-záéíóúñ]{4,}", (titular + " " + texto).lower()) if w not in ("para", "pero", "como", "este", "esta", "todo", "rey")}
+    pers = [seguro(e) for t, e in (ef.get("persona") or {}).items() if any(re.sub(r"^(el|la)(?=\w{4})", "", t).startswith(w) for w in pal)]  # "katy" encuentra #katycardona
     if pers: m *= max(pers, key=lambda x: abs(x - 1))
     return round(max(-6, min(6, 6 * (m - 1) if m >= 1 else -6 * (1 / m - 1))))
 
