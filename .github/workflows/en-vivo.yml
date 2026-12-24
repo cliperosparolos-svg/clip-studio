@@ -1,18 +1,19 @@
 name: Clips en vivo (Kick)
 
+# Un solo robot: West primero, si no Chanty. En el horario de guardia (live/config.json) se queda esperando
+# y revisa Kick cada minuto; el cron solo lo vuelve a levantar cuando termina su turno de 5,6 horas.
 on:
   schedule:
-    - cron: "*/20 * * * *"   # revisa cada 20 minutos si hay directo
+    - cron: "*/20 * * * *"
   workflow_dispatch:
     inputs:
       canal:
-        description: "Canal de Kick (vacío = todos los de live/config.json)"
+        description: "Canal de Kick (vacío = West y si no Chanty)"
         default: ""
       probar:
         description: "Solo prueba de 1 minuto"
         type: boolean
         default: false
-
       auditar:
         description: "Solo calificar los clips que ya están en Drive"
         type: boolean
@@ -22,28 +23,11 @@ permissions:
   contents: write
 
 jobs:
-  canales:
-    runs-on: ubuntu-latest
-    outputs:
-      lista: ${{ steps.l.outputs.lista }}
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: main }   # siempre la última versión, aunque la corrida haya esperado en cola
-      - id: l
-        run: |
-          if [ -n "${{ inputs.canal }}" ]; then echo 'lista=["${{ inputs.canal }}"]' >> $GITHUB_OUTPUT;
-          else echo "lista=$(python3 -c 'import json;print(json.dumps(json.load(open("live/config.json"))["canales"]))')" >> $GITHUB_OUTPUT; fi
-
   clipper:
-    needs: canales
     runs-on: ubuntu-latest
     timeout-minutes: 350
-    strategy:
-      fail-fast: false
-      matrix:
-        canal: ${{ fromJson(needs.canales.outputs.lista) }}
     concurrency:
-      group: en-vivo-${{ matrix.canal }}${{ inputs.auditar && '-auditar' || '' }}
+      group: en-vivo-${{ inputs.auditar && 'auditar' || inputs.canal || 'guardia' }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +38,8 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           DRIVE_WEBHOOK: ${{ secrets.DRIVE_WEBHOOK }}
-        run: python -m live.clipper --canal ${{ matrix.canal }} ${{ inputs.probar && '--probar' || '' }} ${{ inputs.auditar && '--auditar-drive' || '' }}
+          CANAL: ${{ inputs.canal }}
+        run: python -m live.clipper --canal "$CANAL" ${{ inputs.probar && '--probar' || '' }} ${{ inputs.auditar && '--auditar-drive' || '' }}
       - name: Copia de respaldo en GitHub
         if: always()
         env:
