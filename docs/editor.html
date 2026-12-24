@@ -615,7 +615,7 @@ async function abrirLive(c, tit) {
   if (exporting) return; $('liveList').querySelectorAll('button').forEach(b => b.disabled = true); autoNote('⏳ Descargando el clip desde Drive…');
   try { const j = await (await fetch(liveUrl() + '?id=' + encodeURIComponent(c.id))).json(); if (!j.ok) throw new Error(j.error);
     const bin = atob(j.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    const nt = c.note || '', nm = nt.match(/Nota (\d+)\/100/); await load(new File([u8], j.name, { type: j.mime || 'video/mp4' }), { titular: tit, nota: nm ? +nm[1] : 0, motivo: nt.split('\n')[2] || '' }); if (tit && !/^👀/.test(tit) && !$('hook').value.trim()) { $('hook').value = tit; makeCaption(); }
+    const nt = c.note || '', nm = nt.match(/Nota (\d+)\/100/); await load(new File([u8], j.name, { type: j.mime || 'video/mp4' }), { titular: tit = tit.replace(/^🟡 Dudoso: /, ''), nota: nm ? +nm[1] : 0, motivo: nt.split('\n')[2] || '' }); if (tit && !/^👀/.test(tit) && !$('hook').value.trim()) { $('hook').value = tit; makeCaption(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (e) { autoNote('❌ No pude abrir el clip: ' + e.message); }
   $('liveList').querySelectorAll('button').forEach(b => b.disabled = false);
