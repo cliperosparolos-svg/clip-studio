@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GIGA CLIPS · Sala de edición</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Instrument+Serif:ital@0;1&family=Barlow+Condensed:wght@600;700&family=TikTok+Sans:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Instrument+Serif:ital@0;1&family=Barlow+Condensed:wght@600;700&family=TikTok+Sans:wght@600;700;800&family=Montserrat:ital,wght@0,800;1,800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#151617;--panel:#1d1f20;--field:#282a2c;--line:#34373a;--ink:#f1eee7;--muted:#a3a29c;--acc:#f1eee7;--warm:#d9a066}
 *{box-sizing:border-box;min-width:0}
@@ -17,7 +17,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:500 14px/1.5 "Inter Tig
 main{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:32px;padding:22px 20px 60px;max-width:1400px;margin:auto}
 .stage{position:sticky;top:86px;align-self:start}
 #viewBox{position:relative;width:fit-content;margin:0 auto}
-canvas#view{display:block;height:max(360px,calc(100vh - 262px));aspect-ratio:9/16;background:#000;border-radius:10px}
+canvas#view{display:block;height:min(760px,max(360px,calc(100vh - 262px)));aspect-ratio:9/16;background:#000;border-radius:10px}
 #empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:#aaa8a1;pointer-events:none;font:italic 25px/1.2 "Instrument Serif",serif}
 nav{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto}
 nav button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 0 11px;color:var(--muted);font-size:15px;white-space:nowrap}
@@ -36,6 +36,7 @@ textarea{width:100%;min-height:100px;font-weight:500}
 .drop{border:1px dashed #55595c;border-radius:10px;padding:34px 20px;text-align:center;cursor:pointer;font-size:16px;font-weight:600}.drop small{color:var(--muted);font-weight:500;font-size:13px}.drop:hover{border-color:var(--ink)}
 .note{color:var(--muted);font-size:13px;margin:6px 0}
 .tpls{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:18px 14px}
+.secs{display:flex;gap:4px;background:var(--field);border-radius:9px;padding:4px;margin:0 0 10px}.secs button{flex:1;background:none;padding:8px 6px}.secs button.sel{background:var(--acc);color:#151617}
 .tpl{background:none!important;padding:0;text-align:left;border:0;border-radius:8px}
 .tpl canvas{display:block;width:100%;aspect-ratio:9/16;border-radius:8px;background:#000;margin-bottom:8px}
 .tpl.sel canvas{outline:2px solid var(--ink);outline-offset:3px}.tpl b{display:block;font-size:15px}.tpl small{color:var(--muted);font-weight:500;line-height:1.35;display:block}
@@ -74,17 +75,17 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
     <h2>Descripción para TikTok</h2><textarea id="caption"></textarea><button id="copyCap">Copiar</button>
   </section>
 
-  <section class="p" data-p="estilo"><div class="tpls" id="tpls"></div></section>
+  <section class="p" data-p="estilo"><div class="secs" id="secs"></div><p class="note" id="secInfo"></p><div class="tpls" id="tpls"></div></section>
 
   <section class="p" data-p="texto">
     <input type="text" id="hook" placeholder="Mazza opaca a *Chanty*" style="width:100%;font-size:18px">
     <p class="note">Quién hizo qué, en una frase. Ponga entre *asteriscos* lo que quiera en cursiva; si no, resalto el final.</p>
-    <div class="row"><select id="hookStyle"><option value="editorial">Editorial</option><option value="noticia">Tarjeta</option><option value="meme">Sobre el video</option><option value="lonche">En la mitad</option></select><select id="hookFont"><option value="Inter Tight">Inter Tight</option><option value="Instrument Serif">Instrument Serif</option><option value="Barlow Condensed">Barlow Condensed</option><option value="TikTok Sans">TikTok Sans</option></select>
+    <div class="row"><select id="hookStyle"><option value="editorial">Editorial</option><option value="noticia">Tarjeta</option><option value="meme">Sobre el video</option><option value="lonche">En la mitad</option><option value="contorno">Blanca con contorno fino</option><option value="caja">Caja blanca de TikTok</option><option value="negra">Caja negra, mayúsculas</option><option value="roja">Etiqueta roja</option></select><select id="hookFont"><option value="Inter Tight">Inter Tight</option><option value="Instrument Serif">Instrument Serif</option><option value="Barlow Condensed">Barlow Condensed</option><option value="TikTok Sans">TikTok Sans</option><option value="Montserrat">Montserrat</option></select>
     <label><input type="checkbox" id="hookAll" checked> Todo el clip</label></div>
   </section>
 
   <section class="p" data-p="sub">
-    <div class="row"><select id="subStyle"><option value="editorial">Editorial</option><option value="cine">Cine</option><option value="resalte">Palabra activa</option><option value="grande">Grande</option><option value="no">Sin subtítulos</option></select><select id="subFont"><option value="Inter Tight">Inter Tight</option><option value="Instrument Serif">Instrument Serif</option><option value="Barlow Condensed">Barlow Condensed</option><option value="TikTok Sans">TikTok Sans</option></select>
+    <div class="row"><select id="subStyle"><option value="editorial">Editorial</option><option value="cine">Cine</option><option value="resalte">Palabra activa</option><option value="grande">Grande</option><option value="limpio">Blanca normal</option><option value="palabra">Blanca, palabra en amarillo</option><option value="mayus">Mayúsculas inclinadas</option><option value="no">Sin subtítulos</option></select><select id="subFont"><option value="Inter Tight">Inter Tight</option><option value="Instrument Serif">Instrument Serif</option><option value="Barlow Condensed">Barlow Condensed</option><option value="TikTok Sans">TikTok Sans</option><option value="Montserrat">Montserrat</option></select>
       <label>Altura</label><input type="range" id="subY" min="600" max="1650" value="1330"></div>
     <div class="row"><input type="password" id="key" placeholder="Clave de Groq (se guarda solo en este navegador)" style="flex:1"><button id="auto">Subtítulos automáticos</button></div>
     <textarea id="subs" placeholder="O escriba aquí lo que dicen"></textarea>
@@ -98,17 +99,18 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
     <div class="row"><select id="zoom"><option value="cine">Cámara de cine, siempre en movimiento</option><option value="lento">Acercamiento lento</option><option value="golpe">Acento en gritos y risas</option><option value="no">Quieta</option></select>
       <label><input type="checkbox" id="shake"> Sacudida</label></div>
     <h2>Encuadre</h2>
-    <div class="row"><select id="layout"><option value="full">Pantalla completa</option><option value="cuadro">Marco</option><option value="noticia">Video con franja arriba</option><option value="clasico">Video completo, sin recortar</option><option value="doble">Dos tomas</option><option value="split">Clip arriba, imagen abajo</option></select></div>
+    <div class="row"><select id="layout"><option value="full">Pantalla completa</option><option value="cuadro">Marco</option><option value="noticia">Video con franja arriba</option><option value="clasico">Video completo, sin recortar</option><option value="ancho">Video al centro</option><option value="doble">Dos tomas</option><option value="split">Clip arriba, imagen abajo</option></select></div>
+    <div class="row" id="fondoRow"><label>Fondo</label><select id="fondo"><option value="oscuro">Desenfocado oscuro</option><option value="claro">Desenfocado natural</option><option value="negro">Negro</option></select></div>
     <div class="row" id="abajoRow"><label>Toma de abajo</label><select id="abajo"><option value="auto">Automática</option><option value="persona">Sigue a la otra persona</option><option value="abierto">Plano abierto en movimiento</option><option value="detalle">Detalle del rostro</option></select></div>
     <div id="imgRow" style="display:none"><div class="row"><button id="imgBtn">Importar imagen de abajo</button><input type="file" id="imgFile" accept="image/*" hidden><button id="imgDel" style="display:none">Quitar</button><span class="note" id="imgInfo">JPG o PNG.</span></div>
     <div class="row"><select id="imgFit"><option value="cover">Llenar la mitad</option><option value="contain">Mostrarla completa</option></select><label>Moverla</label><input type="range" id="imgPos" min="0" max="100" value="50"></div></div>
     <div class="row" id="panRow"><label><input type="checkbox" id="seguir" checked> Seguir la cara</label><label>Mover a mano</label><input type="range" id="pan" min="0" max="100" value="50"></div>
-    <div class="row"><label><input type="checkbox" id="progress"> Línea de progreso</label></div>
+    <div class="row"><label><input type="checkbox" id="cerca"> Muy cerca de la cara</label><label><input type="checkbox" id="progress"> Línea de progreso</label></div>
   </section>
 
   <section class="p" data-p="marca">
     <div class="row"><input type="text" id="wm1" value="GIGA CLIPS" style="flex:1"><input type="text" id="wm2" value="KICK" style="flex:1"></div>
-    <div class="row"><label>Posición</label><select id="wmPos"><option value="abajo">Abajo, al centro</option><option value="arriba">Arriba, al centro</option><option value="no">Sin marca</option></select></div>
+    <div class="row"><label>Posición</label><select id="wmPos"><option value="abajo">Abajo, al centro</option><option value="arriba">Arriba, al centro</option><option value="no">Sin marca</option></select><label>Letra</label><select id="wmFont"><option value="cine">Cursiva elegante</option><option value="normal">Normal</option></select></div>
     <div class="row"><label>Logo propio en PNG</label><input type="file" id="logo" accept="image/png,image/*"></div>
   </section>
 
@@ -129,7 +131,7 @@ const W = 1080, H = 1920, cv = $('view'); let g = cv.getContext('2d');
 const vid = document.createElement('video'); vid.playsInline = true; vid.crossOrigin = 'anonymous';
 let words = [], peaks = [], sfx = [], logoImg = null, dur = 0, actx = null, srcNode = null, master = null, musicNode = null, exporting = false, capturing = false;
 const S = () => ({ hook: $('hook').value, hookStyle: $('hookStyle').value, hookAll: $('hookAll').checked, hookFont: $('hookFont').value, subFont: $('subFont').value, sub: $('subStyle').value, subY: +$('subY').value,
-  layout: $('layout').value, abajo: $('abajo').value, imgFit: $('imgFit').value, imgPos: +$('imgPos').value / 100, pan: +$('pan').value / 100, seguir: $('seguir').checked, filter: $('filter').value, viva: $('viva').checked, zoom: $('zoom').value, shake: $('shake').checked, progress: $('progress').checked,
+  layout: $('layout').value, fondo: $('fondo').value, cerca: $('cerca').checked, wmFont: $('wmFont').value, abajo: $('abajo').value, imgFit: $('imgFit').value, imgPos: +$('imgPos').value / 100, pan: +$('pan').value / 100, seguir: $('seguir').checked, filter: $('filter').value, viva: $('viva').checked, zoom: $('zoom').value, shake: $('shake').checked, progress: $('progress').checked,
   wm1: $('wm1').value, wm2: $('wm2').value, wmPos: $('wmPos').value, music: $('music').value, musicVol: +$('musicVol').value / 100 });
 const ajustes = o => { const { subStyle, ...r } = o; return { ...r, sub: subStyle }; };
 $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { document.querySelectorAll('.p').forEach(p => p.classList.toggle('on', p.dataset.p === b.dataset.p)); $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); minis(); });
@@ -137,7 +139,8 @@ const tit = () => $('hook').value.replace(/\*/g, '').trim();
 const trimA = () => +$('trimA').value / 1000 * dur, trimB = () => Math.max(trimA() + 1, +$('trimB').value / 1000 * dur);
 
 // ---------- plantillas
-const T = (n, d, o) => ({ n, d, set: { hookStyle: 'editorial', hookFont: 'Inter Tight', subStyle: 'editorial', subFont: 'Inter Tight', subY: 1330, layout: 'full', filter: 'cine', viva: true, zoom: 'cine', shake: false, music: 'no', ...o }, sfx: [] });
+const T = (n, d, o) => ({ n, d, set: { hookStyle: 'editorial', hookFont: 'Inter Tight', subStyle: 'editorial', subFont: 'Inter Tight', subY: 1330, layout: 'full', filter: 'cine', viva: true, zoom: 'cine', shake: false, music: 'no', fondo: 'oscuro', cerca: false, wmFont: 'cine', hookAll: true, ...o }, sfx: [] });
+const N = (n, d, o) => T(n, d, { hookStyle: 'contorno', hookFont: 'TikTok Sans', subStyle: 'limpio', subFont: 'TikTok Sans', filter: 'limpio', viva: false, zoom: 'no', fondo: 'claro', wmFont: 'normal', ...o });
 const TPL = {
   cine: T('Cine', 'Pantalla completa que sigue la cara', {}),
   cuadro: T('Estudio', 'Clip en un marco, con el titular afuera', { layout: 'cuadro', filter: 'pelicula', subStyle: 'resalte', subY: 1320 }),
@@ -147,9 +150,30 @@ const TPL = {
   tension: T('Tensión', 'Plomo, letra grande y acentos en los gritos', { filter: 'plomo', subStyle: 'grande', subY: 1340, zoom: 'golpe' }),
   retrato: T('Blanco y negro', 'Para una frase fuerte', { filter: 'plata', hookFont: 'Instrument Serif', subStyle: 'cine', subFont: 'Instrument Serif', subY: 1360, zoom: 'lento' }),
   completo: T('Plano completo', 'Se ve toda la escena, sin recortar', { layout: 'clasico', filter: 'pelicula', subStyle: 'resalte', subY: 1390 }),
+  c_llena: N('Pantalla llena', 'La de siempre: sigue la cara y se lee fácil', {}),
+  c_centro: N('Video al centro', 'Titular arriba y el mismo video desenfocado detrás', { layout: 'ancho', subY: 1290 }),
+  c_tarjeta: N('Titular en caja', 'La caja blanca normal de TikTok', { hookStyle: 'caja' }),
+  c_marco: N('Cuadrada', 'Marco cuadrado con titular en caja', { layout: 'cuadro', hookStyle: 'caja', subY: 1320 }),
+  c_dos: N('Dos personas', 'Una arriba, otra abajo y titular en la mitad', { layout: 'doble', hookStyle: 'caja', subY: 1480 }),
+  c_completa: N('Escena completa', 'Video horizontal entero, sin cortar a nadie', { layout: 'clasico', subY: 1400 }),
+  v_difuso: N('Reacción', 'Frase corta con emoji arriba y golpe de letra abajo', { layout: 'ancho', subStyle: 'mayus', subFont: 'Montserrat', subY: 1490, filter: 'vivo', zoom: 'golpe' }),
+  v_rostro: N('Cara en grande', 'Muy cerca de la cara; el titular se va a los 3 segundos', { subStyle: 'mayus', subFont: 'Montserrat', filter: 'vivo', zoom: 'golpe', cerca: true, hookAll: false, subY: 1400 }),
+  v_vivo: N('Color vivo', 'Pantalla llena, colores fuertes y palabra resaltada', { subStyle: 'palabra', subFont: 'Montserrat', filter: 'vivo', zoom: 'lento', hookStyle: 'caja' }),
+  v_partida: N('Partida', 'Dos tomas y caja negra en la mitad', { layout: 'doble', hookStyle: 'negra', hookFont: 'Montserrat', subStyle: 'palabra', subFont: 'Montserrat', filter: 'vivo', zoom: 'golpe', subY: 1480 }),
+  v_roja: N('Etiqueta roja', 'Cuenta de qué va el momento con una etiqueta', { hookStyle: 'roja', subStyle: 'mayus', subFont: 'Montserrat', filter: 'vivo', zoom: 'golpe' }),
+  v_franja: N('Franjas negras', 'Escena entera, fondo negro y titular blanco', { layout: 'clasico', fondo: 'negro', subStyle: 'palabra', subFont: 'Montserrat', filter: 'vivo', subY: 1400 }),
   split: T('Con imagen', 'Clip arriba y su imagen abajo', { layout: 'split', hookStyle: 'lonche', filter: 'natural', subStyle: 'cine', subY: 1500 })
 };
+const SEC = {
+  clasica: { n: 'Clásica', d: 'Colores naturales y letra normal de TikTok. Lo estándar, bien hecho.', k: k => k[1] === '_' && k[0] === 'c', auto: ['c_llena', 'c_centro', 'c_tarjeta', 'c_marco'], ancho: 'c_completa', dos: 'c_dos' },
+  viral: { n: 'Viral EE. UU.', d: 'Formatos que más se repiten en los videos de millones de vistas de cuentas de clips de Kai Cenat y Speed.', k: k => k[1] === '_' && k[0] === 'v', auto: ['v_difuso', 'v_rostro', 'v_vivo', 'v_roja'], ancho: 'v_franja', dos: 'v_partida' },
+  cine: { n: 'Cine', d: 'Color de película y letra elegante.', k: k => k[1] !== '_', auto: ['cine', 'cuadro', 'noticia', 'retrato', 'tension'], ancho: 'completo', dos: 'lonche' }
+};
+let sec = 'clasica'; try { const q = localStorage.getItem('seccion'); if (SEC[q]) sec = q; } catch (e) { }
+$('secs').innerHTML = Object.entries(SEC).map(([k, q]) => `<button data-s="${k}">${q.n}</button>`).join('');
 $('tpls').innerHTML = Object.entries(TPL).map(([k, t]) => `<button class="tpl" data-k="${k}"><canvas width="324" height="576"></canvas><b>${t.n}</b><small>${t.d}</small></button>`).join('');
+function verSec(k, guardar) { sec = k; if (guardar) try { localStorage.setItem('seccion', k); } catch (e) { } $('secs').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.s === k)); $('secInfo').textContent = SEC[k].d + ' La edición automática usa la sección que deje abierta.'; document.querySelectorAll('.tpl').forEach(b => b.style.display = SEC[k].k(b.dataset.k) ? '' : 'none'); }
+$('secs').querySelectorAll('button').forEach(b => b.onclick = () => { verSec(b.dataset.s, true); minis(); }); verSec(sec);
 function applyTpl(k) {
   const t = TPL[k];
   for (const [f, v] of Object.entries(t.set)) { const e = $(f === 'subStyle' ? 'subStyle' : f); if (!e) continue; if (e.type === 'checkbox') e.checked = v; else e.value = v; }
@@ -181,7 +205,7 @@ async function load(f, meta) {
     const thr = [...rms].sort((a, b) => a - b)[Math.floor(rms.length * 0.93)] || 1; peaks = []; let last = -9;
     rms.forEach((v, i) => { const t = i / 10; if (v >= thr && t - last > 2.5) { peaks.push(t); last = t; } });
   } catch (e) { peaks = []; }
-  if (!document.querySelector('.tpl.sel')) applyTpl('cine');
+  if (!document.querySelector('.tpl.sel')) applyTpl(SEC[sec].auto[0]);
   makeCaption();
   if ($('autoOn').checked) autoEdit(); else buscarCaras().then(revisar).catch(() => { });
 }
@@ -316,7 +340,7 @@ function autoNote(t) { $('autoStatus').innerHTML = t; }
 async function autoEdit() { if (exporting) return; const f = fileRef; while (autoBusy) await new Promise(r => setTimeout(r, 200)); if (fileRef !== f || exporting) return; autoBusy = true; try { await autoEditRun(); } finally { autoBusy = false; } }
 let aprendido = null; fetch('aprendido.json?' + Date.now()).then(r => r.ok ? r.json() : null).then(j => { aprendido = j; }).catch(() => { });
 function sortearPlantilla() { // usa más la que va ganando en TikTok, sin dejar de probar las otras (Thompson sampling)
-  const q = (aprendido && aprendido.plantillas) || {}, p = Object.entries('cine' in q ? q : { cine: { peso: 1 }, cuadro: { peso: 1 }, noticia: { peso: 1 } }).filter(([k]) => TPL[k] && k !== 'lonche');
+  const q = (aprendido && aprendido.plantillas) || {}, p = SEC[sec].auto.map(k => [k, q[k] || { peso: .2 }]);
   let x = Math.random() * p.reduce((n, [, v]) => n + v.peso, 0); for (const [k, v] of p) { x -= v.peso; if (x <= 0) return k; } return p[0][0];
 }
 async function autoEditRun() {
@@ -337,8 +361,8 @@ async function autoEditRun() {
     updTrim(); if (a > 0.6 || dur - b > 0.8) done.push(`dejé la mejor parte (${(trimB() - trimA()).toFixed(0)} s)`); vid.currentTime = trimA();
   }
   await pc; if (fileRef !== mio) return;
-  const h = $('hook').value, meme = /^(yo |cuando |mood|pov|t[uú] cuando|el socio y yo)/i.test(h.trim()); let tpl = split ? 'split' : meme ? 'meme' : sortearPlantilla();
-  if (!split) { const l = mejorEncuadre(TPL[tpl].set.layout); if (l === 'clasico') tpl = rutaB && !meme ? 'lonche' : 'completo'; done.push(tpl === 'lonche' ? 'dos tomas, una por persona' : tpl === 'completo' ? 'plano completo, para que se vean todos' : ruta ? 'encuadre siguiendo la cara' : 'encuadre al centro'); }
+  const h = $('hook').value, meme = /^(yo |cuando |mood|pov|t[uú] cuando|el socio y yo)/i.test(h.trim()); let tpl = split ? 'split' : meme && sec === 'cine' ? 'meme' : sortearPlantilla();
+  if (!split) { const l = mejorEncuadre(TPL[tpl].set.layout), Q = SEC[sec]; if (l === 'clasico') tpl = rutaB && !meme ? Q.dos : Q.ancho; done.push(tpl === Q.dos ? 'dos tomas, una por persona' : tpl === Q.ancho ? 'plano completo, para que se vean todos' : ruta ? 'encuadre siguiendo la cara' : 'encuadre al centro'); }
   applyTpl(tpl); $('hook').value = h; updRows();
   if (segs.length && segs.reduce((n, k) => n + k.c, 0) / segs.length < -0.95) { $('subStyle').value = 'no'; done.push('sin subtítulos, porque el audio no se entiende bien'); }
   if (!tit()) done.push('falta el titular: escríbalo en la pestaña Titular');
@@ -354,7 +378,7 @@ $('subs').oninput = () => { // corrige palabras manteniendo tiempos; si cambia l
   if (words.length === toks.length) words = words.map((w, i) => ({ ...w, w: toks[i] }));
   else { const a = trimA(), span = (trimB() - a) / Math.max(toks.length, 1); words = toks.map((w, i) => ({ w, s: a + i * span, e: a + (i + 0.85) * span })); }
 };
-function chunks(ws = words, est = S().sub) { const out = []; let cur = []; const per = { grande: 2, editorial: 4, resalte: 5, cine: 8 }[est] || 4, let2 = { grande: 15, editorial: 26, resalte: 34, cine: 46 }[est] || 28;
+function chunks(ws = words, est = S().sub) { const out = []; let cur = []; const per = { grande: 2, editorial: 4, resalte: 5, cine: 8, limpio: 5, palabra: 4, mayus: 3 }[est] || 4, let2 = { grande: 15, editorial: 26, resalte: 34, cine: 46, limpio: 30, palabra: 22, mayus: 16 }[est] || 28;
   for (const w of ws) { if (cur.length && (cur.length >= per || cur.reduce((n, q) => n + q.w.length + 1, 0) + w.w.length > let2 || w.s - cur[cur.length - 1].e > 0.6 || /[.!?]$/.test(cur[cur.length - 1].w))) { out.push(cur); cur = []; } cur.push(w); }
   if (cur.length) out.push(cur); return out; }
 
@@ -362,6 +386,8 @@ function chunks(ws = words, est = S().sub) { const out = []; let cur = []; const
 // e exposición, c contraste, s saturación, som/luces tinte (r,g,b), n negro levantado, h halo en las luces, g grano, v viñeta
 const GRADO = {
   natural: { n: 'Natural', e: 1.02, c: .22, s: 1.05, som: [0, .004, .01], luces: [.012, .006, 0], l: .008, h: .10, g: .018, v: .12 },
+  limpio: { n: 'Limpio', e: 1.03, c: .14, s: 1.08, som: [0, 0, 0], luces: [0, 0, 0], l: 0, h: 0, g: 0, v: 0 },
+  vivo: { n: 'Vivo', e: 1.05, c: .34, s: 1.26, som: [0, 0, .006], luces: [.008, .002, 0], l: 0, h: .08, g: 0, v: .08 },
   cine: { n: 'Cine', e: 1, c: .42, s: .94, som: [-.03, .006, .042], luces: [.05, .018, -.035], l: .012, h: .24, g: .03, v: .28 },
   pelicula: { n: 'Película', e: 1.05, c: .26, s: .96, som: [.012, .014, .03], luces: [.05, .03, -.02], l: .045, h: .3, g: .045, v: .2 },
   oro: { n: 'Hora dorada', e: 1.03, c: .3, s: 1.02, som: [.024, -.004, -.012], luces: [.085, .036, -.055], l: .015, h: .34, g: .025, v: .22 },
@@ -425,22 +451,22 @@ let miniT = 0;
 function minis() { clearTimeout(miniT); miniT = setTimeout(() => { if (exporting || !vid.paused && dur) return; const ve = k => document.querySelector(`section[data-p=${k}]`).classList.contains('on'); if (!ve('estilo') && !ve('imagen')) return;
   const v = hay() ? vid : muestra, vw = v.videoWidth || v.width, vh = v.videoHeight || v.height;
   if (revMini && ve('imagen')) $('filtStrip').querySelectorAll('button').forEach(b => { const c = b.firstElementChild.getContext('2d'), im = revMini(v, vw, vh, GRADO[b.dataset.f], 0, 0, false, subirLuz, 480), h = im.height, w = Math.min(im.width, h * 4 / 3); c.drawImage(im, (im.width - w) / 2, 0, w, h, 0, 0, 240, 180); });
-  if (!ve('estilo')) return; const og = g; for (const b of document.querySelectorAll('.tpl')) { const s = { ...S(), ...ajustes(TPL[b.dataset.k].set) }; s.hook = s.hook || (b.dataset.k === 'meme' ? 'Yo cuando me preguntan por mi ex' : 'Mazza dejó callado a *Chanty*'); s.muestra = !words.length;
+  if (!ve('estilo')) return; const og = g; for (const b of document.querySelectorAll('.tpl')) { if (b.style.display === 'none') continue; const s = { ...S(), ...ajustes(TPL[b.dataset.k].set) }; s.hook = s.hook || (b.dataset.k === 'meme' ? 'Yo cuando me preguntan por mi ex' : b.dataset.k[0] === 'v' ? 'Mazza dejó callado a Chanty 💀' : 'Mazza dejó callado a *Chanty*'); s.muestra = !words.length;
     lienzo2.width = W; g = lienzo2.getContext('2d'); try { pinta(s, hay() ? vid.currentTime : 0, revMini, 960); } catch (e) { console.error(e); } g = og; const c = b.querySelector('canvas').getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(lienzo2, 0, 0, 324, 576); }
 }, 220); }
 const lienzo2 = document.createElement('canvas'); lienzo2.width = W; lienzo2.height = H;
 vid.addEventListener('loadeddata', minis); vid.addEventListener('seeked', () => { if (vid.paused) minis(); });
 // ---------- imagen de la mitad de abajo
 let botImg = null;
-function updRows() { const l = $('layout').value; $('panRow').style.display = l === 'clasico' ? 'none' : ''; $('imgRow').style.display = l === 'split' ? '' : 'none'; $('abajoRow').style.display = l === 'doble' ? '' : 'none'; markFilter(); }
+function updRows() { const l = $('layout').value; $('panRow').style.display = l === 'clasico' ? 'none' : ''; $('imgRow').style.display = l === 'split' ? '' : 'none'; $('abajoRow').style.display = l === 'doble' ? '' : 'none'; $('fondoRow').style.display = /^(ancho|cuadro|clasico|noticia)$/.test(l) ? '' : 'none'; markFilter(); }
 $('imgBtn').onclick = () => $('imgFile').click();
 $('imgFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { botImg = im; $('imgInfo').textContent = f.name; $('imgDel').style.display = ''; }; im.onerror = () => { $('imgInfo').textContent = 'No pude abrir esa imagen. Use JPG o PNG.'; }; im.src = URL.createObjectURL(f); e.target.value = ''; };
 $('imgDel').onclick = () => { botImg = null; $('imgDel').style.display = 'none'; $('imgInfo').textContent = 'JPG o PNG.'; };
 
 // ---------- letra
-const CREMA = '#f7f3ea', FW = { 'Inter Tight': 600, 'Instrument Serif': 400, 'Barlow Condensed': 700, 'TikTok Sans': 700 };
+const CREMA = '#f7f3ea', FW = { 'Inter Tight': 600, 'Instrument Serif': 400, 'Barlow Condensed': 700, 'TikTok Sans': 700, 'Montserrat': 800 };
 const F = (fam, px, w, it) => `${it ? 'italic ' : ''}${w || FW[fam] || 600} ${px}px "${fam}", "Inter Tight", sans-serif`;
-Promise.all(['600 40px "Inter Tight"', '700 40px "Inter Tight"', '800 40px "Inter Tight"', '500 40px "Inter Tight"', '400 40px "Instrument Serif"', 'italic 400 40px "Instrument Serif"', '700 40px "Barlow Condensed"', '700 40px "TikTok Sans"'].map(f => document.fonts.load(f, 'ÁÉÍÓÚÑ aA'))).then(minis).catch(() => { });
+Promise.all(['600 40px "Inter Tight"', '700 40px "Inter Tight"', '800 40px "Inter Tight"', '500 40px "Inter Tight"', '400 40px "Instrument Serif"', 'italic 400 40px "Instrument Serif"', '700 40px "Barlow Condensed"', '700 40px "TikTok Sans"', '800 40px "TikTok Sans"', '800 40px "Montserrat"', 'italic 800 40px "Montserrat"'].map(f => document.fonts.load(f, 'ÁÉÍÓÚÑ aA'))).then(minis).catch(() => { });
 const kickClaro = new Image(); // el logo de Kick en el mismo marfil de la letra
 const conSombra = (f, a = .5, b = 26) => { g.save(); g.shadowColor = `rgba(0,0,0,${a})`; g.shadowBlur = b; g.shadowOffsetY = 3; f(); g.shadowBlur = 5; g.shadowOffsetY = 1; f(); g.restore(); };
 function partes(txt) { // qué va en cursiva: lo que esté entre *asteriscos* o, si no hay, el final de la frase
@@ -454,7 +480,22 @@ function componer(ps, fam, px, w, maxW, maxL = 3) { // renglones parejos, sin pa
   g.letterSpacing = '0px'; return { L: L.map(r => ({ r, a: r.reduce((a, p) => a + p.a + e, -e) })), px, e, fam, w }; }
 function escribir(C, x, y, al, col, lh = 1.1) { C.L.forEach((q, i) => { let cx = al === 'left' ? x : x - q.a / 2; for (const p of q.r) { g.font = p.it ? F('Instrument Serif', C.px * 1.14, 400, true) : F(C.fam, C.px, C.w); g.letterSpacing = p.it ? '0px' : (-C.px * .022) + 'px'; g.textAlign = 'left'; g.fillStyle = col; g.fillText(p.w, cx, y + i * C.px * lh); cx += p.a + C.e; } }); g.letterSpacing = '0px'; }
 
+// letra normal de TikTok: blanca con un contorno fino, para que se lea sobre cualquier cosa
+const NORMAL = /^(contorno|caja|negra|roja)$/, SUBN = /^(limpio|palabra|mayus)$/, EMO = /\p{Extended_Pictographic}/u;
+function perfil(txt, x, y, px, col) { if (!EMO.test(txt)) { g.save(); g.lineJoin = 'round'; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = px * .16; g.shadowOffsetY = px * .04; g.lineWidth = px * .115; g.strokeStyle = 'rgba(8,8,10,.92)'; g.strokeText(txt, x, y); g.restore(); } g.fillStyle = col; g.fillText(txt, x, y); }
+function escribirN(C, x, y, lh, col, contorno) { C.L.forEach((q, i) => { let cx = x - q.a / 2; for (const p of q.r) { g.font = F(C.fam, C.px, C.w); g.letterSpacing = (-C.px * .022) + 'px'; g.textAlign = 'left'; const c = typeof col === 'function' ? col(p) : col; if (contorno) perfil(p.w, cx, y + i * C.px * lh, C.px, c); else { g.fillStyle = c; g.fillText(p.w, cx, y + i * C.px * lh); } cx += p.a + C.e; } }); g.letterSpacing = '0px'; }
+const tapa = (a, b) => ruta ? ruta.reduce((n, c, k) => { const fin = ruta[k + 1] ? ruta[k + 1].t : dur, d = Math.max(0, Math.min(fin, trimB()) - Math.max(c.t, trimA())), fw = c.w * H * (vid.videoWidth / vid.videoHeight || 16 / 9), y = H * c.y; return n + d * Math.max(0, Math.min(b, y + fw * .75) - Math.max(a, y - fw * .95)); }, 0) : 0;
+function titularN(s) { // las cuatro formas normales, siempre centradas y fuera de la cara
+  const L = s.layout, e = s.hookStyle, may = e === 'negra', fam = s.hookFont, w = fam === 'TikTok Sans' ? 800 : 0, lh = e === 'contorno' ? 1.17 : 1.36;
+  const C = componer(partes(s.hook).map(p => ({ w: may ? p.w.toUpperCase() : p.w, it: false })), fam, e === 'contorno' ? 72 : may ? 52 : 58, w, e === 'contorno' ? 920 : 820, 3), alto = C.L.length * C.px * lh;
+  const techo = { ancho: ANCHO[1], cuadro: MARCO[1], noticia: 420, clasico: 940 - Math.min(H * .62, W * 9 / 16) / 2 }[L];
+  const y = L === 'doble' || L === 'split' ? H / 2 - alto / 2 : L === 'full' && s.cerca ? 1205 - alto : techo ? Math.max(150, techo - 40 - alto) : s.seguir && ruta && tapa(1160 - alto, 1160) < tapa(230, 230 + alto) * .8 ? 1160 - alto : 230;
+  if (e !== 'contorno') { const fx = { caja: '#fff', negra: '#0c0c0e', roja: '#d92a3a' }[e], m = C.px * .42; g.fillStyle = fx; g.beginPath(); const R = may ? 6 : 16, me = (q, z) => z && z.a >= q.a ? 0 : R; C.L.forEach((q, i) => { const a = me(q, C.L[i - 1]), b = me(q, C.L[i + 1]); g.roundRect(W / 2 - q.a / 2 - m, y + i * C.px * lh - 1, q.a + 2 * m, C.px * lh + 2, [a, a, b, b]); }); g.fill(); }
+  escribirN(C, W / 2, y + C.px * (lh / 2 + .355), lh, e === 'caja' ? '#0f0f11' : '#fff', e === 'contorno');
+}
+
 // ---------- tomas
+const ANCHO = [0, 470, W, 900];
 const MARCO = [48, 440, 984, 960];
 function toma(im, s, R, cam, acerca, mv, radio) { // dibuja el video en un rectángulo, siguiendo a alguien
   const [x, y, w, h] = R, vw = im.width, vh = im.height, k = Math.max(w / vw, h / vh) * acerca * mv.z, dw = vw * k, dh = vh * k, lim = (v, a) => Math.min(0, Math.max(a, v));
@@ -463,7 +504,7 @@ function toma(im, s, R, cam, acerca, mv, radio) { // dibuja el video en un rect�
 }
 function vineta(s, x, y, w, h) { const v = (GRADO[s.filter] || GRADO.natural).v; if (!v) return; const r = Math.hypot(w, h) / 2, q = g.createRadialGradient(x + w / 2, y + h / 2, r * .5, x + w / 2, y + h / 2, r); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, `rgba(4,5,8,${v})`); g.fillStyle = q; g.fillRect(x, y, w, h); }
 const amb = document.createElement('canvas'); amb.width = 135; amb.height = 240; const ag = amb.getContext('2d');
-function ambiente(im) { ag.filter = 'blur(14px) brightness(.42) saturate(.8)'; const k = 320 / im.height; ag.drawImage(im, (135 - im.width * k) / 2, -40, im.width * k, 320); ag.filter = 'none'; g.imageSmoothingQuality = 'high'; g.drawImage(amb, 0, 0, W, H); g.fillStyle = 'rgba(10,10,12,.42)'; g.fillRect(0, 0, W, H); }
+function ambiente(im, f) { if (f === 'negro') { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); return; } const claro = f === 'claro'; ag.filter = claro ? 'blur(9px) brightness(.8) saturate(1.1)' : 'blur(14px) brightness(.42) saturate(.8)'; const k = 320 / im.height; ag.drawImage(im, (135 - im.width * k) / 2, -40, im.width * k, 320); ag.filter = 'none'; g.imageSmoothingQuality = 'high'; g.drawImage(amb, 0, 0, W, H); if (claro) return; g.fillStyle = 'rgba(10,10,12,.42)'; g.fillRect(0, 0, W, H); }
 function banda(c, h, a, R) { // sombra suave detrás de la letra, para que se lea también sobre ropa blanca
   const q = g.createLinearGradient(0, c - h, 0, c + h); [[0, 0], [.25, .5], [.42, 1], [.58, 1], [.75, .5], [1, 0]].forEach(([p, k]) => q.addColorStop(p, `rgba(6,7,9,${a * k})`)); g.save(); if (R) { g.beginPath(); g.roundRect(...R, 30); g.clip(); } g.fillStyle = q; g.fillRect(0, c - h, W, 2 * h); g.restore(); }
 function velo(y0, y1, a) { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, `rgba(6,7,9,${a})`); q.addColorStop(.45, `rgba(6,7,9,${a * .55})`); q.addColorStop(1, 'rgba(6,7,9,0)'); g.fillStyle = q; g.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0)); }
@@ -485,12 +526,13 @@ function pinta(s, t, R, max) {
   if (s.zoom === 'cine') { mv.z = 1.035 + .025 * Math.sin(rel * .31 - 1.2) + .035 * gp; mv.x = 9 * Math.sin(rel * .53) + 4 * Math.sin(rel * 1.27); mv.y = 7 * Math.sin(rel * .41 + 1) + 3 * Math.sin(rel * 1.61); }
   if (s.shake) { const a = 14 * gp * gp; mv.x += a * Math.sin(t * 71); mv.y += a * Math.cos(t * 63); }
   const cam = s.seguir && ruta ? camara(ruta, t) : null, L = s.layout;
-  if (L === 'cuadro') { ambiente(im); g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 70; g.shadowOffsetY = 24; g.fillStyle = '#000'; g.beginPath(); g.roundRect(...MARCO, 30); g.fill(); g.restore(); toma(im, s, MARCO, cam, 1, mv, 30); }
-  else if (L === 'noticia') { ambiente(im); toma(im, s, [0, 420, W, H - 420], cam, 1, mv, 0); velo(H, H - 620, .6); }
-  else if (L === 'clasico') { ambiente(im); const h = Math.min(H * .62, W * vh / vw), w = h * vw / vh; toma(im, s, [(W - w) / 2, 940 - h / 2, w, h], null, 1, { z: mv.z, x: mv.x, y: mv.y }, w < W ? 24 : 0); }
-  else if (L === 'doble') { dobles(im, s, t, rel, len, mv); velo(H, H - 560, .55); }
+  if (L === 'cuadro') { ambiente(im, s.fondo); g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 70; g.shadowOffsetY = 24; g.fillStyle = '#000'; g.beginPath(); g.roundRect(...MARCO, 30); g.fill(); g.restore(); toma(im, s, MARCO, cam, 1, mv, 30); }
+  else if (L === 'ancho') { ambiente(im, s.fondo); toma(im, s, ANCHO, cam, 1, mv, 0); }
+  else if (L === 'noticia') { ambiente(im, s.fondo); toma(im, s, [0, 420, W, H - 420], cam, 1, mv, 0); velo(H, H - 620, .6); }
+  else if (L === 'clasico') { ambiente(im, s.fondo); const h = Math.min(H * .62, W * vh / vw), w = h * vw / vh; toma(im, s, [(W - w) / 2, 940 - h / 2, w, h], null, 1, { z: mv.z, x: mv.x, y: mv.y }, w < W ? 24 : 0); }
+  else if (L === 'doble') { dobles(im, s, t, rel, len, mv); if (!SUBN.test(s.sub)) velo(H, H - 560, .55); else { g.fillStyle = '#fff'; g.fillRect(0, H / 2 - 3, W, 6); } }
   else if (L === 'split') { const h = H / 2; toma(im, s, [0, 0, W, h], cam, 1, mv, 0); g.save(); g.beginPath(); g.rect(0, h, W, h); g.clip(); if (botImg) { const f = s.imgFit === 'contain'; if (f) ambiente(botImg); const k = (f ? Math.min : Math.max)(W / botImg.width, h / botImg.height) * (f ? 1 : mv.z), dw = botImg.width * k, dh = botImg.height * k; g.imageSmoothingQuality = 'high'; g.drawImage(botImg, (W - dw) * s.imgPos, h + (h - dh) * s.imgPos, dw, dh); } else { ambiente(im); } g.restore(); velo(H, H - 480, .5); }
-  else { toma(im, s, [0, 0, W, H], cam, 1, mv, 0); velo(H, H - 1050, .74); if (s.hook && s.hookStyle !== 'noticia') velo(0, 760, .62); }
+  else { toma(im, s, [0, 0, W, H], cam, s.cerca ? cam ? Math.max(1.12, Math.min(1.65, .56 * W / (cam.w * H * vw / vh))) : 1.25 : 1, mv, 0); if (!SUBN.test(s.sub)) velo(H, H - 1050, .74); if (s.hook && !NORMAL.test(s.hookStyle) && s.hookStyle !== 'noticia') velo(0, 760, .62); }
   titular(s, rel); marca(s); subtitulos(s, t);
   if (s.progress && len) { g.fillStyle = 'rgba(247,243,234,.25)'; g.fillRect(0, 0, W, 5); g.fillStyle = CREMA; g.fillRect(0, 0, W * Math.min(1, rel / len), 5); }
   g.restore();
@@ -498,21 +540,21 @@ function pinta(s, t, R, max) {
 const R0 = document.createElement('canvas');
 function titular(s, rel) {
   if (!s.hook.trim() || !(s.hookAll || rel < 3.5)) return; const L = s.layout, medio = L === 'doble' || L === 'split', fam = s.hookFont, w = fam === 'Inter Tight' ? 600 : 0; g.textBaseline = 'alphabetic';
+  if (NORMAL.test(s.hookStyle)) return titularN(s);
   if (s.hookStyle === 'noticia') { const C = componer(partes(s.hook).map(p => ({ ...p, it: false })), fam, 55, fam === 'Inter Tight' ? 700 : 0, 820), lh = 1.16, h = C.L.length * C.px * lh + 50, a = Math.max(...C.L.map(q => q.a)) + 76, y = medio ? H / 2 - h / 2 : L === 'cuadro' ? MARCO[1] - h / 2 : L === 'noticia' ? 420 - h / 2 : L === 'clasico' ? 420 : 236;
     g.save(); g.shadowColor = 'rgba(0,0,0,.34)'; g.shadowBlur = 44; g.shadowOffsetY = 14; g.fillStyle = '#fbf9f4'; g.beginPath(); g.roundRect(W / 2 - a / 2, y, a, h, 12); g.fill(); g.restore(); escribir(C, W / 2, y + 25 + C.px * .94, 'center', '#141414', lh); return; }
   if (s.hookStyle === 'meme') { const C = componer(partes(s.hook).map(p => ({ ...p, it: false })), fam, 60, w, 840, 4), y = medio ? H / 2 - 30 : L === 'cuadro' ? MARCO[1] + 104 : L === 'clasico' ? 520 : 300; if (L === 'cuadro') { const q = g.createLinearGradient(0, MARCO[1], 0, MARCO[1] + 380); q.addColorStop(0, 'rgba(6,7,9,.55)'); q.addColorStop(1, 'rgba(6,7,9,0)'); g.save(); g.beginPath(); g.roundRect(...MARCO, 30); g.clip(); g.fillStyle = q; g.fillRect(0, MARCO[1], W, 380); g.restore(); } conSombra(() => escribir(C, W / 2, y, 'center', CREMA, 1.16), .6); return; }
   if (s.hookStyle === 'lonche' || medio) { const C = componer(partes(s.hook), fam, 78, w, 930, 3), h = C.L.length * C.px * 1.08, c = medio ? H / 2 : 330, q = g.createLinearGradient(0, c - h / 2 - 170, 0, c + h / 2 + 170); [[0, 0], [.3, .62], [.5, .74], [.7, .62], [1, 0]].forEach(([p, a]) => q.addColorStop(p, `rgba(6,7,9,${a})`)); g.fillStyle = q; g.fillRect(0, c - h / 2 - 170, W, h + 340); conSombra(() => escribir(C, W / 2, c - h / 2 + C.px * .82, 'center', CREMA, 1.08), .45); return; }
   const C = componer(partes(s.hook), fam, 86, w, 950, 3), alto = (C.L.length - 1) * C.px * 1.06;
-  const tapa = (a, b) => ruta.reduce((n, c, k) => { const fin = ruta[k + 1] ? ruta[k + 1].t : dur, d = Math.max(0, Math.min(fin, trimB()) - Math.max(c.t, trimA())), fw = c.w * H * (vid.videoWidth / vid.videoHeight || 16 / 9), y = H * c.y; return n + d * Math.max(0, Math.min(b, y + fw * .75) - Math.max(a, y - fw * .95)); }, 0);
   const bajo = L === 'full' && s.seguir && ruta && tapa(1050 - alto, 1150) < tapa(215, 316 + alto) * .8; // arriba o abajo: donde menos tape la cara en todo el clip
   const y = bajo ? 1130 - alto : L === 'cuadro' ? MARCO[1] - 52 - alto : L === 'noticia' ? 420 - 56 - alto : L === 'clasico' ? 500 - alto : 296; if (L === 'full') banda(y + alto / 2 - 28, 230 + alto, .5); conSombra(() => escribir(C, L === 'cuadro' ? 54 : 64, y, 'left', CREMA, 1.06), .42);
 }
 function marca(s) { // firma pequeña, de un solo tono
-  if (s.wmPos === 'no') return; const medio = s.layout === 'doble' || s.layout === 'split', y = s.wmPos === 'arriba' ? 176 : s.layout === 'cuadro' ? 1476 : medio ? 1590 : 1500; const [p1, ...r] = s.wm1.trim().split(/\s+/), p2 = r.join(' ').toUpperCase(), k = s.wm2.trim(); if (!p1 && !logoImg && !k) return;
-  const f1 = F('Instrument Serif', 50, 400, true), f2 = F('Inter Tight', 21, 700), esKick = /^kick$/i.test(k) && kickClaro.naturalWidth, med = (f, t, sp) => { g.font = f; g.letterSpacing = sp + 'px'; const a = g.measureText(t).width; g.letterSpacing = '0px'; return a; };
-  const a1 = logoImg ? logoImg.width * 52 / logoImg.height : med(f1, (p1 || '').toLowerCase(), 0), a2 = logoImg || !p2 ? 0 : med(f2, p2, 6) + 12, ak = !k ? 0 : esKick ? 66 : med(f2, k.toUpperCase(), 4), sep = ak && (a1 + a2) ? 44 : 0; let x = W / 2 - (a1 + a2 + sep + ak) / 2;
-  g.save(); g.globalAlpha = .86; g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = CREMA;
-  if (logoImg) g.drawImage(logoImg, x, y - 38, a1, 52); else { g.font = f1; g.fillText((p1 || '').toLowerCase(), x, y); if (p2) { g.font = f2; g.letterSpacing = '6px'; g.fillText(p2, x + a1 + 12, y - 1); g.letterSpacing = '0px'; } } x += a1 + a2;
+  if (s.wmPos === 'no') return; const medio = s.layout === 'doble' || s.layout === 'split', y = s.wmPos === 'arriba' ? 176 : s.layout === 'cuadro' ? 1476 : s.layout === 'ancho' ? (s.subY > 1370 ? 1336 : 1436) : medio ? 1590 : 1500; const [p1, ...r] = s.wm1.trim().split(/\s+/), p2 = r.join(' ').toUpperCase(), k = s.wm2.trim(); if (!p1 && !logoImg && !k) return;
+  const nor = s.wmFont === 'normal', f1 = nor ? F('TikTok Sans', 31, 800) : F('Instrument Serif', 50, 400, true), f2 = nor ? f1 : F('Inter Tight', 21, 700), nom = nor ? (p1 || '').toUpperCase() : (p1 || '').toLowerCase(), se = nor ? 1 : 6, esKick = /^kick$/i.test(k) && kickClaro.naturalWidth, med = (f, t, sp) => { g.font = f; g.letterSpacing = sp + 'px'; const a = g.measureText(t).width; g.letterSpacing = '0px'; return a; };
+  const a1 = logoImg ? logoImg.width * 52 / logoImg.height : med(f1, nom, nor ? 1 : 0), a2 = logoImg || !p2 ? 0 : med(f2, p2, se) + 12, ak = !k ? 0 : esKick ? 66 : med(f2, k.toUpperCase(), 4), sep = ak && (a1 + a2) ? 44 : 0; let x = W / 2 - (a1 + a2 + sep + ak) / 2;
+  g.save(); g.globalAlpha = .86; g.shadowColor = nor ? 'rgba(0,0,0,.95)' : 'rgba(0,0,0,.55)'; g.shadowBlur = nor ? 10 : 14; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = CREMA; if (nor) { g.save(); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(0,0,0,.42)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.shadowColor = 'transparent'; g.translate(W / 2, y - 11); g.scale(250, 62); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); }
+  if (logoImg) g.drawImage(logoImg, x, y - 38, a1, 52); else { g.font = f1; if (nor) g.letterSpacing = '1px'; g.fillText(nom, x, y); g.letterSpacing = '0px'; if (p2) { g.font = f2; g.letterSpacing = se + 'px'; g.fillText(p2, x + a1 + 12, nor ? y : y - 1); g.letterSpacing = '0px'; } } x += a1 + a2;
   if (sep) { g.globalAlpha = .45; g.fillRect(x + sep / 2 - 3, y - 25, 1.5, 32); g.globalAlpha = .86; x += sep; }
   if (esKick) g.drawImage(kickClaro, x, y - 20, 66, 22); else if (k) { g.font = f2; g.letterSpacing = '4px'; g.fillText(k.toUpperCase(), x, y - 1); g.letterSpacing = '0px'; } g.restore();
 }
@@ -520,6 +562,9 @@ const EJ = 'no puede ser que me diga eso'.split(' ').map((w, i) => ({ w, s: i * 
 function subtitulos(s, t) {
   if (s.sub === 'no') return; if (s.muestra) t = 1; const ws = s.muestra ? EJ : words; if (!ws.length) return;
   const cs = chunks(ws, s.sub), n = cs.findIndex((c, i) => t >= c[0].s - .06 && t < Math.min(c[c.length - 1].e + .45, cs[i + 1] ? cs[i + 1][0].s - .06 : 1e9)); if (n < 0) return; const c = cs[n], fam = s.subFont;
+  if (SUBN.test(s.sub)) { const may = s.sub === 'mayus', b = { limpio: [70, 1.18], palabra: [80, 1.14], mayus: [94, 1.08] }[s.sub], w = (may && fam !== 'Instrument Serif' ? 'italic ' : '') + (fam === 'TikTok Sans' || fam === 'Montserrat' ? 800 : FW[fam] || 700), lim = w => w.replace(/[.;:,]+$/, '');
+    const C = componer(c.map((q, i) => ({ w: may ? lim(q.w).toUpperCase() : lim(q.w), it: false, k: i })), fam, b[0], w, 880, 2), i0 = c.reduce((n, q, i) => t >= q.s - .04 ? i : n, 0), u = Math.min(1, Math.max(0, (t - c[0].s + .06) / .12)), z = s.sub === 'limpio' ? 1 : 1 + .1 * (1 - u) ** 2;
+    g.save(); g.translate(W / 2, s.subY); g.scale(z, z); escribirN(C, 0, -(C.L.length - 1) * C.px * b[1], b[1], p => s.sub === 'limpio' ? '#fff' : may ? '#ffd83d' : p.k === i0 ? '#ffd83d' : '#fff', true); g.restore(); return; }
   const P = { editorial: [82, 600, 880, 1.06], cine: [54, 500, 860, 1.24], resalte: [76, 700, 900, 1.12], grande: [128, 800, 960, .98] }[s.sub] || [76, 600, 880, 1.1];
   let mayor = -1; if (s.sub === 'editorial') { let q = 4; c.forEach((w, i) => { const l = w.w.replace(/[^\p{L}]/gu, '').length; if (l > q) { q = l; mayor = i; } }); }
   const C = componer(c.map((w, i) => ({ w: s.sub === 'cine' ? w.w : w.w.replace(/[.;:]+$/, ''), it: i === mayor, k: i })), fam, P[0], FW[fam] === 600 ? P[1] : 0, P[2], 2), y0 = s.subY - (C.L.length - 1) * C.px * P[3];
@@ -579,7 +624,7 @@ function armarPlanos(pts, cf) {
 function camara(ruta, t) { let i = ruta.length - 1; while (i > 0 && ruta[i].t > t) i--; const b = ruta[i], a = ruta[i - 1]; if (!a) return b;
   const dx = Math.abs(b.x - a.x), T = dx > 0.2 ? 0 : 0.5, u = T ? Math.min(1, (t - b.t) / T) : 1, e = u * u * (3 - 2 * u); return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, w: a.w + (b.w - a.w) * e }; }
 function mejorEncuadre(base = 'noticia') { // recorte vertical si manda una cara; video completo si hay dos lejos o ninguna
-  const en = (caras || []).filter(k => k.t >= trimA() - 0.3 && k.t <= trimB() + 0.3); if (!en.length) return base; const n = en.length, cf = (base === 'cuadro' ? MARCO[2] : W) / ((base === 'cuadro' ? MARCO[3] : base === 'full' ? H : H - 400) * vid.videoWidth / vid.videoHeight);
+  const en = (caras || []).filter(k => k.t >= trimA() - 0.3 && k.t <= trimB() + 0.3); if (!en.length) return base; const n = en.length, cf = (base === 'cuadro' ? MARCO[2] : W) / ((base === 'cuadro' ? MARCO[3] : base === 'ancho' ? ANCHO[3] : base === 'full' ? H : H - 400) * vid.videoWidth / vid.videoHeight);
   const dos = en.filter(({ f }) => { if (f.length < 2) return false; const [a, b] = [...f].sort((p, q) => q.w - p.w); return b.w > a.w * 0.25 && Math.abs(a.x - b.x) + (a.w + b.w) / 2 > cf; }).length / n;
   return base === 'clasico' ? base : !ruta || en.filter(k => k.f.length).length / n < 0.35 || dos > 0.25 ? 'clasico' : base;
 }
@@ -598,8 +643,8 @@ function predecir(titular, dur, fecha, formato, caja, nc, cm) {
   let k = 0; modelo.tramos.forEach((q, i) => { if (p >= q[0]) k = i; }); return { x: Math.exp(modelo.pendiente * p), top: modelo.tramos[k][1] };
 }
 function prediccion() { // con lo que hay puesto ahora en el editor
-  const l = $('layout').value, en = (caras || []).filter(k => k.f.length), k = en[0], fmt = { cuadro: 'cuadrado', clasico: 'ancho', split: 'dividido', doble: 'dividido' }[l] || 'lleno';
-  return predecir(tit(), trimB() - trimA(), new Date(), fmt, /noticia|blanco/.test($('hookStyle').value) ? 1 : 0, k ? k.f.length : 0, k ? Math.min(0.6, Math.max(...k.f.map(q => q.w)) * (l === 'clasico' ? 1 : 1.6)) : 0);
+  const l = $('layout').value, en = (caras || []).filter(k => k.f.length), k = en[0], fmt = { cuadro: 'cuadrado', ancho: 'cuadrado', clasico: 'ancho', split: 'dividido', doble: 'dividido' }[l] || 'lleno';
+  return predecir(tit(), trimB() - trimA(), new Date(), fmt, /noticia|blanco|caja|negra/.test($('hookStyle').value) ? 1 : 0, k ? k.f.length : 0, k ? Math.min(0.6, Math.max(...k.f.map(q => q.w)) * (l === 'clasico' ? 1 : 1.6)) : 0);
 }
 
 // ---------- revisión antes de publicar
