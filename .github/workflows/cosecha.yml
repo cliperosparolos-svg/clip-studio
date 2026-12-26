@@ -1,0 +1,45 @@
+name: Cosecha de clips (30 al día)
+
+# Cada madrugada deja 30 clips en Drive, sacados de directos ya grabados: West 10, Lonche 5, Chanty 5, Mazza 5 y AuronPlay 5.
+# Las cantidades están en live/config.json ("cosecha").
+on:
+  schedule:
+    - cron: "11 9 * * *"   # 4:11 a. m. en Colombia, cuando el robot en vivo ya terminó
+  workflow_dispatch:
+    inputs:
+      cuota:
+        description: "Otra cantidad, por ejemplo westcol=3,chanty=2 (vacío = la de siempre)"
+        default: ""
+      probar:
+        description: "Solo prueba: un clip por canal"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cosecha
+  cancel-in-progress: false
+
+jobs:
+  cosecha:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
+      - run: pip install -q curl_cffi numpy yt-dlp
+      - name: Buscar, cortar y subir
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          DRIVE_WEBHOOK: ${{ secrets.DRIVE_WEBHOOK }}
+          CUOTA: ${{ inputs.cuota }}
+        run: python -u -m live.cosecha --cuota "$CUOTA" ${{ inputs.probar && '--probar' || '' }}
+      - name: Guardar lo ya usado
+        if: ${{ always() && !inputs.probar }}
+        run: |
+          [ -f data/cosecha.json ] || exit 0
+          git config user.name clip-studio-bot && git config user.email bot@users.noreply.github.com
+          git add data/cosecha.json && git commit -qm "Cosecha $(date -u +%F)" && git pull -q --rebase && git push || echo "sin cambios"
