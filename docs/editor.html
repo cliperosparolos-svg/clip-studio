@@ -3,141 +3,157 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Editor GIGA CLIPS</title>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&family=Anton&family=Oswald:wght@700&family=Bangers&family=TikTok+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<title>GIGA CLIPS · Sala de edición</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Instrument+Serif:ital@0;1&family=Barlow+Condensed:wght@600;700&family=TikTok+Sans:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0f1012;--card:#1a1b1f;--line:#2b2d33;--ink:#f1f1f1;--muted:#9a9ca3;--acc:#53fc18;--hot:#ffd400}
+:root{--bg:#151617;--panel:#1d1f20;--field:#282a2c;--line:#34373a;--ink:#f1eee7;--muted:#a3a29c;--acc:#f1eee7;--warm:#d9a066}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Montserrat,system-ui,sans-serif}
-header{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-header h1{font-size:19px;margin:0;font-weight:900}header span{color:var(--muted);font-size:13px}
-main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;padding:18px;max-width:1300px;margin:auto}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-.stage{position:sticky;top:10px;align-self:start}
-canvas#view{width:100%;aspect-ratio:9/16;background:#000;border-radius:14px;display:block}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
-.card h2{font-size:14px;margin:0 0 10px;font-weight:800}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
-label{font-size:13px;color:var(--muted)}
-button,select,input[type=text],input[type=password],textarea{font:inherit;font-size:14px;background:#24262c;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:40px}
-button{cursor:pointer;font-weight:700}button:hover{border-color:#555}
-button.main{background:var(--acc);color:#071;border-color:var(--acc)}
-button.sel{outline:2px solid var(--hot)}
-input[type=range]{width:100%;accent-color:var(--acc)}
-textarea{width:100%;min-height:90px}
-.tpls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.tpl{text-align:left;padding:10px}.tpl b{display:block}.tpl small{color:var(--muted);font-weight:600}
-.drop{border:2px dashed #3a3d44;border-radius:12px;padding:22px;text-align:center;color:var(--muted);cursor:pointer}
-.note{color:var(--muted);font-size:12px}
-.chips span{display:inline-block;background:#24262c;border-radius:99px;padding:3px 9px;margin:2px;font-size:12px}
-.sfx{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
-#bar{height:8px;background:#24262c;border-radius:9px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--acc)}
-:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
-.btnlink{display:inline-block;background:#53fc18;color:#000;font-weight:800;padding:10px 16px;border-radius:10px;text-decoration:none;cursor:pointer}
-#filtStrip{display:flex;gap:8px;overflow-x:auto;padding:6px 0 10px}#filtStrip button{flex:0 0 auto;padding:4px;border:2px solid transparent;font-size:11px;font-weight:600;width:80px}#filtStrip button.sel{border-color:#ffd400}#filtStrip canvas{display:block;width:68px;height:68px;border-radius:6px;margin:0 auto 4px;background:#000}
-#viewBox{position:relative}#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#777;font-weight:800;pointer-events:none}
-body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;opacity:.45}body.grabando .stage .card .row{opacity:1}
-#topExp{position:sticky;top:0;z-index:20;background:#0e0f11;border-bottom:1px solid var(--line);padding:8px 18px}#topExp .row{max-width:1264px;margin:0 auto}#topExp .note{margin:0}
-@media(min-width:901px){.stage{top:76px}canvas#view{width:auto;height:max(360px,calc(100vh - 270px));margin:0 auto}}
-#liveList{max-height:260px;overflow:auto}#liveList button{display:block;width:100%;text-align:left;margin:4px 0;font-weight:600}#liveList small{display:block;color:#999;font-weight:400}
-#audit:empty{display:none}#audit{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px}#audit b.t{display:block;font-size:15px;margin-bottom:6px}#audit div{margin:3px 0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 14px/1.5 "Inter Tight",system-ui,sans-serif}
+#topExp{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 20px}
+#topExp .row{max-width:1360px;margin:0 auto;gap:10px;flex-wrap:nowrap}
+.logo{font:italic 27px/1 "Instrument Serif",serif;margin:0;white-space:nowrap}.logo small{font:600 11px/1 "Inter Tight",sans-serif;letter-spacing:.24em;margin-left:7px}
+#expInfo{flex:1;text-align:right}
+#bar{height:2px;margin-top:10px;max-width:1360px;margin-inline:auto}#bar i{display:block;height:100%;width:0;background:var(--warm)}
+main{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:32px;padding:22px 20px 60px;max-width:1400px;margin:auto}
+.stage{position:sticky;top:86px;align-self:start}
+#viewBox{position:relative;width:fit-content;margin:0 auto}
+canvas#view{display:block;height:max(360px,calc(100vh - 262px));aspect-ratio:9/16;background:#000;border-radius:10px}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:#aaa8a1;pointer-events:none;font:italic 25px/1.2 "Instrument Serif",serif}
+nav{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 0 11px;color:var(--muted);font-size:15px;white-space:nowrap}
+nav button:hover{background:none;color:var(--ink)}nav button.sel{color:var(--ink);border-color:var(--ink);outline:0}
+.p{display:none}.p.on{display:block}
+h2{font-size:15px;font-weight:700;margin:26px 0 8px}.p>h2:first-child{margin-top:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:9px 0}
+label{color:var(--muted)}label:has(input[type=checkbox]){color:var(--ink);display:flex;gap:7px;align-items:center}
+button,select,input[type=text],input[type=password],textarea{font:inherit;font-weight:600;background:var(--field);color:var(--ink);border:1px solid transparent;border-radius:7px;padding:9px 13px;min-height:40px}
+input::placeholder,textarea::placeholder{color:#8f8e88}
+button{cursor:pointer}button:hover{background:#323538}button:disabled{opacity:.5}
+#export,.btnlink{background:var(--acc);color:#151617;font-weight:700;border-radius:7px;padding:10px 18px;text-decoration:none;white-space:nowrap}#export:hover,.btnlink:hover{background:#fff}
+.btnlink{background:var(--warm)}
+input[type=range]{flex:1;accent-color:var(--ink)}input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
+textarea{width:100%;min-height:100px;font-weight:500}
+.drop{border:1px dashed #55595c;border-radius:10px;padding:34px 20px;text-align:center;cursor:pointer;font-size:16px;font-weight:600}.drop small{color:var(--muted);font-weight:500;font-size:13px}.drop:hover{border-color:var(--ink)}
+.note{color:var(--muted);font-size:13px;margin:6px 0}
+.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:18px 14px}
+.tpl{background:none!important;padding:0;text-align:left;border:0;border-radius:8px}
+.tpl canvas{display:block;width:100%;aspect-ratio:9/16;border-radius:8px;background:#000;margin-bottom:8px}
+.tpl.sel canvas{outline:2px solid var(--ink);outline-offset:3px}.tpl b{display:block;font-size:15px}.tpl small{color:var(--muted);font-weight:500;line-height:1.35;display:block}
+#filtStrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+#filtStrip button{background:none;padding:0;text-align:left;font-size:13px;border:0}#filtStrip canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:6px;background:#000;margin-bottom:5px}#filtStrip button.sel canvas{outline:2px solid var(--ink);outline-offset:2px}
+.sfx{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+#liveList{max-height:420px;overflow:auto}#liveList button{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:11px 2px;color:var(--ink);font-size:14px}#liveList button:hover{background:var(--panel)}#liveList small{display:block;color:var(--muted);font-weight:500}
+#audit:empty{display:none}#audit{background:var(--panel);border-radius:10px;padding:14px 16px;margin-top:12px}#audit b.t{display:block;font-size:16px;margin-bottom:6px}#audit div{margin:4px 0;color:#cfcdc6}
+:focus-visible{outline:2px solid var(--warm);outline-offset:2px}a{color:var(--ink)}
+body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;opacity:.45}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.stage{position:static}canvas#view{height:auto;width:min(100%,330px)}#topExp .row{flex-wrap:wrap}#expInfo{text-align:left;flex-basis:100%}}
 </style>
 </head>
 <body>
-<header><h1>Editor GIGA CLIPS</h1><span>Sube el clip recortado, elige una plantilla, ajusta y descarga. Todo pasa en tu navegador.</span></header>
-<div id="topExp"><div class="row"><button class="main" id="export">🎬 Exportar video</button><select id="calidad" title="Peso del video"><option value="3.5">Peso: ligero (≈27 MB por minuto)</option><option value="5" selected>Peso: equilibrado (≈38 MB por minuto)</option><option value="8">Peso: máxima calidad (≈60 MB por minuto)</option></select><a class="main btnlink" id="dl" style="display:none">⬇ Descargar video</a><span id="expInfo" class="note"></span></div><div id="bar"><i></i></div></div>
+<div id="topExp"><div class="row"><h1 class="logo">giga<small>CLIPS</small></h1><span id="expInfo" class="note"></span><select id="calidad" title="Peso del video"><option value="4">Ligero · 30 MB/min</option><option value="6" selected>Equilibrado · 45 MB/min</option><option value="10">Máxima calidad · 75 MB/min</option></select><button id="export">Exportar video</button><a class="btnlink" id="dl" style="display:none">Descargar video</a></div><div id="bar"><i></i></div></div>
 <main>
 <div class="stage">
-  <div id="viewBox"><canvas id="view" width="1080" height="1920"></canvas><div id="empty">Sube un clip para empezar</div></div>
-  <div class="row"><button id="play">▶ Reproducir</button><input id="seek" type="range" min="0" max="1000" value="0" style="flex:1"></div>
+  <div id="viewBox"><canvas id="view" width="1080" height="1920"></canvas><div id="empty">Suba un clip para empezar</div></div>
+  <div class="row"><button id="play">▶ Reproducir</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posición"></div>
   <div class="row"><label>Inicio <b id="tA">0.0</b> s</label><input id="trimA" type="range" min="0" max="1000" value="0"></div>
   <div class="row"><label>Fin <b id="tB">0.0</b> s</label><input id="trimB" type="range" min="0" max="1000" value="1000"></div>
 </div>
 <div>
-  <div class="card"><div class="drop" id="drop">Arrastra aquí tu clip o haz clic para elegirlo<br><small>MP4 o MOV, idealmente de 15 a 45 segundos</small></div><input type="file" id="file" accept="video/*" hidden>
-    <div class="row"><label><input type="checkbox" id="autoOn" checked> ✨ Edición automática al subir</label><button id="autoRedo">Rehacer edición automática</button></div>
-    <p class="note" id="autoStatus">Suba un clip: sigo la cara, dejo la mejor parte, pongo subtítulos, titular y descripción, y le digo si vale la pena publicarlo. Después cambie lo que quiera.</p>
-    <div id="audit"></div></div>
-  <div class="card" id="liveCard"><h3>📥 Clips en vivo (Kick)</h3>
-    <p class="note">El robot graba los directos de West y Chanty. Cuando el chat se ríe, una IA busca el chiste, lo califica de 0 a 100 y solo guarda los que pasan de 65. Toque uno para editarlo.</p>
-    <div class="row"><button id="liveLoad">Ver clips nuevos</button><button id="liveCfg">⚙️ Enlace del Drive</button><a id="liveFolder" class="note" target="_blank" style="display:none">Abrir carpeta en Drive</a></div>
-    <div id="liveList" class="note"></div></div>
+  <nav id="tabs"><button data-p="clip" class="sel">Clip</button><button data-p="estilo">Plantilla</button><button data-p="texto">Titular</button><button data-p="sub">Subtítulos</button><button data-p="imagen">Color y cámara</button><button data-p="marca">Marca</button><button data-p="sonido">Sonido</button></nav>
 
-  <div class="card"><h2>1 · Plantilla</h2><div class="tpls" id="tpls"></div>
-    <p class="note">Basadas en tus 66 videos de GIGA CLIPS y en @colclips___ (482K) y @wcol_clipss (201K). Tus 3 videos de más de 25K son de West, Mazza y Lonche; las cuentas grandes usan un titular tipo noticia (quién hizo qué) en una caja blanca.</p></div>
+  <section class="p on" data-p="clip">
+    <div class="drop" id="drop">Arrastre su clip aquí o haga clic para elegirlo<br><small>MP4 o MOV</small></div><input type="file" id="file" accept="video/*" hidden>
+    <div class="row"><label><input type="checkbox" id="autoOn" checked> Edición automática al subir</label><button id="autoRedo">Rehacer edición</button></div>
+    <p class="note" id="autoStatus">Al subirlo, sigo las caras, dejo la mejor parte, pongo titular y subtítulos, y le digo si vale la pena publicarlo.</p>
+    <div id="audit"></div>
+    <div id="despega"></div>
+    <h2>Clips en vivo</h2>
+    <p class="note">Lo que el robot sacó de los directos de West, Chanty y Lonche.</p>
+    <div class="row"><button id="liveLoad">Ver clips nuevos</button><button id="liveCfg">Enlace del Drive</button><a id="liveFolder" class="note" target="_blank" style="display:none">Abrir carpeta en Drive</a></div>
+    <div id="liveList" class="note"></div>
+    <h2>Descripción para TikTok</h2><textarea id="caption"></textarea><button id="copyCap">Copiar</button>
+  </section>
 
-  <div class="card"><h2>2 · Gancho (texto de arriba)</h2>
-    <input type="text" id="hook" placeholder="Ej: Mazza opaca a Chanty 😳" style="width:100%">
-    <div class="row"><select id="hookStyle"><option value="noticia">Titular tipo noticia</option><option value="meme">Meme: letra blanca sobre el clip</option><option value="blanco">Caja blanca</option><option value="negro">Caja negra</option><option value="rojo">Caja roja</option><option value="amarillo">Amarillo con borde</option><option value="lonche">Lonche: letras blancas en la mitad</option></select><select id="hookFont"><option value="TikTok Sans" selected>Letra: TikTok (nativa)</option><option value="Montserrat">Letra: Montserrat Black (viral)</option><option value="Anton">Letra: Anton (impacto)</option><option value="Bangers">Letra: Bangers (cómica)</option><option value="Oswald">Letra: Oswald (Lonche)</option></select>
+  <section class="p" data-p="estilo"><div class="tpls" id="tpls"></div></section>
+
+  <section class="p" data-p="texto">
+    <input type="text" id="hook" placeholder="Mazza opaca a *Chanty*" style="width:100%;font-size:18px">
+    <p class="note">Quién hizo qué, en una frase. Ponga entre *asteriscos* lo que quiera en cursiva; si no, resalto el final.</p>
+    <div class="row"><select id="hookStyle"><option value="editorial">Editorial</option><option value="noticia">Tarjeta</option><option value="meme">Sobre el video</option><option value="lonche">En la mitad</option></select><select id="hookFont"><option value="Inter Tight">Inter Tight</option><option value="Instrument Serif">Instrument Serif</option><option value="Barlow Condensed">Barlow Condensed</option><option value="TikTok Sans">TikTok Sans</option></select>
     <label><input type="checkbox" id="hookAll" checked> Todo el clip</label></div>
-    <p class="note">Fórmula de las cuentas grandes: quién + qué pasó, en una frase ("WestCOL le hace un regalo a Sami", "La katana tiene miedo de Leandro").</p></div>
+  </section>
 
-  <div class="card"><h2>3 · Subtítulos</h2>
-    <div class="row"><select id="subStyle"><option value="karaoke">Karaoke amarillo</option><option value="grande">MAYÚSCULAS grandes</option><option value="caja">Caja roja</option><option value="minimal">Mínimo blanco</option><option value="no">Sin subtítulos</option></select><select id="subFont"><option value="TikTok Sans">Letra: TikTok (nativa)</option><option value="Montserrat" selected>Letra: Montserrat Black (viral)</option><option value="Anton">Letra: Anton (impacto)</option><option value="Bangers">Letra: Bangers (cómica)</option><option value="Oswald">Letra: Oswald (Lonche)</option></select>
-      <label>Altura</label><input type="range" id="subY" min="600" max="1650" value="1380" style="width:140px"></div>
-    <div class="row"><input type="password" id="key" placeholder="Clave de Groq (se guarda solo en este navegador)" style="flex:1"><button id="auto">✨ Subtítulos automáticos</button></div>
-    <textarea id="subs" placeholder="O escribe aquí lo que dicen y se reparte solo en el tiempo"></textarea>
-    <p class="note" id="subInfo">La transcripción automática usa tu clave gratuita de Groq (console.groq.com → API Keys).</p></div>
+  <section class="p" data-p="sub">
+    <div class="row"><select id="subStyle"><option value="editorial">Editorial</option><option value="cine">Cine</option><option value="resalte">Palabra activa</option><option value="grande">Grande</option><option value="no">Sin subtítulos</option></select><select id="subFont"><option value="Inter Tight">Inter Tight</option><option value="Instrument Serif">Instrument Serif</option><option value="Barlow Condensed">Barlow Condensed</option><option value="TikTok Sans">TikTok Sans</option></select>
+      <label>Altura</label><input type="range" id="subY" min="600" max="1650" value="1330"></div>
+    <div class="row"><input type="password" id="key" placeholder="Clave de Groq (se guarda solo en este navegador)" style="flex:1"><button id="auto">Subtítulos automáticos</button></div>
+    <textarea id="subs" placeholder="O escriba aquí lo que dicen"></textarea>
+    <p class="note" id="subInfo"></p>
+  </section>
 
-  <div class="card"><h2>4 · Imagen</h2>
-    <div class="row"><label>Encuadre</label><select id="layout"><option value="cuadro">Cuadrado sobre fondo negro (el de los más virales)</option><option value="noticia">Noticia: franja negra arriba y video lleno</option><option value="clasico">Clásico: video al centro, fondo negro</option><option value="blur">Video al centro, fondo desenfocado</option><option value="full">Pantalla completa (recorte vertical)</option><option value="doble">Doble: acercamiento arriba, plano abierto abajo</option><option value="split">Dividido: clip arriba, imagen abajo</option></select></div>
-    <div id="imgRow" style="display:none"><div class="row"><button id="imgBtn">🖼 Importar imagen de abajo</button><input type="file" id="imgFile" accept="image/*" hidden><button id="imgDel" style="display:none">Quitar</button><span class="note" id="imgInfo">JPG o PNG. Sin imagen, abajo sale el mismo video desenfocado.</span></div>
-    <div class="row"><label>Imagen</label><select id="imgFit"><option value="cover">Llenar la mitad (recorta)</option><option value="contain">Mostrarla completa</option></select><label>Moverla</label><input type="range" id="imgPos" min="0" max="100" value="50" style="width:140px"></div></div>
-    <div class="row" id="panRow"><label><input type="checkbox" id="seguir" checked> 🎯 Seguir la cara</label><label>Mover a mano</label><input type="range" id="pan" min="0" max="100" value="50"></div>
-    <div class="row"><label>Filtro</label><select id="filter"><option value="none">Ninguno</option><option value="viva">Viva</option><option value="calida">Cálida</option><option value="cine">Cine</option><option value="fria">Fría</option><option value="bn">Blanco y negro</option><option value="retro">Retro</option><option value="atardecer">Atardecer</option><option value="sueno">Sueño</option><option value="rosado">Rosado</option><option value="turquesa">Turquesa</option><option value="mate">Mate</option><option value="neon">Neón</option><option value="dorado">Dorado</option><option value="noir">Noir</option></select></div>
-    <div id="filtStrip"></div>
-    <div class="row"><label>Zoom</label><select id="zoom"><option value="no">Sin zoom</option><option value="golpe">Golpe en los gritos y risas</option><option value="lento">Acercamiento lento</option></select>
-      <label><input type="checkbox" id="shake"> Sacudida en los golpes</label></div>
-    <div class="row"><label><input type="checkbox" id="progress" checked> Barra de progreso</label></div></div>
+  <section class="p" data-p="imagen">
+    <h2>Color</h2><select id="filter" hidden></select><div id="filtStrip"></div>
+    <div class="row"><label><input type="checkbox" id="viva" checked> Color que cambia con la escena</label></div>
+    <h2>Cámara</h2>
+    <div class="row"><select id="zoom"><option value="cine">Cámara de cine, siempre en movimiento</option><option value="lento">Acercamiento lento</option><option value="golpe">Acento en gritos y risas</option><option value="no">Quieta</option></select>
+      <label><input type="checkbox" id="shake"> Sacudida</label></div>
+    <h2>Encuadre</h2>
+    <div class="row"><select id="layout"><option value="full">Pantalla completa</option><option value="cuadro">Marco</option><option value="noticia">Video con franja arriba</option><option value="clasico">Video completo, sin recortar</option><option value="doble">Dos tomas</option><option value="split">Clip arriba, imagen abajo</option></select></div>
+    <div class="row" id="abajoRow"><label>Toma de abajo</label><select id="abajo"><option value="auto">Automática</option><option value="persona">Sigue a la otra persona</option><option value="abierto">Plano abierto en movimiento</option><option value="detalle">Detalle del rostro</option></select></div>
+    <div id="imgRow" style="display:none"><div class="row"><button id="imgBtn">Importar imagen de abajo</button><input type="file" id="imgFile" accept="image/*" hidden><button id="imgDel" style="display:none">Quitar</button><span class="note" id="imgInfo">JPG o PNG.</span></div>
+    <div class="row"><select id="imgFit"><option value="cover">Llenar la mitad</option><option value="contain">Mostrarla completa</option></select><label>Moverla</label><input type="range" id="imgPos" min="0" max="100" value="50"></div></div>
+    <div class="row" id="panRow"><label><input type="checkbox" id="seguir" checked> Seguir la cara</label><label>Mover a mano</label><input type="range" id="pan" min="0" max="100" value="50"></div>
+    <div class="row"><label><input type="checkbox" id="progress"> Línea de progreso</label></div>
+  </section>
 
-  <div class="card"><h2>5 · Marca de agua</h2>
+  <section class="p" data-p="marca">
     <div class="row"><input type="text" id="wm1" value="GIGA CLIPS" style="flex:1"><input type="text" id="wm2" value="KICK" style="flex:1"></div>
-    <div class="row"><label>Logo propio (PNG, opcional)</label><input type="file" id="logo" accept="image/png,image/*"></div>
-    <div class="row"><label>Posición</label><select id="wmPos"><option value="kick">Logo arriba a la izquierda y KICK grande abajo</option><option value="arriba">Arriba, bajo el gancho</option><option value="abajo">Abajo del video</option></select></div></div>
+    <div class="row"><label>Posición</label><select id="wmPos"><option value="abajo">Abajo, al centro</option><option value="arriba">Arriba, al centro</option><option value="no">Sin marca</option></select></div>
+    <div class="row"><label>Logo propio en PNG</label><input type="file" id="logo" accept="image/png,image/*"></div>
+  </section>
 
-  <div class="card"><h2>6 · Sonidos sin copyright</h2>
-    <div class="row"><label>Música de fondo</label><select id="music"><option value="no">Ninguna</option><option value="trap">Trap suave</option><option value="tension">Tensión</option><option value="feliz">Divertida</option></select>
-      <label>Volumen</label><input type="range" id="musicVol" min="0" max="100" value="18" style="width:120px"></div>
+  <section class="p" data-p="sonido">
+    <div class="row"><label>Música de fondo</label><select id="music"><option value="no">Ninguna</option><option value="trap">Trap suave</option><option value="tension">Tensión</option><option value="feliz">Divertida</option></select><label>Volumen</label><input type="range" id="musicVol" min="0" max="100" value="18"></div>
     <div class="row"><select id="sfxType"><option value="whoosh">Whoosh</option><option value="impacto">Impacto</option><option value="boom">Boom bajo</option><option value="ding">Ding</option><option value="pop">Pop</option><option value="alarma">Alarma</option></select>
-      <button id="addSfx">+ Añadir en el segundo actual</button><button id="testSfx">Escuchar</button></div>
+      <button id="addSfx">Añadir en el segundo actual</button><button id="testSfx">Escuchar</button></div>
     <div id="sfxList"></div>
-    <p class="note">Los sonidos y la música se generan aquí mismo, así que no tienen derechos de autor. Si usas un sonido en tendencia de TikTok, agrégalo en la app al subir el video, al 5–10 %.</p></div>
-
-  <div class="card"><h2>Descripción sugerida para TikTok</h2><textarea id="caption"></textarea><button id="copyCap">Copiar</button>
-    <p class="note">Publica entre 1:00 y 4:00 p. m. (tu mejor franja: mediana de 1.030–1.420 vistas). Las cuentas grandes usan solo el titular y 2–4 hashtags con nombres; agrega el llamado a seguir para llegar a 100 seguidores.</p></div>
+    <p class="note">Se generan aquí mismo, así que no tienen derechos de autor.</p>
+  </section>
 </div>
 </main>
 <script>
 let audioBuf = null;
 {
 const $ = id => document.getElementById(id);
-const W = 1080, H = 1920, cv = $('view'), g = cv.getContext('2d');
+const W = 1080, H = 1920, cv = $('view'); let g = cv.getContext('2d');
 const vid = document.createElement('video'); vid.playsInline = true; vid.crossOrigin = 'anonymous';
-const small = document.createElement('canvas'); small.width = 54; small.height = 96; const sg = small.getContext('2d');
 let words = [], peaks = [], sfx = [], logoImg = null, dur = 0, actx = null, srcNode = null, master = null, musicNode = null, exporting = false, capturing = false;
 const S = () => ({ hook: $('hook').value, hookStyle: $('hookStyle').value, hookAll: $('hookAll').checked, hookFont: $('hookFont').value, subFont: $('subFont').value, sub: $('subStyle').value, subY: +$('subY').value,
-  layout: $('layout').value, imgFit: $('imgFit').value, imgPos: +$('imgPos').value / 100, pan: +$('pan').value / 100, seguir: $('seguir').checked, filter: $('filter').value, zoom: $('zoom').value, shake: $('shake').checked, progress: $('progress').checked,
+  layout: $('layout').value, abajo: $('abajo').value, imgFit: $('imgFit').value, imgPos: +$('imgPos').value / 100, pan: +$('pan').value / 100, seguir: $('seguir').checked, filter: $('filter').value, viva: $('viva').checked, zoom: $('zoom').value, shake: $('shake').checked, progress: $('progress').checked,
   wm1: $('wm1').value, wm2: $('wm2').value, wmPos: $('wmPos').value, music: $('music').value, musicVol: +$('musicVol').value / 100 });
+const ajustes = o => { const { subStyle, ...r } = o; return { ...r, sub: subStyle }; };
+$('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { document.querySelectorAll('.p').forEach(p => p.classList.toggle('on', p.dataset.p === b.dataset.p)); $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); minis(); });
+const tit = () => $('hook').value.replace(/\*/g, '').trim();
 const trimA = () => +$('trimA').value / 1000 * dur, trimB = () => Math.max(trimA() + 1, +$('trimB').value / 1000 * dur);
 
-// ---------- plantillas (a partir de lo que más vistas te dio)
+// ---------- plantillas
+const T = (n, d, o) => ({ n, d, set: { hookStyle: 'editorial', hookFont: 'Inter Tight', subStyle: 'editorial', subFont: 'Inter Tight', subY: 1330, layout: 'full', filter: 'cine', viva: true, zoom: 'cine', shake: false, music: 'no', ...o }, sfx: [] });
 const TPL = {
-  cuadro: { n: 'Cuadrado viral (ColClips)', d: 'Clip cuadrado sobre negro, titular en caja blanca y KICK abajo: así van 5 de los 6 videos más vistos de @colclips___', set: { hookStyle: 'noticia', hookFont: 'TikTok Sans', subStyle: 'minimal', subY: 1310, layout: 'cuadro', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
-  meme: { n: 'Meme (Wcol)', d: '«Yo cuando…» en letra blanca sobre el clip cuadrado, como los más vistos de @wcol_clipss', set: { hookStyle: 'meme', hookFont: 'TikTok Sans', subStyle: 'minimal', subY: 1310, layout: 'cuadro', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
-  noticia: { n: 'Noticia llena', d: 'Titular en caja blanca y video a pantalla llena', set: { hookStyle: 'noticia', subStyle: 'karaoke', subY: 1290, layout: 'noticia', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
-  lonche: { n: 'Doble (Lonche)', d: 'Primer plano arriba, plano abierto abajo y titular en la mitad, como @lonchediario', set: { hookStyle: 'lonche', hookFont: 'Oswald', subStyle: 'minimal', subY: 1640, layout: 'doble', filter: 'viva', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] },
-  split: { n: 'Dividido', d: 'Clip arriba y tu imagen abajo', set: { hookStyle: 'blanco', subStyle: 'karaoke', subY: 790, layout: 'split', filter: 'viva', zoom: 'golpe', shake: false, music: 'no', wmPos: 'kick' }, sfx: [['whoosh', 0]] },
-  viral: { n: 'Viral West', d: 'Como tus 58K: texto arriba, video al centro', set: { hookStyle: 'blanco', subStyle: 'karaoke', subY: 1380, layout: 'clasico', filter: 'viva', zoom: 'golpe', shake: false, music: 'no', wmPos: 'kick' }, sfx: [['whoosh', 0]] },
-  pelea: { n: 'Pelea / drama', d: 'Pantalla completa, golpes y sacudida', set: { hookStyle: 'rojo', subStyle: 'grande', subY: 1380, layout: 'full', filter: 'cine', zoom: 'golpe', shake: true, music: 'tension', wmPos: 'kick' }, sfx: [['boom', 0]], peakSfx: 'impacto' },
-  risa: { n: 'Risa', d: 'Fondo desenfocado, subtítulo limpio', set: { hookStyle: 'amarillo', subStyle: 'minimal', subY: 1380, layout: 'blur', filter: 'calida', zoom: 'lento', shake: false, music: 'feliz', wmPos: 'kick' }, sfx: [['pop', 0]], peakSfx: 'ding' },
-  limpio: { n: 'Limpio', d: 'Solo subtítulos y marca', set: { hookStyle: 'negro', subStyle: 'karaoke', subY: 1380, layout: 'clasico', filter: 'none', zoom: 'no', shake: false, music: 'no', wmPos: 'kick' }, sfx: [] }
+  cine: T('Cine', 'Pantalla completa que sigue la cara', {}),
+  cuadro: T('Estudio', 'Clip en un marco, con el titular afuera', { layout: 'cuadro', filter: 'pelicula', subStyle: 'resalte', subY: 1320 }),
+  lonche: T('Dos tomas', 'Dos cámaras: cada una sigue a una persona', { layout: 'doble', hookStyle: 'lonche', filter: 'cine', subStyle: 'cine', subY: 1500 }),
+  noticia: T('Titular', 'Tarjeta blanca, para contar qué pasó', { hookStyle: 'noticia', filter: 'natural', subStyle: 'resalte' }),
+  meme: T('Momento', 'Para los «Yo cuando…»', { layout: 'cuadro', hookStyle: 'meme', filter: 'pelicula', subStyle: 'cine', subY: 1330 }),
+  tension: T('Tensión', 'Plomo, letra grande y acentos en los gritos', { filter: 'plomo', subStyle: 'grande', subY: 1340, zoom: 'golpe' }),
+  retrato: T('Blanco y negro', 'Para una frase fuerte', { filter: 'plata', hookFont: 'Instrument Serif', subStyle: 'cine', subFont: 'Instrument Serif', subY: 1360, zoom: 'lento' }),
+  completo: T('Plano completo', 'Se ve toda la escena, sin recortar', { layout: 'clasico', filter: 'pelicula', subStyle: 'resalte', subY: 1390 }),
+  split: T('Con imagen', 'Clip arriba y su imagen abajo', { layout: 'split', hookStyle: 'lonche', filter: 'natural', subStyle: 'cine', subY: 1500 })
 };
-$('tpls').innerHTML = Object.entries(TPL).map(([k, t]) => `<button class="tpl" data-k="${k}"><b>${t.n}</b><small>${t.d}</small></button>`).join('');
+$('tpls').innerHTML = Object.entries(TPL).map(([k, t]) => `<button class="tpl" data-k="${k}"><canvas width="324" height="576"></canvas><b>${t.n}</b><small>${t.d}</small></button>`).join('');
 function applyTpl(k) {
   const t = TPL[k];
   for (const [f, v] of Object.entries(t.set)) { const e = $(f === 'subStyle' ? 'subStyle' : f); if (!e) continue; if (e.type === 'checkbox') e.checked = v; else e.value = v; }
   sfx = t.sfx.map(([type, at]) => ({ type, at }));
-  if (t.peakSfx) peaks.slice(0, 2).forEach(p => sfx.push({ type: t.peakSfx, at: p }));
   document.querySelectorAll('.tpl').forEach(b => b.classList.toggle('sel', b.dataset.k === k));
   renderSfx(); updateMusic(); updRows();
 }
@@ -152,11 +168,11 @@ $('file').onchange = e => { const f = e.target.files[0]; if (f) load(f); };
 let fileRef = null;
 async function load(f, meta) {
   if (exporting) return; vid.pause(); dur = 0; autoNote('⏳ Abriendo el clip…'); $('dl').style.display = 'none'; $('expInfo').textContent = '';
-  fileRef = f; audioBuf = null; liveMeta = meta || null; juicio = null; segs = []; caras = null; ruta = null; luz = 0; subirLuz = 1; $('audit').innerHTML = ''; $('seguir').checked = true; $('pan').value = 50; vid.src = URL.createObjectURL(f); words = []; $('subs').value = '';
+  fileRef = f; audioBuf = null; liveMeta = meta || null; juicio = null; segs = []; caras = null; ruta = rutaB = null; luz = 0; subirLuz = 1; $('audit').innerHTML = ''; $('seguir').checked = true; $('pan').value = 50; vid.src = URL.createObjectURL(f); words = []; $('subs').value = '';
   const ok = await new Promise(r => { vid.onloadedmetadata = () => r(true); vid.onerror = () => r(false); });
   if (!ok || !vid.videoWidth) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); $('empty').style.display = ''; $('empty').textContent = 'No se pudo leer el video'; return autoNote('❌ Chrome no puede leer este video (suele pasar con MOV o HEVC de iPhone). Conviértelo a MP4 (H.264) y súbelo otra vez.'); }
   $('empty').style.display = 'none';
-  dur = vid.duration; $('drop').innerHTML = `✅ ${f.name.replace(/[<>&]/g, '')} · ${dur.toFixed(1)} s<br><small>Clic para cambiar</small>`;
+  dur = vid.duration; $('drop').innerHTML = `${f.name.replace(/[<>&]/g, '')} · ${dur.toFixed(1)} s<br><small>Clic para cambiar</small>`;
   $('trimA').value = 0; $('trimB').value = 1000; vid.currentTime = 0; updTrim();
   try { // picos de volumen para zooms y sonidos
     const ab = await f.arrayBuffer(); const oc = new OfflineAudioContext(1, 44100, 44100);
@@ -165,7 +181,7 @@ async function load(f, meta) {
     const thr = [...rms].sort((a, b) => a - b)[Math.floor(rms.length * 0.93)] || 1; peaks = []; let last = -9;
     rms.forEach((v, i) => { const t = i / 10; if (v >= thr && t - last > 2.5) { peaks.push(t); last = t; } });
   } catch (e) { peaks = []; }
-  if (!document.querySelector('.tpl.sel')) applyTpl('cuadro');
+  if (!document.querySelector('.tpl.sel')) applyTpl('cine');
   makeCaption();
   if ($('autoOn').checked) autoEdit(); else buscarCaras().then(revisar).catch(() => { });
 }
@@ -300,7 +316,7 @@ function autoNote(t) { $('autoStatus').innerHTML = t; }
 async function autoEdit() { if (exporting) return; const f = fileRef; while (autoBusy) await new Promise(r => setTimeout(r, 200)); if (fileRef !== f || exporting) return; autoBusy = true; try { await autoEditRun(); } finally { autoBusy = false; } }
 let aprendido = null; fetch('aprendido.json?' + Date.now()).then(r => r.ok ? r.json() : null).then(j => { aprendido = j; }).catch(() => { });
 function sortearPlantilla() { // usa más la que va ganando en TikTok, sin dejar de probar las otras (Thompson sampling)
-  const p = Object.entries((aprendido && aprendido.plantillas) || {}).filter(([k]) => TPL[k]); if (!p.some(([k]) => k === 'cuadro')) p.push(['cuadro', { peso: 0.6 }]);
+  const q = (aprendido && aprendido.plantillas) || {}, p = Object.entries('cine' in q ? q : { cine: { peso: 1 }, cuadro: { peso: 1 }, noticia: { peso: 1 } }).filter(([k]) => TPL[k] && k !== 'lonche');
   let x = Math.random() * p.reduce((n, [, v]) => n + v.peso, 0); for (const [k, v] of p) { x -= v.peso; if (x <= 0) return k; } return p[0][0];
 }
 async function autoEditRun() {
@@ -321,14 +337,15 @@ async function autoEditRun() {
     updTrim(); if (a > 0.6 || dur - b > 0.8) done.push(`dejé la mejor parte (${(trimB() - trimA()).toFixed(0)} s)`); vid.currentTime = trimA();
   }
   await pc; if (fileRef !== mio) return;
-  const h = $('hook').value, tpl = split ? 'split' : /^(yo |cuando |mood|pov|t[uú] cuando|el socio y yo)/i.test(h.trim()) ? 'meme' : sortearPlantilla(); applyTpl(tpl); $('hook').value = h; // el titular en caja blanca es el formato de las cuentas grandes
-  if (!split) { const l = mejorEncuadre(TPL[tpl].set.layout === 'cuadro' ? 'cuadro' : 'noticia'); $('layout').value = l; if (luz && luz < 45) $('filter').value = 'none'; updRows(); done.push(l !== 'clasico' ? (ruta ? 'encuadre siguiendo la cara' : 'encuadre al centro') : 'video completo, para que se vean todos'); }
+  const h = $('hook').value, meme = /^(yo |cuando |mood|pov|t[uú] cuando|el socio y yo)/i.test(h.trim()); let tpl = split ? 'split' : meme ? 'meme' : sortearPlantilla();
+  if (!split) { const l = mejorEncuadre(TPL[tpl].set.layout); if (l === 'clasico') tpl = rutaB && !meme ? 'lonche' : 'completo'; done.push(tpl === 'lonche' ? 'dos tomas, una por persona' : tpl === 'completo' ? 'plano completo, para que se vean todos' : ruta ? 'encuadre siguiendo la cara' : 'encuadre al centro'); }
+  applyTpl(tpl); $('hook').value = h; updRows();
   if (segs.length && segs.reduce((n, k) => n + k.c, 0) / segs.length < -0.95) { $('subStyle').value = 'no'; done.push('sin subtítulos, porque el audio no se entiende bien'); }
-  if (!$('hook').value.trim()) $('hook').value = 'Escriba aquí quién hizo qué';
+  if (!tit()) $('hook').value = 'Escriba aquí quién hizo qué';
   makeCaption(); revisar(); done.unshift('plantilla ' + TPL[tpl].n);
   autoNote('✅ Edición automática: ' + done.join(' · ') + '. Mire la revisión de abajo y dele ▶.' +
     (hasKey && aiError ? '<br>⚠️ La IA no pudo calificar el clip (' + aiError.replace(/[<>&]/g, '') + ').' : '') +
-    (hasKey ? '' : '<br>⚠️ Para subtítulos, titular y calificación automáticos, pegue una vez su clave de Groq en la sección 3 y toque «Rehacer edición automática».'));
+    (hasKey ? '' : '<br>⚠️ Para subtítulos, titular y calificación automáticos, pegue una vez su clave de Groq en Subtítulos y toque «Rehacer edición».'));
 }
 $('autoRedo').onclick = () => { if (!fileRef) return autoNote('Primero sube un clip.'); autoEdit(); };
 function alertNote(t) { $('subInfo').textContent = t; }
@@ -337,73 +354,189 @@ $('subs').oninput = () => { // corrige palabras manteniendo tiempos; si cambia l
   if (words.length === toks.length) words = words.map((w, i) => ({ ...w, w: toks[i] }));
   else { const a = trimA(), span = (trimB() - a) / Math.max(toks.length, 1); words = toks.map((w, i) => ({ w, s: a + i * span, e: a + (i + 0.85) * span })); }
 };
-function chunks() { const out = []; let cur = []; const per = { grande: 2, karaoke: 3, caja: 4, minimal: 5 }[S().sub] || 3;
-  for (const w of words) { if (cur.length && (cur.length >= per || w.s - cur[cur.length - 1].e > 0.5 || /[.,!?]$/.test(cur[cur.length - 1].w))) { out.push(cur); cur = []; } cur.push(w); }
+function chunks(ws = words, est = S().sub) { const out = []; let cur = []; const per = { grande: 2, editorial: 4, resalte: 5, cine: 8 }[est] || 4, let2 = { grande: 15, editorial: 26, resalte: 34, cine: 46 }[est] || 28;
+  for (const w of ws) { if (cur.length && (cur.length >= per || cur.reduce((n, q) => n + q.w.length + 1, 0) + w.w.length > let2 || w.s - cur[cur.length - 1].e > 0.6 || /[.!?]$/.test(cur[cur.length - 1].w))) { out.push(cur); cur = []; } cur.push(w); }
   if (cur.length) out.push(cur); return out; }
 
-// ---------- dibujo
-const FILTERS = { none: 'none', viva: 'contrast(1.15) saturate(1.35)', calida: 'sepia(0.18) saturate(1.2) contrast(1.05)', cine: 'contrast(1.2) saturate(0.85) brightness(0.95)', fria: 'hue-rotate(-12deg) saturate(1.1) contrast(1.08)', bn: 'grayscale(1) contrast(1.2)',
-  retro: 'sepia(0.35) contrast(0.95) saturate(1.15) brightness(1.05)', atardecer: 'saturate(1.3) contrast(1.05)', sueno: 'brightness(1.1) contrast(0.9) saturate(1.1)', rosado: 'saturate(1.15) brightness(1.05)', turquesa: 'contrast(1.15) saturate(1.2)', mate: 'contrast(0.85) saturate(0.85) brightness(1.06)', neon: 'contrast(1.25) saturate(1.6)', dorado: 'sepia(0.25) saturate(1.4) contrast(1.1)', noir: 'grayscale(1) contrast(1.5) brightness(0.9)' };
-// capas de color encima del video: [color arriba, color abajo, mezcla, fuerza], v = viñeta
-const LAYERS = { cine: { c: ['#0a3a4a', '#d98a3d', 'soft-light', 0.45], v: 0.3 }, retro: { c: ['#ffcf87', '#7a2f5a', 'soft-light', 0.45], v: 0.35 }, atardecer: { c: ['#ff7a3d', '#b0367a', 'soft-light', 0.6] }, sueno: { c: ['#ffd9ec', '#cfe0ff', 'screen', 0.16] }, rosado: { c: ['#ff8fc0', '#ff5f9a', 'soft-light', 0.5] },
-  turquesa: { c: ['#17c3c9', '#0c5f8a', 'soft-light', 0.5], v: 0.2 }, mate: { c: ['#4a4a5c', '#3a3040', 'lighten', 0.55] }, neon: { c: ['#7a2cff', '#00d0ff', 'soft-light', 0.55], v: 0.3 }, dorado: { c: ['#ffd36b', '#a85a12', 'soft-light', 0.5], v: 0.25 }, noir: { v: 0.6 } };
-function layer(c, name, x, y, w, h) { const L = LAYERS[name]; if (!L) return; c.save(); c.filter = 'none';
-  if (L.c) { const gr = c.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, L.c[0]); gr.addColorStop(1, L.c[1]); c.globalCompositeOperation = L.c[2]; c.globalAlpha = L.c[3]; c.fillStyle = gr; c.fillRect(x, y, w, h); }
-  if (L.v) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; const r = Math.hypot(w, h) / 2, gr = c.createRadialGradient(x + w / 2, y + h / 2, r * 0.45, x + w / 2, y + h / 2, r); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${L.v})`); c.fillStyle = gr; c.fillRect(x, y, w, h); }
-  c.restore(); }
-$('filtStrip').innerHTML = [...$('filter').options].map(o => `<button data-f="${o.value}"><canvas width="136" height="136"></canvas>${o.text}</button>`).join('');
+// ---------- color de cine: cada cuadro pasa por un revelado en la tarjeta gráfica
+// e exposición, c contraste, s saturación, som/luces tinte (r,g,b), n negro levantado, h halo en las luces, g grano, v viñeta
+const GRADO = {
+  natural: { n: 'Natural', e: 1.02, c: .22, s: 1.05, som: [0, .004, .01], luces: [.012, .006, 0], l: .008, h: .10, g: .018, v: .12 },
+  cine: { n: 'Cine', e: 1, c: .42, s: .94, som: [-.03, .006, .042], luces: [.05, .018, -.035], l: .012, h: .24, g: .03, v: .28 },
+  pelicula: { n: 'Película', e: 1.05, c: .26, s: .96, som: [.012, .014, .03], luces: [.05, .03, -.02], l: .045, h: .3, g: .045, v: .2 },
+  oro: { n: 'Hora dorada', e: 1.03, c: .3, s: 1.02, som: [.024, -.004, -.012], luces: [.085, .036, -.055], l: .015, h: .34, g: .025, v: .22 },
+  noche: { n: 'Noche', e: .92, c: .42, s: .82, som: [-.028, .004, .06], luces: [.012, .016, .022], l: .014, h: .3, g: .035, v: .38 },
+  bosque: { n: 'Verde apagado', e: 1, c: .32, s: .76, som: [-.018, .018, .012], luces: [.04, .036, -.016], l: .022, h: .16, g: .03, v: .25 },
+  seda: { n: 'Seda', e: 1.08, c: .08, s: .84, som: [.02, .014, .03], luces: [.026, .012, .008], l: .06, h: .4, g: .02, v: .08 },
+  plomo: { n: 'Plomo', e: 1.02, c: .58, s: .5, som: [-.01, .002, .018], luces: [.02, .014, -.004], l: .01, h: .14, g: .045, v: .32 },
+  plata: { n: 'Plata', e: 1.02, c: .5, s: 0, som: [.004, .002, 0], luces: [.018, .01, -.006], l: .02, h: .28, g: .055, v: .34 },
+  none: { n: 'Original', e: 1, c: 0, s: 1, som: [0, 0, 0], luces: [0, 0, 0], l: 0, h: 0, g: 0, v: 0 }
+};
+function revelador() {
+  const c = document.createElement('canvas'), gl = c.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true }); if (!gl) return null;
+  const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; };
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;varying vec2 u;void main(){u=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 u;uniform sampler2D t;uniform vec2 px;uniform float e,c,s,l,h,g,k,sd,gm;uniform vec3 som,luc;
+float Y(vec3 q){return dot(q,vec3(.2126,.7152,.0722));}
+float az(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+ vec3 q=texture2D(t,u).rgb;
+ vec3 a1=texture2D(t,u+vec2(px.x,0.)).rgb,a2=texture2D(t,u-vec2(px.x,0.)).rgb,a3=texture2D(t,u+vec2(0.,px.y)).rgb,a4=texture2D(t,u-vec2(0.,px.y)).rgb;
+ vec3 mn=min(q,min(min(a1,a2),min(a3,a4))),mx=max(q,max(max(a1,a2),max(a3,a4)));
+ q=clamp(q+(q*4.-a1-a2-a3-a4)*k,mn-.03,mx+.03);
+ vec3 b=vec3(0.);
+ if(h>0.){for(int i=0;i<12;i++){float f=float(i),r=6.+f*2.6,an=f*2.39996;vec3 m=texture2D(t,u+vec2(cos(an),sin(an))*r*px*1.6).rgb;b+=m*smoothstep(.62,1.,Y(m));}b/=12.;}
+ q=pow(max(q,0.),vec3(gm))*e;
+ float hi=max(q.r,max(q.g,q.b));if(hi>.68)q*=(.68+.27*(1.-exp(-(hi-.68)/.27)))/hi;
+ q=1.-(1.-min(q,1.))*(1.-b*h*vec3(1.,.72,.5));
+ vec3 cu=q*q*(3.-2.*q);q=mix(q,cu,c);
+ float y=Y(q);
+ q+=som*(1.-y)*(1.-y)*smoothstep(0.,.12,y)*1.4+luc*y*(1.4-.6*y);
+ float sat=max(q.r,max(q.g,q.b))-min(q.r,min(q.g,q.b));
+ q=mix(vec3(Y(q)),q,s*(s>1.?1.-.25*sat:1.));
+ q=q*(1.-l)+l*vec3(.9,.95,1.1);
+ q+=(az(floor(u/px/1.35)+sd)-.5)*g*(1.-.55*y);
+ gl_FragColor=vec4(clamp(q,0.,1.),1.);}`));
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null; gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'a'), 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+  const U = {}; for (const n of ['px', 'e', 'c', 's', 'l', 'h', 'g', 'k', 'sd', 'gm', 'som', 'luc']) U[n] = gl.getUniformLocation(p, n);
+  return (src, sw, sh2, G, t = 0, golpe = 0, vivo = false, luzX = 1, max = 1920) => {
+    const f = Math.min(1, max / Math.max(sw, sh2)), w = Math.round(sw * f), h = Math.round(sh2 * f); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    gl.viewport(0, 0, w, h); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+    const o = vivo ? Math.sin(t * .62) : 0, o2 = vivo ? Math.sin(t * .37 + 1.3) : 0, m = vivo ? golpe : 0; // el color respira: de más frío a más cálido, y se tensa en los gritos
+    gl.uniform2f(U.px, 1 / w, 1 / h); gl.uniform1f(U.e, G.e * (1 + .035 * o2 - .05 * m)); gl.uniform1f(U.gm, 1 / (1 + (luzX - 1) * 1.5)); gl.uniform1f(U.c, G.c + .07 * o + .28 * m); gl.uniform1f(U.s, G.s * (1 + .05 * o - .22 * m)); gl.uniform1f(U.l, G.l); gl.uniform1f(U.h, G.h * (1 + .35 * o2)); gl.uniform1f(U.g, G.g); gl.uniform1f(U.k, G === GRADO.none ? 0 : .16); gl.uniform1f(U.sd, Math.floor(t * 24) % 61);
+    gl.uniform3f(U.som, G.som[0] - .008 * o, G.som[1], G.som[2] + .012 * o); gl.uniform3f(U.luc, G.luces[0] + .014 * o, G.luces[1] + .003 * o, G.luces[2] - .012 * o);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); return c; };
+}
+let rev = null, revMini = null; try { rev = revelador(); revMini = revelador(); } catch (e) { }
+$('filter').innerHTML = Object.entries(GRADO).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('');
+$('filtStrip').innerHTML = Object.entries(GRADO).map(([k, v]) => `<button data-f="${k}"><canvas width="240" height="180"></canvas>${v.n}</button>`).join('');
 $('filtStrip').querySelectorAll('button').forEach(b => b.onclick = () => { $('filter').value = b.dataset.f; markFilter(); });
 function markFilter() { $('filtStrip').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.f === $('filter').value)); }
-function thumbs() { if (!vid.videoWidth || vid.readyState < 2 || exporting) return; const m = Math.min(vid.videoWidth, vid.videoHeight), ox = (vid.videoWidth - m) / 2, oy = (vid.videoHeight - m) / 2;
-  $('filtStrip').querySelectorAll('button').forEach(b => { const c = b.firstElementChild.getContext('2d'); c.filter = FILTERS[b.dataset.f]; c.drawImage(vid, ox, oy, m, m, 0, 0, 136, 136); c.filter = 'none'; layer(c, b.dataset.f, 0, 0, 136, 136); }); }
-vid.addEventListener('loadeddata', thumbs); vid.addEventListener('seeked', () => { if (vid.paused) thumbs(); });
+const muestra = document.createElement('canvas'); muestra.width = 1280; muestra.height = 720; // escena de prueba mientras no haya clip
+{ const m = muestra.getContext('2d'); let q = m.createLinearGradient(0, 0, 1280, 720); q.addColorStop(0, '#5a6a74'); q.addColorStop(.5, '#8a7f74'); q.addColorStop(1, '#3a322d'); m.fillStyle = q; m.fillRect(0, 0, 1280, 720);
+  q = m.createRadialGradient(900, 180, 10, 900, 180, 420); q.addColorStop(0, 'rgba(255,226,180,.95)'); q.addColorStop(1, 'rgba(255,200,140,0)'); m.fillStyle = q; m.fillRect(0, 0, 1280, 720);
+  m.filter = 'blur(5px)'; for (const [x, k, a] of [[640, 1, '#2a2422'], [260, .72, '#33302f'], [1050, .72, '#33302f']]) { m.fillStyle = a; m.beginPath(); m.ellipse(x, 720, 230 * k, 330 * k, 0, 0, 7); m.fill(); m.fillStyle = '#a5785c'; m.beginPath(); m.ellipse(x, 720 - 400 * k, 88 * k, 112 * k, 0, 0, 7); m.fill(); } }
+const hay = () => dur && vid.videoWidth && vid.readyState >= 2;
+function golpeEn(t) { let m = 0; for (const p of peaks) { const d = t - p; if (d > -.15 && d < 1.5) m = Math.max(m, d < .2 ? (d + .15) / .35 : Math.max(0, 1 - (d - .2) / 1.3)); } return m * m * (3 - 2 * m); }
+let miniT = 0;
+function minis() { clearTimeout(miniT); miniT = setTimeout(() => { if (exporting || !vid.paused && dur) return; const ve = k => document.querySelector(`section[data-p=${k}]`).classList.contains('on'); if (!ve('estilo') && !ve('imagen')) return;
+  const v = hay() ? vid : muestra, vw = v.videoWidth || v.width, vh = v.videoHeight || v.height;
+  if (revMini && ve('imagen')) $('filtStrip').querySelectorAll('button').forEach(b => { const c = b.firstElementChild.getContext('2d'), im = revMini(v, vw, vh, GRADO[b.dataset.f], 0, 0, false, subirLuz, 480), h = im.height, w = Math.min(im.width, h * 4 / 3); c.drawImage(im, (im.width - w) / 2, 0, w, h, 0, 0, 240, 180); });
+  if (!ve('estilo')) return; const og = g; for (const b of document.querySelectorAll('.tpl')) { const s = { ...S(), ...ajustes(TPL[b.dataset.k].set) }; s.hook = s.hook || (b.dataset.k === 'meme' ? 'Yo cuando me preguntan por mi ex' : 'Mazza dejó callado a *Chanty*'); s.muestra = !words.length;
+    lienzo2.width = W; g = lienzo2.getContext('2d'); try { pinta(s, hay() ? vid.currentTime : 0, revMini, 960); } catch (e) { console.error(e); } g = og; const c = b.querySelector('canvas').getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(lienzo2, 0, 0, 324, 576); }
+}, 220); }
+const lienzo2 = document.createElement('canvas'); lienzo2.width = W; lienzo2.height = H;
+vid.addEventListener('loadeddata', minis); vid.addEventListener('seeked', () => { if (vid.paused) minis(); });
 // ---------- imagen de la mitad de abajo
 let botImg = null;
-function updRows() { const l = $('layout').value; $('panRow').style.display = ['full', 'noticia', 'cuadro', 'split', 'doble'].includes(l) ? '' : 'none'; $('imgRow').style.display = l === 'split' ? '' : 'none'; markFilter(); }
+function updRows() { const l = $('layout').value; $('panRow').style.display = l === 'clasico' ? 'none' : ''; $('imgRow').style.display = l === 'split' ? '' : 'none'; $('abajoRow').style.display = l === 'doble' ? '' : 'none'; markFilter(); }
 $('imgBtn').onclick = () => $('imgFile').click();
-$('imgFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { botImg = im; $('imgInfo').textContent = '✅ ' + f.name; $('imgDel').style.display = ''; }; im.onerror = () => { $('imgInfo').textContent = 'No pude abrir esa imagen. Usa JPG o PNG.'; }; im.src = URL.createObjectURL(f); e.target.value = ''; };
-$('imgDel').onclick = () => { botImg = null; $('imgDel').style.display = 'none'; $('imgInfo').textContent = 'Sin imagen, abajo sale el mismo video desenfocado.'; };
-function drawDoble(s, z, sx, sy, vw, vh) { const hh = H / 2; g.setTransform(1, 0, 0, 1, 0, 0); g.filter = fil(s);
-  // arriba: acercamiento 1,7x a la parte alta del cuadro (donde suelen estar las caras)
-  g.save(); g.beginPath(); g.rect(0, 0, W, hh); g.clip(); let k = Math.max(W / vw, hh / vh) * 1.7 * z, dw = vw * k, dh = vh * k;
-  g.drawImage(vid, offX(s, dw) + sx, offY(s, dh, hh) + sy, dw, dh); g.restore();
-  // abajo: el plano completo
-  g.save(); g.beginPath(); g.rect(0, hh, W, hh); g.clip(); k = Math.max(W / vw, hh / vh) * z; dw = vw * k; dh = vh * k;
-  g.drawImage(vid, offX(s, dw) + sx, hh + (hh - dh) / 2 + sy, dw, dh); g.restore();
-  g.filter = 'none'; layer(g, s.filter, 0, 0, W, H); g.fillStyle = '#000'; g.fillRect(0, hh - 3, W, 6); }
-function drawSplit(s, z, sx, sy, vw, vh) { const hh = H / 2; g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
-  g.save(); g.beginPath(); g.rect(0, hh, W, hh); g.clip(); // abajo
-  const im = botImg;
-  if (!im || s.imgFit === 'contain') { const src = im || vid, iw = im ? im.width : vw, ih = im ? im.height : vh, k = Math.max(54 / iw, 48 / ih); sg.drawImage(src, (54 - iw * k) / 2, (48 - ih * k) / 2, iw * k, ih * k); g.filter = 'brightness(0.6)'; g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, 54, 48, 0, hh, W, hh); g.filter = 'none'; }
-  if (im) { const k = (s.imgFit === 'contain' ? Math.min : Math.max)(W / im.width, hh / im.height), dw = im.width * k, dh = im.height * k; g.drawImage(im, (W - dw) * s.imgPos, hh + (hh - dh) * s.imgPos, dw, dh); }
+$('imgFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { botImg = im; $('imgInfo').textContent = f.name; $('imgDel').style.display = ''; }; im.onerror = () => { $('imgInfo').textContent = 'No pude abrir esa imagen. Use JPG o PNG.'; }; im.src = URL.createObjectURL(f); e.target.value = ''; };
+$('imgDel').onclick = () => { botImg = null; $('imgDel').style.display = 'none'; $('imgInfo').textContent = 'JPG o PNG.'; };
+
+// ---------- letra
+const CREMA = '#f7f3ea', FW = { 'Inter Tight': 600, 'Instrument Serif': 400, 'Barlow Condensed': 700, 'TikTok Sans': 700 };
+const F = (fam, px, w, it) => `${it ? 'italic ' : ''}${w || FW[fam] || 600} ${px}px "${fam}", "Inter Tight", sans-serif`;
+Promise.all(['600 40px "Inter Tight"', '700 40px "Inter Tight"', '800 40px "Inter Tight"', '500 40px "Inter Tight"', '400 40px "Instrument Serif"', 'italic 400 40px "Instrument Serif"', '700 40px "Barlow Condensed"', '700 40px "TikTok Sans"'].map(f => document.fonts.load(f, 'ÁÉÍÓÚÑ aA'))).then(minis).catch(() => { });
+const kickClaro = new Image(); // el logo de Kick en el mismo marfil de la letra
+const conSombra = (f, a = .5, b = 26) => { g.save(); g.shadowColor = `rgba(0,0,0,${a})`; g.shadowBlur = b; g.shadowOffsetY = 3; f(); g.shadowBlur = 5; g.shadowOffsetY = 1; f(); g.restore(); };
+function partes(txt) { // qué va en cursiva: lo que esté entre *asteriscos* o, si no hay, el final de la frase
+  txt = txt.trim(); if (/\*[^*]+\*/.test(txt)) { const o = []; txt.split(/(\*[^*]+\*)/).forEach(p => { const it = /^\*.+\*$/.test(p); p.replace(/\*/g, '').split(/\s+/).filter(Boolean).forEach(w => o.push({ w, it })); }); return o; }
+  const ws = txt.replace(/\*/g, '').split(/\s+/).filter(Boolean); let n = ws.length > 2 ? 1 : 0; if (n && ws.length > 4 && (ws[ws.length - 1].length < 4 || (ws[ws.length - 2] + ws[ws.length - 1]).length < 13)) n = 2; if (/^\p{Extended_Pictographic}/u.test(ws[ws.length - 1] || '')) n = Math.min(ws.length, n + 1);
+  return ws.map((w, i) => ({ w, it: i >= ws.length - n })); }
+function componer(ps, fam, px, w, maxW, maxL = 3) { // renglones parejos, sin palabras huérfanas
+  const med = p => { g.font = p.it ? F('Instrument Serif', px * 1.14, 400, true) : F(fam, px, w); g.letterSpacing = p.it ? '0px' : (-px * .022) + 'px'; return g.measureText(p.w).width; };
+  ps = ps.map(p => ({ ...p, a: med(p) })); const e = px * .25; const corta = lim => { const L = [[]]; let x = 0; for (const p of ps) { if (x && x + e + p.a > lim) { L.push([]); x = 0; } x += (x ? e : 0) + p.a; L[L.length - 1].push(p); } return L; };
+  let L = corta(maxW); if (L.length > maxL && px > 40) return componer(ps, fam, px * .92, w, maxW, maxL); const n = L.length; if (n > 1) for (let q = maxW * .45; q < maxW; q += 18) { const M = corta(q); if (M.length === n && M.every(r => r.reduce((a, p) => a + p.a + e, -e) <= maxW)) { L = M; break; } }
+  g.letterSpacing = '0px'; return { L: L.map(r => ({ r, a: r.reduce((a, p) => a + p.a + e, -e) })), px, e, fam, w }; }
+function escribir(C, x, y, al, col, lh = 1.1) { C.L.forEach((q, i) => { let cx = al === 'left' ? x : x - q.a / 2; for (const p of q.r) { g.font = p.it ? F('Instrument Serif', C.px * 1.14, 400, true) : F(C.fam, C.px, C.w); g.letterSpacing = p.it ? '0px' : (-C.px * .022) + 'px'; g.textAlign = 'left'; g.fillStyle = col; g.fillText(p.w, cx, y + i * C.px * lh); cx += p.a + C.e; } }); g.letterSpacing = '0px'; }
+
+// ---------- tomas
+const MARCO = [48, 440, 984, 960];
+function toma(im, s, R, cam, acerca, mv, radio) { // dibuja el video en un rectángulo, siguiendo a alguien
+  const [x, y, w, h] = R, vw = im.width, vh = im.height, k = Math.max(w / vw, h / vh) * acerca * mv.z, dw = vw * k, dh = vh * k, lim = (v, a) => Math.min(0, Math.max(a, v));
+  const ox = cam ? lim(w / 2 - cam.x * dw + mv.x, w - dw) : lim((w - dw) * s.pan + mv.x, w - dw), oy = cam ? lim(h * .4 - cam.y * dh + mv.y, h - dh) : lim((h - dh) * .4 + mv.y, h - dh);
+  g.save(); g.beginPath(); if (radio) g.roundRect(x, y, w, h, radio); else g.rect(x, y, w, h); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(im, x + ox, y + oy, dw, dh); vineta(s, x, y, w, h); g.restore();
+}
+function vineta(s, x, y, w, h) { const v = (GRADO[s.filter] || GRADO.natural).v; if (!v) return; const r = Math.hypot(w, h) / 2, q = g.createRadialGradient(x + w / 2, y + h / 2, r * .5, x + w / 2, y + h / 2, r); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, `rgba(4,5,8,${v})`); g.fillStyle = q; g.fillRect(x, y, w, h); }
+const amb = document.createElement('canvas'); amb.width = 135; amb.height = 240; const ag = amb.getContext('2d');
+function ambiente(im) { ag.filter = 'blur(14px) brightness(.42) saturate(.8)'; const k = 320 / im.height; ag.drawImage(im, (135 - im.width * k) / 2, -40, im.width * k, 320); ag.filter = 'none'; g.imageSmoothingQuality = 'high'; g.drawImage(amb, 0, 0, W, H); g.fillStyle = 'rgba(10,10,12,.42)'; g.fillRect(0, 0, W, H); }
+function velo(y0, y1, a) { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, `rgba(6,7,9,${a})`); q.addColorStop(.45, `rgba(6,7,9,${a * .55})`); q.addColorStop(1, 'rgba(6,7,9,0)'); g.fillStyle = q; g.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0)); }
+function dobles(im, s, t, rel, len, mv) { const h = H / 2, A = s.seguir && ruta ? camara(ruta, t) : null, B = s.seguir && rutaB ? camara(rutaB, t) : null; // dos tomas de verdad, como con dos cámaras
+  const cerca = (c, q) => c ? Math.max(1.12, Math.min(2.1, q * W / (c.w * im.width * Math.max(W / im.width, h / im.height)))) : 1.5;
+  toma(im, s, [0, 0, W, h], A, cerca(A, .36), mv, 0);
+  const modo = s.abajo === 'auto' ? (B ? 'persona' : 'abierto') : s.abajo === 'persona' && !B ? 'abierto' : s.abajo;
+  if (modo === 'persona') toma(im, s, [0, h, W, h], B, cerca(B, .36), { z: mv.z, x: -mv.x, y: -mv.y }, 0);
+  else if (modo === 'detalle') toma(im, s, [0, h, W, h], A && { ...A, y: A.y + A.w * .12 }, Math.min(3, cerca(A, .62)), { z: 2 - mv.z, x: -mv.x, y: 0 }, 0);
+  else { const u = len ? Math.max(0, Math.min(1, rel / len)) : 0, e = u * u * (3 - 2 * u), dir = A && A.x > .5 ? 1 : -1; toma(im, s, [0, h, W, h], { x: .5 + dir * (e - .5) * .36, y: .5 }, 1.0, { z: 1.02 + .02 * Math.sin(rel * .4), x: 0, y: 0 }, 0); } // plano abierto que recorre la escena
+}
+function pinta(s, t, R, max) {
+  g.save(); g.fillStyle = '#0b0b0d'; g.fillRect(0, 0, W, H); const real = hay(), src = real ? vid : muestra, vw = real ? vid.videoWidth : 1280, vh = real ? vid.videoHeight : 720;
+  const rel = Math.max(0, t - trimA()), len = trimB() - trimA(), gp = golpeEn(t), G = GRADO[s.filter] || GRADO.natural; let im;
+  if (R) im = R(src, vw, vh, G, rel, gp, s.viva, subirLuz, max); else { im = R0; im.width = vw; im.height = vh; const c = im.getContext('2d'); c.filter = `brightness(${G.e * subirLuz}) contrast(${1 + G.c * .4}) saturate(${G.s})`; c.drawImage(src, 0, 0); }
+  const mv = { z: 1, x: 0, y: 0 };
+  if (s.zoom === 'lento') mv.z = 1 + .1 * Math.min(1, rel / (len || 1));
+  if (s.zoom === 'golpe') mv.z = 1 + .13 * gp;
+  if (s.zoom === 'cine') { mv.z = 1.035 + .025 * Math.sin(rel * .31 - 1.2) + .035 * gp; mv.x = 9 * Math.sin(rel * .53) + 4 * Math.sin(rel * 1.27); mv.y = 7 * Math.sin(rel * .41 + 1) + 3 * Math.sin(rel * 1.61); }
+  if (s.shake) { const a = 14 * gp * gp; mv.x += a * Math.sin(t * 71); mv.y += a * Math.cos(t * 63); }
+  const cam = s.seguir && ruta ? camara(ruta, t) : null, L = s.layout;
+  if (L === 'cuadro') { ambiente(im); g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 70; g.shadowOffsetY = 24; g.fillStyle = '#000'; g.beginPath(); g.roundRect(...MARCO, 30); g.fill(); g.restore(); toma(im, s, MARCO, cam, 1, mv, 30); }
+  else if (L === 'noticia') { ambiente(im); toma(im, s, [0, 420, W, H - 420], cam, 1, mv, 0); velo(H, H - 620, .6); }
+  else if (L === 'clasico') { ambiente(im); const h = Math.min(H * .62, W * vh / vw), w = h * vw / vh; toma(im, s, [(W - w) / 2, 940 - h / 2, w, h], null, 1, { z: mv.z, x: mv.x, y: mv.y }, w < W ? 24 : 0); }
+  else if (L === 'doble') { dobles(im, s, t, rel, len, mv); velo(H, H - 560, .55); }
+  else if (L === 'split') { const h = H / 2; toma(im, s, [0, 0, W, h], cam, 1, mv, 0); g.save(); g.beginPath(); g.rect(0, h, W, h); g.clip(); if (botImg) { const f = s.imgFit === 'contain'; if (f) ambiente(botImg); const k = (f ? Math.min : Math.max)(W / botImg.width, h / botImg.height) * (f ? 1 : mv.z), dw = botImg.width * k, dh = botImg.height * k; g.imageSmoothingQuality = 'high'; g.drawImage(botImg, (W - dw) * s.imgPos, h + (h - dh) * s.imgPos, dw, dh); } else { ambiente(im); } g.restore(); velo(H, H - 480, .5); }
+  else { toma(im, s, [0, 0, W, H], cam, 1, mv, 0); velo(H, H - 1050, .74); if (s.hook && s.hookStyle !== 'noticia') velo(0, 760, .62); }
+  titular(s, rel); marca(s); subtitulos(s, t);
+  if (s.progress && len) { g.fillStyle = 'rgba(247,243,234,.25)'; g.fillRect(0, 0, W, 5); g.fillStyle = CREMA; g.fillRect(0, 0, W * Math.min(1, rel / len), 5); }
   g.restore();
-  g.save(); g.beginPath(); g.rect(0, 0, W, hh); g.clip(); // arriba
-  const k = Math.max(W / vw, hh / vh) * z, dw = vw * k, dh = vh * k; g.filter = fil(s); g.drawImage(vid, offX(s, dw) + sx, (hh - dh) / 2 + sy, dw, dh); g.restore();
-  layer(g, s.filter, 0, 0, W, hh); g.fillStyle = '#000'; g.fillRect(0, hh - 4, W, 8); }
-function wrap(text, maxW) { const ws = text.split(' '), lines = []; let l = ''; for (const w of ws) { const t = l ? l + ' ' + w : w; if (g.measureText(t).width > maxW && l) { lines.push(l); l = w; } else l = t; } if (l) lines.push(l); return lines; }
-const FW = { 'Oswald': 700, 'Montserrat': 900, 'Anton': 400, 'Bangers': 400, 'TikTok Sans': 800 };
-const F = (fam, px, w) => `${w || FW[fam] || 900} ${px}px "${fam}", Montserrat, sans-serif`;
-[['Oswald', 700], ['Montserrat', 900], ['Anton', 400], ['Bangers', 400], ['TikTok Sans', 700], ['TikTok Sans', 800]].forEach(([f, w]) => document.fonts && document.fonts.load(`${w} 40px "${f}"`, 'ÁÉÍÓÚÑ aA'));
-const gigaImg = new Image(); gigaImg.src = 'data:image/webp;base64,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';
-const kickImg = new Image(); kickImg.src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MiAyNCIgd2lkdGg9IjcyMCIgaGVpZ2h0PSIyNDAiPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTAgLjAyOGg3Ljd2NS4zMmgyLjU2MXYtMi42NmgyLjU2MlYuMDI4aDcuN3Y3Ljk5NkgxNy45NnYyLjY2aC0yLjU2MnYyLjY2aDIuNTYydjIuNjZoMi41NjJWMjRoLTcuNjk5di0yLjY2aC0yLjU2MnYtMi42Nkg3LjdWMjRIMFYuMDI4WiIvPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTIzLjExMy4wMjhoNy42OTlWMjRoLTcuN1YuMDI4WiIvPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTM1Ljk1LjAyOHYyLjY2aC0yLjU2MnYxOC42MzhoMi41NjJ2Mi42NmgxMi44MzhWMTUuOTloLTcuN1Y3Ljk5NGg3LjdWMEgzNS45NXYuMDI4WiIvPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTUxLjM2NC4wMjhoNy43djUuMzJoMi41NjF2LTIuNjZoMi41NjJWLjAyOGg3Ljd2Ny45OTZoLTIuNTYzdjIuNjZoLTIuNTYydjIuNjZoMi41NjN2Mi42NmgyLjU2MVYyNGgtNy42OTl2LTIuNjZoLTIuNTYydi0yLjY2aC0yLjU2MlYyNGgtNy42OTlWLjAyOFoiLz48L3N2Zz4=';
-function drawKick(cx, y, w) { // logo oficial de Kick (verde, fondo transparente)
-  const wmv = $('wm2').value.trim();
-  if (/^kick$/i.test(wmv) && kickImg.complete && kickImg.naturalWidth) { const h = w / 3; g.save(); g.globalAlpha = 0.95; g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 18; g.drawImage(kickImg, cx - w / 2, y, w, h); g.restore(); return; }
-  g.font = '800 30px Montserrat'; g.textAlign = 'center'; const tw = g.measureText(wmv).width + 30; g.fillStyle = '#53fc18'; g.beginPath(); g.roundRect(cx - tw / 2, y, tw, 44, 10); g.fill(); g.fillStyle = '#000'; g.fillText(wmv, cx, y + 32); }
-function drawGiga(x, y, size) { // logo de GIGA CLIPS (el de su TikTok) o el PNG que suba
-  const im = logoImg || (gigaImg.complete && gigaImg.naturalWidth ? gigaImg : null); if (!im) return;
-  const lw = im.width * size / im.height; g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 16; g.drawImage(im, x, y, lw, size); g.restore(); }
+}
+const R0 = document.createElement('canvas');
+function titular(s, rel) {
+  if (!s.hook.trim() || !(s.hookAll || rel < 3.5)) return; const L = s.layout, medio = L === 'doble' || L === 'split', fam = s.hookFont, w = fam === 'Inter Tight' ? 600 : 0; g.textBaseline = 'alphabetic';
+  if (s.hookStyle === 'noticia') { const C = componer(partes(s.hook).map(p => ({ ...p, it: false })), fam, 55, fam === 'Inter Tight' ? 700 : 0, 820), lh = 1.16, h = C.L.length * C.px * lh + 50, a = Math.max(...C.L.map(q => q.a)) + 76, y = medio ? H / 2 - h / 2 : L === 'cuadro' ? MARCO[1] - h / 2 : L === 'noticia' ? 420 - h / 2 : L === 'clasico' ? 420 : 236;
+    g.save(); g.shadowColor = 'rgba(0,0,0,.34)'; g.shadowBlur = 44; g.shadowOffsetY = 14; g.fillStyle = '#fbf9f4'; g.beginPath(); g.roundRect(W / 2 - a / 2, y, a, h, 12); g.fill(); g.restore(); escribir(C, W / 2, y + 25 + C.px * .94, 'center', '#141414', lh); return; }
+  if (s.hookStyle === 'meme') { const C = componer(partes(s.hook).map(p => ({ ...p, it: false })), fam, 60, w, 840, 4), y = medio ? H / 2 - 30 : L === 'cuadro' ? MARCO[1] + 104 : L === 'clasico' ? 520 : 300; if (L === 'cuadro') { const q = g.createLinearGradient(0, MARCO[1], 0, MARCO[1] + 380); q.addColorStop(0, 'rgba(6,7,9,.55)'); q.addColorStop(1, 'rgba(6,7,9,0)'); g.save(); g.beginPath(); g.roundRect(...MARCO, 30); g.clip(); g.fillStyle = q; g.fillRect(0, MARCO[1], W, 380); g.restore(); } conSombra(() => escribir(C, W / 2, y, 'center', CREMA, 1.16), .6); return; }
+  if (s.hookStyle === 'lonche' || medio) { const C = componer(partes(s.hook), fam, 78, w, 930, 3), h = C.L.length * C.px * 1.08, c = medio ? H / 2 : 330, q = g.createLinearGradient(0, c - h / 2 - 170, 0, c + h / 2 + 170); [[0, 0], [.3, .62], [.5, .74], [.7, .62], [1, 0]].forEach(([p, a]) => q.addColorStop(p, `rgba(6,7,9,${a})`)); g.fillStyle = q; g.fillRect(0, c - h / 2 - 170, W, h + 340); conSombra(() => escribir(C, W / 2, c - h / 2 + C.px * .82, 'center', CREMA, 1.08), .45); return; }
+  const C = componer(partes(s.hook), fam, 86, w, 950, 3), alto = (C.L.length - 1) * C.px * 1.06;
+  const tapa = (a, b) => ruta.reduce((n, c, k) => { const fin = ruta[k + 1] ? ruta[k + 1].t : dur, d = Math.max(0, Math.min(fin, trimB()) - Math.max(c.t, trimA())), fw = c.w * H * (vid.videoWidth / vid.videoHeight || 16 / 9), y = H * c.y; return n + d * Math.max(0, Math.min(b, y + fw * .75) - Math.max(a, y - fw * .95)); }, 0);
+  const bajo = L === 'full' && s.seguir && ruta && tapa(1050 - alto, 1150) < tapa(215, 316 + alto) * .8; // arriba o abajo: donde menos tape la cara en todo el clip
+  const y = bajo ? 1130 - alto : L === 'cuadro' ? MARCO[1] - 52 - alto : L === 'noticia' ? 420 - 56 - alto : L === 'clasico' ? 500 - alto : 296; conSombra(() => escribir(C, L === 'cuadro' ? 54 : 64, y, 'left', CREMA, 1.06), .42);
+}
+function marca(s) { // firma pequeña, de un solo tono
+  if (s.wmPos === 'no') return; const medio = s.layout === 'doble' || s.layout === 'split', y = s.wmPos === 'arriba' ? 176 : s.layout === 'cuadro' ? 1476 : medio ? 1590 : 1500; const [p1, ...r] = s.wm1.trim().split(/\s+/), p2 = r.join(' ').toUpperCase(), k = s.wm2.trim(); if (!p1 && !logoImg && !k) return;
+  const f1 = F('Instrument Serif', 50, 400, true), f2 = F('Inter Tight', 21, 700), esKick = /^kick$/i.test(k) && kickClaro.naturalWidth, med = (f, t, sp) => { g.font = f; g.letterSpacing = sp + 'px'; const a = g.measureText(t).width; g.letterSpacing = '0px'; return a; };
+  const a1 = logoImg ? logoImg.width * 52 / logoImg.height : med(f1, (p1 || '').toLowerCase(), 0), a2 = logoImg || !p2 ? 0 : med(f2, p2, 6) + 12, ak = !k ? 0 : esKick ? 66 : med(f2, k.toUpperCase(), 4), sep = ak && (a1 + a2) ? 44 : 0; let x = W / 2 - (a1 + a2 + sep + ak) / 2;
+  g.save(); g.globalAlpha = .86; g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = CREMA;
+  if (logoImg) g.drawImage(logoImg, x, y - 38, a1, 52); else { g.font = f1; g.fillText((p1 || '').toLowerCase(), x, y); if (p2) { g.font = f2; g.letterSpacing = '6px'; g.fillText(p2, x + a1 + 12, y - 1); g.letterSpacing = '0px'; } } x += a1 + a2;
+  if (sep) { g.globalAlpha = .45; g.fillRect(x + sep / 2 - 3, y - 25, 1.5, 32); g.globalAlpha = .86; x += sep; }
+  if (esKick) g.drawImage(kickClaro, x, y - 20, 66, 22); else if (k) { g.font = f2; g.letterSpacing = '4px'; g.fillText(k.toUpperCase(), x, y - 1); g.letterSpacing = '0px'; } g.restore();
+}
+const EJ = 'no puede ser que me diga eso'.split(' ').map((w, i) => ({ w, s: i * .3, e: i * .3 + .28 }));
+function subtitulos(s, t) {
+  if (s.sub === 'no') return; if (s.muestra) t = 1; const ws = s.muestra ? EJ : words; if (!ws.length) return;
+  const cs = chunks(ws, s.sub), n = cs.findIndex((c, i) => t >= c[0].s - .06 && t < Math.min(c[c.length - 1].e + .45, cs[i + 1] ? cs[i + 1][0].s - .06 : 1e9)); if (n < 0) return; const c = cs[n], fam = s.subFont;
+  const P = { editorial: [82, 600, 880, 1.06], cine: [54, 500, 860, 1.24], resalte: [76, 700, 900, 1.12], grande: [128, 800, 960, .98] }[s.sub] || [76, 600, 880, 1.1];
+  let mayor = -1; if (s.sub === 'editorial') { let q = 4; c.forEach((w, i) => { const l = w.w.replace(/[^\p{L}]/gu, '').length; if (l > q) { q = l; mayor = i; } }); }
+  const C = componer(c.map((w, i) => ({ w: s.sub === 'cine' ? w.w : w.w.replace(/[.;:]+$/, ''), it: i === mayor, k: i })), fam, P[0], FW[fam] === 600 ? P[1] : 0, P[2], 2), y0 = s.subY - (C.L.length - 1) * C.px * P[3];
+  C.L.forEach((q, li) => { let x = W / 2 - q.a / 2; for (const p of q.r) { const w = c[p.k], d = t - w.s, u = Math.max(0, Math.min(1, (d + .06) / .2)), e = 1 - (1 - u) ** 3, sig = c[p.k + 1], on = d >= -.03 && (!sig || t < sig.s - .03);
+      let a = 1, dy = 0; if (s.sub === 'editorial' || s.sub === 'grande') { a = e; dy = (1 - e) * 20; } else if (s.sub === 'cine') a = Math.min(1, Math.max(0, (t - c[0].s + .06) / .16)); else a = on ? 1 : .5;
+      if (a > 0) { g.save(); g.globalAlpha = a; g.font = p.it ? F('Instrument Serif', C.px * 1.14, 400, true) : F(C.fam, C.px, C.w); g.letterSpacing = p.it ? '0px' : (-C.px * .022) + 'px'; g.textAlign = 'left'; g.fillStyle = s.sub === 'cine' ? '#f2e6c8' : CREMA; const yy = y0 + li * C.px * P[3] + dy; conSombra(() => g.fillText(p.w, x, yy), .62, 24); g.restore(); }
+      x += p.a + C.e; } }); g.letterSpacing = '0px';
+}
+kickClaro.src = 'data:image/svg+xml;base64,' + btoa(atob('PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MiAyNCIgd2lkdGg9IjcyMCIgaGVpZ2h0PSIyNDAiPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTAgLjAyOGg3Ljd2NS4zMmgyLjU2MXYtMi42NmgyLjU2MlYuMDI4aDcuN3Y3Ljk5NkgxNy45NnYyLjY2aC0yLjU2MnYyLjY2aDIuNTYydjIuNjZoMi41NjJWMjRoLTcuNjk5di0yLjY2aC0yLjU2MnYtMi42Nkg3LjdWMjRIMFYuMDI4WiIvPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTIzLjExMy4wMjhoNy42OTlWMjRoLTcuN1YuMDI4WiIvPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTM1Ljk1LjAyOHYyLjY2aC0yLjU2MnYxOC42MzhoMi41NjJ2Mi42NmgxMi44MzhWMTUuOTloLTcuN1Y3Ljk5NGg3LjdWMEgzNS45NXYuMDI4WiIvPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTUxLjM2NC4wMjhoNy43djUuMzJoMi41NjF2LTIuNjZoMi41NjJWLjAyOGg3Ljd2Ny45OTZoLTIuNTYzdjIuNjZoLTIuNTYydjIuNjZoMi41NjN2Mi42NmgyLjU2MVYyNGgtNy42OTl2LTIuNjZoLTIuNTYydi0yLjY2aC0yLjU2MlYyNGgtNy42OTlWLjAyOFoiLz48L3N2Zz4=').replace(/#53FC18/gi, '#F7F3EA'));
 // ---------- caras: el encuadre sigue a la persona principal
 const FD = 'https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/';
-let detector = null, caras = null, ruta = null, luz = 0, subirLuz = 1, segs = [], juicio = null, liveMeta = null;
-function fil(s) { const f = FILTERS[s.filter]; return subirLuz > 1.02 ? `brightness(${subirLuz.toFixed(2)}) ` + (f === 'none' ? '' : f) : f; }
+let detector = null, caras = null, ruta = null, rutaB = null, luz = 0, subirLuz = 1, segs = [], juicio = null, liveMeta = null;
 async function cargarDetector() {
   if (detector) return detector;
   if (!window.FaceDetection) await new Promise((r, x) => { const e = document.createElement('script'); e.src = FD + 'face_detection.js'; e.crossOrigin = 'anonymous'; e.onload = r; e.onerror = () => x(new Error('sin detector')); document.head.appendChild(e); });
   const d = new FaceDetection({ locateFile: f => FD + f }); d.setOptions({ model: 'full', selfieMode: false, minDetectionConfidence: 0.5 }); await d.initialize(); return detector = d;
 }
 async function buscarCaras() { // mira 2 cuadros por segundo en una copia oculta del video
-  const mio = fileRef; caras = null; ruta = null; luz = 0; subirLuz = 1;
+  const mio = fileRef; caras = null; ruta = rutaB = null; luz = 0; subirLuz = 1;
   const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = vid.src; await new Promise((r, x) => { v.onloadeddata = r; v.onerror = x; });
   const c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * v.videoHeight / v.videoWidth); const x = c.getContext('2d', { willReadFrequently: true });
   let d = null; try { d = await cargarDetector(); } catch (e) { }
@@ -417,39 +550,60 @@ async function buscarCaras() { // mira 2 cuadros por segundo en una copia oculta
   }
   v.removeAttribute('src'); v.load(); if (fileRef !== mio) return;
   luz = l / Math.max(1, out.length); const cara = piel.sort((a, b) => a - b)[piel.length >> 1]; // se aclara según la cara, para no quemarla
-  subirLuz = luz > 60 ? 1 : cara ? Math.max(1, Math.min(1.3, 90 / cara)) : 1.15; if (d) { caras = out; trazarRuta(); }
+  subirLuz = luz > 60 ? 1 : cara ? Math.max(1, Math.min(1.4, 92 / cara)) : 1.2; if (d) { caras = out; trazarRuta(); }
 }
 function trazarRuta() { // elige a quién mostrar en todo el clip y arma planos quietos: solo corta cuando hace falta
-  ruta = null; const con = caras.filter(k => k.f.length); if (con.length < Math.max(3, caras.length * 0.15)) return;
+  ruta = rutaB = null; const con = caras.filter(k => k.f.length); if (con.length < Math.max(3, caras.length * 0.15)) return;
   const cf = W / ((H - 400) * vid.videoWidth / vid.videoHeight); let est = [];
   const capas = caras.map(({ f }) => {
-    const op = f.map(k => ({ x: k.x, y: k.y, g: Math.sqrt(k.w) }));
-    if (f.length > 1) { const [a, b] = [...f].sort((p, q) => q.w - p.w); if (Math.abs(a.x - b.x) + 0.6 * (a.w + b.w) < cf) op.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, g: Math.sqrt(a.w) + 0.6 * Math.sqrt(b.w) }); } // si caben los dos, los dos
-    est.forEach((e, n) => op.push({ x: e.x, y: e.y, g: -0.02, de: n })); // se queda donde estaba si la cara se pierde un momento
+    const op = f.map(k => ({ x: k.x, y: k.y, w: k.w, g: Math.sqrt(k.w) }));
+    if (f.length > 1) { const [a, b] = [...f].sort((p, q) => q.w - p.w); if (Math.abs(a.x - b.x) + 0.6 * (a.w + b.w) < cf) op.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: Math.max(a.w, b.w), g: Math.sqrt(a.w) + 0.6 * Math.sqrt(b.w) }); } // si caben los dos, los dos
+    est.forEach((e, n) => op.push({ x: e.x, y: e.y, w: e.w, g: -0.02, de: n })); // se queda donde estaba si la cara se pierde un momento
     const sig = op.map(o => { let mej = -1e9, de = -1; est.forEach((e, n) => { if (o.de !== undefined && o.de !== n) return; const d = Math.abs(e.x - o.x), v = e.v - (d < 0.12 ? d : 0.9); if (v > mej) { mej = v; de = n; } }); return { ...o, v: (est.length ? mej : 0) + o.g, de }; });
     est = sig.sort((p, q) => q.v - p.v).slice(0, 8); return est; });
-  const pts = []; let n = 0; for (let k = capas.length - 1; k >= 0; k--) { const e = capas[k][n]; if (!e) break; pts.unshift({ t: caras[k].t, x: e.x, y: e.y }); n = Math.max(0, e.de); }
+  const pts = []; let n = 0; for (let k = capas.length - 1; k >= 0; k--) { const e = capas[k][n]; if (!e) break; pts.unshift({ t: caras[k].t, x: e.x, y: e.y, w: e.w }); n = Math.max(0, e.de); }
+  ruta = armarPlanos(pts, cf);
+  // la otra persona: la cara más grande que esté lejos de la principal, casi siempre del mismo lado
+  const otras = caras.map(({ t, f }) => { const a = camara(ruta, t); return { t, f: f.filter(k => Math.abs(k.x - a.x) > Math.max(.13, .8 * (k.w + a.w))).sort((p, q) => q.w - p.w) }; }), vistos = otras.filter(k => k.f.length);
+  if (vistos.length >= Math.max(4, caras.length * .3)) { let ant = vistos[0].f[0]; const q = vistos.map(({ t, f }) => { const c = f.reduce((a, b) => Math.sqrt(b.w) - Math.abs(b.x - ant.x) > Math.sqrt(a.w) - Math.abs(a.x - ant.x) ? b : a); ant = c; return { t, x: c.x, y: c.y, w: c.w }; }); rutaB = armarPlanos(q, cf); }
+}
+function armarPlanos(pts, cf) {
   const med = a => [...a].sort((p, q) => p - q)[a.length >> 1]; let g = []; const planos = [];
   pts.forEach(k => { const xs = g.map(q => q.x).concat(k.x); if (g.length && Math.max(...xs) - Math.min(...xs) > cf * 0.35) { planos.push(g); g = []; } g.push(k); }); if (g.length) planos.push(g);
   for (let k = planos.length - 1; k > 0; k--) if (planos[k].length < 3 && planos.length > 1) { planos[k - 1] = planos[k - 1].concat(planos[k]); planos.splice(k, 1); } // nada de planos de menos de 1,5 s
-  ruta = planos.map((q, k) => ({ t: k ? q[0].t - 0.2 : 0, x: med(q.map(z => z.x)), y: med(q.map(z => z.y)) }));
+  return planos.map((q, k) => ({ t: k ? q[0].t - 0.2 : 0, x: med(q.map(z => z.x)), y: med(q.map(z => z.y)), w: med(q.map(z => z.w)) }));
 }
-function camara(t) { let i = ruta.length - 1; while (i > 0 && ruta[i].t > t) i--; const b = ruta[i], a = ruta[i - 1]; if (!a) return b;
-  const dx = Math.abs(b.x - a.x), T = dx > 0.2 ? 0 : 0.5, u = T ? Math.min(1, (t - b.t) / T) : 1, e = u * u * (3 - 2 * u); return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e }; }
-function offX(s, dw) { return s.seguir && ruta ? Math.min(0, Math.max(W - dw, W / 2 - camara(vid.currentTime).x * dw)) : (W - dw) * s.pan; }
-function offY(s, dh, hh) { return s.seguir && ruta ? Math.min(0, Math.max(hh - dh, hh * 0.45 - camara(vid.currentTime).y * dh)) : Math.min(0, hh * 0.5 - dh * 0.32); }
+function camara(ruta, t) { let i = ruta.length - 1; while (i > 0 && ruta[i].t > t) i--; const b = ruta[i], a = ruta[i - 1]; if (!a) return b;
+  const dx = Math.abs(b.x - a.x), T = dx > 0.2 ? 0 : 0.5, u = T ? Math.min(1, (t - b.t) / T) : 1, e = u * u * (3 - 2 * u); return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, w: a.w + (b.w - a.w) * e }; }
 function mejorEncuadre(base = 'noticia') { // recorte vertical si manda una cara; video completo si hay dos lejos o ninguna
-  const en = (caras || []).filter(k => k.t >= trimA() - 0.3 && k.t <= trimB() + 0.3); if (!en.length) return base; const n = en.length, cf = W / ((base === 'cuadro' ? CUADRO[1] : H - 400) * vid.videoWidth / vid.videoHeight);
+  const en = (caras || []).filter(k => k.t >= trimA() - 0.3 && k.t <= trimB() + 0.3); if (!en.length) return base; const n = en.length, cf = (base === 'cuadro' ? MARCO[2] : W) / ((base === 'cuadro' ? MARCO[3] : base === 'full' ? H : H - 400) * vid.videoWidth / vid.videoHeight);
   const dos = en.filter(({ f }) => { if (f.length < 2) return false; const [a, b] = [...f].sort((p, q) => q.w - p.w); return b.w > a.w * 0.25 && Math.abs(a.x - b.x) + (a.w + b.w) / 2 > cf; }).length / n;
-  return !ruta || en.filter(k => k.f.length).length / n < 0.35 || dos > 0.25 ? 'clasico' : base;
+  return base === 'clasico' ? base : !ruta || en.filter(k => k.f.length).length / n < 0.35 || dos > 0.25 ? 'clasico' : base;
 }
 $('pan').addEventListener('input', () => { $('seguir').checked = false; });
+
+// ---------- nuestro modelo: predice con lo que se sabe antes de publicar (igual que studio/modelo.py)
+let modelo = null; fetch('modelo.json?' + Date.now()).then(r => r.ok ? r.json() : null).then(j => { modelo = j; revisar(); }).catch(() => { });
+const plano = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const VACIAS = /^(west|kick|fyp|viral|parati|foryou|colombia|clips|tiktok|stream|video|para|como|esta|este|cuando|pero|porque|desde|hace|todo|sobre|tiene|lagang)/;
+function predecir(titular, dur, fecha, formato, caja, nc, cm) {
+  if (!modelo || !modelo.sirve) return null; const t = plano(titular.replace(/[#@]\S+/g, '')).trim(), n = t ? t.split(/\s+/).length : 0, h = fecha.getHours() + fecha.getMinutes() / 60, d = (fecha.getDay() + 6) % 7, u = v => v ? 1 : 0;
+  const f = { dur_log: Math.log(Math.max(3, dur)), dur_corto: u(dur < 9.5), dur_largo: u(dur > 60), hora_sen: Math.sin(2 * Math.PI * h / 24), hora_cos: Math.cos(2 * Math.PI * h / 24), finde: u(d >= 5), titular: u(n >= 3), titular_largo: u(n >= 10), meme: u(/^(yo |cuando |mood|pov|el socio y yo|tu cuando)/.test(t)), pregunta: u(titular.includes('?')),
+    nombra: u(/westcol|chanty|mazza|piquina|lonche|willito|leandro|sami|katy|blessd|kris r/.test(t)), formato_cuadrado: u(formato === 'cuadrado'), formato_ancho: u(formato === 'ancho'), formato_dividido: u(formato === 'dividido'), caja, con_cara: u(nc > 0), varias_caras: u(nc > 1), cara_grande: cm, sin_portada: 0 };
+  const w = new Set((plano(titular).match(/[a-zñ]{4,}/g) || []).filter(q => !VACIAS.test(q)).map(q => q.length > 4 ? q.slice(0, 6) : q));
+  const x = modelo.nombres.map(k => f[k]).concat(modelo.vocab.map(v => u(w.has(v)))); const p = x.reduce((a, v, i) => a + Math.max(-4, Math.min(4, (v - modelo.mu[i]) / modelo.sd[i])) * modelo.b[i], 0);
+  let k = 0; modelo.tramos.forEach((q, i) => { if (p >= q[0]) k = i; }); return { x: Math.exp(modelo.pendiente * p), top: modelo.tramos[k][1] };
+}
+function prediccion() { // con lo que hay puesto ahora en el editor
+  const l = $('layout').value, en = (caras || []).filter(k => k.f.length), k = en[0], fmt = { cuadro: 'cuadrado', clasico: 'ancho', split: 'dividido', doble: 'dividido' }[l] || 'lleno';
+  return predecir(tit(), trimB() - trimA(), new Date(), fmt, /noticia|blanco/.test($('hookStyle').value) ? 1 : 0, k ? k.f.length : 0, k ? Math.min(0.6, Math.max(...k.f.map(q => q.w)) * (l === 'clasico' ? 1 : 1.6)) : 0);
+}
 
 // ---------- revisión antes de publicar
 const GENERICO = /^escriba aquí|comentario (extra|raro)|polémica|algo (raro|increíble)|lo que pasó|se armó|discurso caótico|reacciona a|en directo$/i;
 function revisar() {
   if (!dur || !fileRef) { $('audit').innerHTML = ''; return; }
-  const L = trimB() - trimA(), h = $('hook').value.trim(), nw = h.split(/\s+/).filter(Boolean).length, r = [];
+  const L = trimB() - trimA(), h = tit(), nw = h.split(/\s+/).filter(Boolean).length, r = [];
   const add = (ok, si, no, peso) => r.push({ ok, txt: ok ? si : no, peso });
   if (juicio) add(juicio.nota >= 65, `Humor y contenido: ${juicio.nota}/100. ${juicio.motivo || ''}`, `No da risa: ${juicio.nota}/100. ${juicio.motivo || ''}`, juicio.nota < 50 ? 3 : 2);
   add(L >= 5.5 && L <= 78, `Dura ${L.toFixed(0)} s`, L < 5.5 ? `Dura solo ${L.toFixed(0)} s` : `Dura ${L.toFixed(0)} s: muy largo, recórtelo`, 1);
@@ -458,83 +612,22 @@ function revisar() {
   if (segs.length) { const c = segs.reduce((a, b) => a + b.c, 0) / segs.length; add(c > -0.75, 'Se entiende lo que dicen', 'El audio se entiende mal: revise los subtítulos', 1); }
   if (caras && caras.length) { const c = caras.filter(k => k.f.length).length / caras.length; add(c > 0.35, `Se ve una cara el ${Math.round(c * 100)} % del clip`, 'Casi no se ven caras', 1); }
   if (luz) add(luz > 30, subirLuz > 1.02 ? 'Estaba oscuro y ya lo aclaré' : 'Buena luz', 'La imagen es muy oscura', 1);
+  const pr = prediccion(); if (pr) r.push({ ok: pr.x >= 0.95, peso: 0, txt: `Nuestro modelo: ${pr.x.toFixed(1).replace('.', ',')} veces lo normal de la cuenta · ${Math.round(pr.top * 100)} % de probabilidad de quedar entre los mejores (lo normal es 25 %)` });
   const malo = r.filter(k => !k.ok).reduce((a, b) => a + b.peso, 0), est = malo === 0 ? '🟢 Listo para publicar' : malo <= 2 ? '🟡 Se puede mejorar' : '🔴 Mejor no lo publique así';
   $('audit').innerHTML = `<b class="t">${est}</b>` + r.map(k => `<div>${k.ok ? '✅' : '⚠️'} ${String(k.txt).replace(/[<>&]/g, '')}</div>`).join('');
 }
-['hook', 'trimA', 'trimB', 'subs'].forEach(k => $(k).addEventListener('input', revisar));
-const CUADRO = [476, 968]; // alto y tamaño del clip en los más vistos de @colclips___, medidos en sus portadas
-function draw() {
-  if (!dur || vid.readyState < 2 || !vid.videoWidth) return; // sin cuadro listo: se conserva el último, nunca se dibuja un letrero
-  const s = S(); g.save(); g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  const t = vid.currentTime, rel = t - trimA(), len = trimB() - trimA();
-  let z = 1; if (s.zoom === 'lento') z = 1 + 0.08 * Math.min(1, rel / len);
-  if (s.zoom === 'golpe') for (const p of peaks) { const d = t - p; if (d >= 0 && d < 1.1) z = Math.max(z, 1 + 0.14 * (d < 0.1 ? d / 0.1 : d > 0.6 ? Math.max(0, 1 - (d - 0.6) / 0.5) : 1)); }
-  let sx = 0, sy = 0; if (s.shake) for (const p of peaks) { const d = t - p; if (d >= 0 && d < 0.25) { const a = 16 * (1 - d / 0.25); sx = a * Math.sin(d * 90); sy = a * Math.cos(d * 70); } }
-  const vw = vid.videoWidth, vh = vid.videoHeight;
-  if (s.layout === 'blur') { sg.drawImage(vid, 0, 0, 54, 96); g.filter = 'brightness(0.55)'; g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, W, H); g.filter = 'none'; }
-  g.filter = fil(s); g.translate(W / 2 + sx, H / 2 + sy); g.scale(z, z);
-  let R = [0, 0, W, H];
-  if (s.layout === 'split') { drawSplit(s, z, sx, sy, vw, vh); R = null; }
-  else if (s.layout === 'doble') { drawDoble(s, z, sx, sy, vw, vh); R = null; }
-  else if (s.layout === 'noticia' || s.layout === 'cuadro') { const top = s.layout === 'cuadro' ? CUADRO[0] : 400, bh = s.layout === 'cuadro' ? CUADRO[1] : H - top; R = [0, top, W, bh]; const sc = Math.max(W / vw, bh / vh), dw = vw * sc, dh = vh * sc; const ox = offX(s, dw); g.setTransform(z, 0, 0, z, W / 2 * (1 - z) + sx, (top + bh / 2) * (1 - z) + sy); g.filter = fil(s); g.save(); g.beginPath(); g.rect(0, top, W, bh); g.clip(); g.drawImage(vid, ox, top + (bh - dh) / 2, dw, dh); g.restore(); }
-  else if (s.layout === 'full') { const sc = Math.max(W / vw, H / vh), dw = vw * sc, dh = vh * sc; const ox = offX(s, dw); g.drawImage(vid, -W / 2 + ox, -dh / 2, dw, dh); }
-  else { const sc = Math.min(W / vw, (H * 0.62) / vh), dw = vw * sc, dh = vh * sc; g.drawImage(vid, -dw / 2, -dh / 2, dw, dh); R = [W / 2 - dw * z / 2 + sx, H / 2 - dh * z / 2 + sy, dw * z, dh * z]; }
-  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none'; if (R) layer(g, s.filter, ...R);
-  // gancho
-  if (s.hook && s.hookStyle === 'noticia' && (s.hookAll || rel < 3.5)) {
-    g.font = F(s.hookFont, s.hookFont === 'Anton' || s.hookFont === 'Bangers' ? 62 : 56, s.hookFont === 'TikTok Sans' ? 700 : null); g.textAlign = 'center'; const lines = wrap(s.hook, 860).slice(0, 3), lh = 70, bw = Math.max(...lines.map(l => g.measureText(l).width)) + 56, bhh = lines.length * lh + 30, by = (s.layout === 'split' ? H / 2 : s.layout === 'cuadro' ? CUADRO[0] - 14 : 290) - bhh / 2;
-    g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 20; g.shadowOffsetY = 6; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(W / 2 - bw / 2, by, bw, bhh, 18); g.fill(); g.restore(); g.fillStyle = '#0b0b0b'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, W / 2, by + 15 + lh / 2 + i * lh + 2)); g.textBaseline = 'alphabetic';
-  } else if (s.hook && s.hookStyle === 'meme' && (s.hookAll || rel < 3.5)) { // como lo escribe la gente en TikTok: blanca, con borde negro fino, dentro del clip
-    g.font = F(s.hookFont, 60, s.hookFont === 'TikTok Sans' ? 700 : null); g.textAlign = 'center'; g.lineJoin = 'round'; const lines = wrap(s.hook, 880).slice(0, 4), y0 = (s.layout === 'split' ? H / 2 - 40 : s.layout === 'cuadro' ? CUADRO[0] + 100 : 330);
-    lines.forEach((l, i) => { const y = y0 + i * 72; g.lineWidth = 11; g.strokeStyle = '#000'; g.strokeText(l, W / 2, y); g.fillStyle = '#fff'; g.fillText(l, W / 2, y); });
-  } else if (s.hook && s.hookStyle === 'lonche' && (s.hookAll || rel < 3.5)) { // letras blancas condensadas con borde negro, sobre la línea del medio
-    let fs = s.hookFont === 'Oswald' || s.hookFont === 'Anton' ? 86 : 70, lines; g.textAlign = 'center'; g.lineJoin = 'round'; do { g.font = F(s.hookFont, fs); lines = wrap(s.hook.toUpperCase(), 990); if (lines.length <= 2 || fs <= 54) break; fs -= 4; } while (true); lines = lines.slice(0, 3); const lh = fs * 1.12;
-    const y0 = (['doble', 'split'].includes(s.layout) ? H / 2 : 330) - (lines.length - 1) * lh / 2 + fs * 0.36;
-    lines.forEach((l, i) => { const y = y0 + i * lh; g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 10; g.lineWidth = 13; g.strokeStyle = '#000'; g.strokeText(l, W / 2, y); g.restore(); g.fillStyle = '#fff'; g.fillText(l, W / 2, y); });
-  } else if (s.hook && (s.hookAll || rel < 3.5)) {
-    g.font = F(s.hookFont, 72); g.textAlign = 'center'; g.lineJoin = 'round'; const lines = wrap(s.hook.toUpperCase(), 900);
-    const st = { blanco: ['#fff', '#111'], negro: ['#111', '#fff'], rojo: ['#e11d2e', '#fff'], amarillo: [null, '#ffd400'] }[s.hookStyle];
-    lines.forEach((l, i) => { const y = (s.layout === 'split' ? H / 2 + 23 - (lines.length - 1) * 44 : 300) + i * 88, w = g.measureText(l).width + 50;
-      if (st[0]) { g.fillStyle = st[0]; g.beginPath(); g.roundRect(W / 2 - w / 2, y - 66, w, 86, 14); g.fill(); } else { g.lineWidth = 12; g.strokeStyle = '#000'; g.strokeText(l, W / 2, y); }
-      g.fillStyle = st[1]; g.fillText(l, W / 2, y); });
-  }
-  // marca de agua
-  if (s.wmPos === 'kick') { drawGiga(26, 16, 175); if (s.wm2) { if (['split', 'doble'].includes(s.layout)) drawKick(W - 150, 60, 220); else if (s.layout === 'cuadro') drawKick(W / 2, CUADRO[0] + CUADRO[1] - 88, 256); else drawKick(W / 2, 1560, 270); } }
-  else {
-  const wy = s.wmPos === 'arriba' ? (s.hook ? 250 + 88 * 2 + 10 : 200) : 1560;
-  g.textAlign = 'center'; g.globalAlpha = 0.9;
-  if (gigaImg.naturalWidth || logoImg) drawGiga(W / 2 - 55, wy - 110, 125);
-  else if (s.wm1) { g.font = '900 44px Montserrat'; g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(s.wm1, W / 2, wy); g.fillStyle = '#fff'; g.fillText(s.wm1, W / 2, wy); }
-  if (s.wm2) drawKick(W / 2, wy + 22, 130);
-  g.globalAlpha = 1;
-  }
-  // subtítulos
-  if (s.sub !== 'no' && words.length) {
-    const ch = chunks().find(c => t >= c[0].s - 0.05 && t <= c[c.length - 1].e + 0.25);
-    if (ch) {
-      const big = s.sub === 'grande', toks = ch.map(w => (s.sub === 'minimal' || s.sub === 'caja') ? w.w : w.w.toUpperCase()); let fs = big ? 104 : s.sub === 'minimal' ? 62 : 82; const letra = () => { g.font = F(s.subFont, s.subFont === 'Anton' ? fs * 1.08 : fs); }; letra(); g.textAlign = 'left';
-      const ancho = g.measureText(toks.join(' ')).width; if (ancho > 960) { fs *= 960 / ancho; letra(); } // palabras largas: se achica para no salirse
-      const sp = g.measureText(' ').width;
-      const widths = toks.map(x => g.measureText(x).width), total = widths.reduce((a, b) => a + b, 0) + sp * (toks.length - 1);
-      let x = W / 2 - total / 2; const y = s.subY;
-      if (s.sub === 'caja') { g.fillStyle = '#d61f2c'; g.beginPath(); g.roundRect(x - 24, y - fs * 0.85, total + 48, fs * 1.15, 14); g.fill(); }
-      toks.forEach((tk, i) => { const on = t >= ch[i].s && t < (ch[i + 1] ? ch[i + 1].s : ch[i].e + 0.2);
-        const col = s.sub === 'karaoke' ? (on ? '#ffd400' : '#fff') : s.sub === 'grande' ? (on ? '#53fc18' : '#fff') : '#fff';
-        if (s.sub !== 'caja') { g.save(); g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowOffsetY = big ? 8 : 6; g.lineWidth = big ? 18 : 14; g.strokeStyle = '#000'; g.lineJoin = 'round'; g.strokeText(tk, x, y); g.restore(); }
-        const pop = on && s.sub !== 'minimal' ? 1.08 : 1; g.save(); g.translate(x + widths[i] / 2, y); g.scale(pop, pop); g.fillStyle = col; g.fillText(tk, -widths[i] / 2, 0); g.restore();
-        x += widths[i] + sp; });
-    }
-  }
-  if (s.progress) { g.fillStyle = '#53fc18'; g.fillRect(0, 0, W * Math.max(0, Math.min(1, rel / len)), 10); }
-  g.restore();
-}
+['hook', 'trimA', 'trimB', 'subs', 'layout', 'hookStyle'].forEach(k => $(k).addEventListener('input', revisar));
+function draw() { if (!hay()) return; // sin cuadro listo: se conserva el último, nunca se dibuja un letrero
+  const a = performance.now(); pinta(S(), vid.currentTime, rev, nitidez); costo = costo * .9 + (performance.now() - a) * .1;
+  if (costo > 34 && nitidez > 960) { nitidez = nitidez > 1280 ? 1280 : 960; costo = 10; } }
+let nitidez = 1920, costo = 10; // si el equipo no alcanza, revela el video a menor tamaño
 function atEnd() { return (!vid.paused || vid.ended) && vid.currentTime >= trimB() - 0.05; }
 function loop() { if (!capturing) draw(); if (dur && !exporting && !vid.paused) $('seek').value = 1000 * (vid.currentTime - trimA()) / (trimB() - trimA());
   if ((!vid.paused || vid.ended) && vid.currentTime >= trimB() - 0.05) { if (exporting) finishExport(); else { vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir'; } }
   requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-['change', 'input'].forEach(ev => document.querySelectorAll('select,input[type=checkbox]').forEach(e => e.addEventListener(ev, () => { updRows(); })));
-$('logo').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => logoImg = im; im.src = URL.createObjectURL(f); };
+['change', 'input'].forEach(ev => document.querySelectorAll('select,input[type=checkbox]').forEach(e => e.addEventListener(ev, () => { updRows(); minis(); })));
+$('logo').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { logoImg = im; minis(); }; im.src = URL.createObjectURL(f); };
 
 // ---------- exportar
 let rec = null, chunksRec = [], recDest = null, autoBusy = false, finishing = false;
@@ -546,8 +639,9 @@ let tick = null;
 function capture() {
   if (!window.MediaStreamTrackGenerator || !window.VideoFrame) { const t = cv.captureStream(30).getVideoTracks()[0]; return { track: t, push() { }, start() { draw(); }, stop() { t.stop(); } }; }
   const track = new MediaStreamTrackGenerator({ kind: 'video' }), wr = track.writable.getWriter(), t0 = performance.now(); let w = null, pend = 0;
+  // el reloj no pide otro cuadro hasta terminar este: un equipo lento graba menos cuadros, pero no se traba
   const push = () => { if (!exporting) return; draw(); const fr = new VideoFrame(cv, { timestamp: Math.round((performance.now() - t0) * 1000) }); if (pend > 4) fr.close(); else { pend++; wr.write(fr).then(() => pend--, () => pend--); } if (atEnd()) finishExport(); };
-  return { track, push, start() { capturing = true; w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 1000 / 30)']))); w.onmessage = push; push(); },
+  return { track, push, start() { capturing = true; w = new Worker(URL.createObjectURL(new Blob(['let l=1;onmessage=()=>{l=1};setInterval(()=>{if(l){l=0;postMessage(0)}},1000/30)']))); w.onmessage = () => { push(); w.postMessage(1); }; push(); },
     stop() { capturing = false; if (w) w.terminate(); wr.close().catch(() => { }); track.stop(); } };
 }
 function endUI() { exporting = false; clearInterval(tick); document.body.classList.remove('grabando'); $('export').disabled = false; }
@@ -571,7 +665,7 @@ $('export').onclick = async () => {
       if (blob.size < 20000) { $('expInfo').textContent = '❌ El video salió vacío. Toca Exportar otra vez.'; return; }
       const dl = $('dl'); if (dl.href && dl.href.startsWith('blob:')) URL.revokeObjectURL(dl.href);
       dl.href = URL.createObjectURL(blob); dl.download = `gigaclips_${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}.${ext}`; dl.style.display = '';
-      $('bar').firstElementChild.style.width = '100%'; $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${ext.toUpperCase()}). Toca «⬇ Descargar video».`; };
+      $('bar').firstElementChild.style.width = '100%'; $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${ext.toUpperCase()}). Toca «Descargar video».`; };
     rec.start(500); cap.start(); await vid.play(); cap.push(); const rel = Math.max(0, vid.currentTime - trimA()); startMusic(rel); scheduleSfx(rel);
     $('expInfo').textContent = 'Grabando… dura lo mismo que el clip.';
     tick = setInterval(() => { $('bar').firstElementChild.style.width = (100 * (vid.currentTime - trimA()) / (trimB() - trimA())) + '%'; }, 200);
@@ -588,30 +682,34 @@ function finishExport() { if (!exporting || finishing || !rec || rec.state !== '
 // ---------- registro: qué se hizo en cada video, para saber después qué funcionó
 function anotar() {
   const u = liveUrl(); if (!u) return; const t = Date.now(), sel = document.querySelector('.tpl.sel');
-  const r = { t, plantilla: sel ? sel.dataset.k : '', titular: GENERICO.test($('hook').value) ? '' : $('hook').value.trim().slice(0, 120), dur: (trimB() - trimA()).toFixed(1), nota: juicio ? juicio.nota : '', filtro: $('filter').value, zoom: $('zoom').value, origen: (fileRef && fileRef.name || '').slice(0, 80) };
+  const r = { t, plantilla: sel ? sel.dataset.k : '', titular: GENERICO.test($('hook').value) ? '' : tit().slice(0, 120), dur: (trimB() - trimA()).toFixed(1), nota: juicio ? juicio.nota : '', pred: (prediccion() || { x: '' }).x, filtro: $('filter').value, zoom: $('zoom').value, origen: (fileRef && fileRef.name || '').slice(0, 80) };
   fetch(u, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ name: 'REGISTRO_' + t, mime: 'video/giga-registro', note: JSON.stringify(r), data: btoa(unescape(encodeURIComponent(JSON.stringify(r)))) }) }).catch(() => { });
 }
 $('dl').addEventListener('click', () => { const h = $('dl').href; if ($('dl').dataset.anotado !== h) { $('dl').dataset.anotado = h; anotar(); } });
 
+// ---------- señal temprana: videos propios que van más rápido de lo normal (studio/temprana.py, cada hora)
+fetch('temprana.json?' + Date.now()).then(r => r.ok ? r.json() : null).then(j => { const v = ((j && j.despegan) || []).filter(q => Date.now() / 1000 - q.ts < 3 * 86400); if (!v.length) return;
+  $('despega').innerHTML = '<h2>Está despegando</h2>' + v.map(q => `<p>«${String(q.texto || 'Su video').replace(/[<>&]/g, '').slice(0, 90)}» lleva ${(+q.vistas).toLocaleString('es-CO')} vistas en ${(+q.horas).toFixed(0)} h, ${(+q.veces).toFixed(1).replace('.', ',')} veces lo normal. Saque una segunda parte hoy. <a target="_blank" href="https://www.tiktok.com/@giga_clips_/video/${encodeURIComponent(q.id)}">Ver video</a></p>`).join(''); }).catch(() => { });
+
 // ---------- descripción
-function makeCaption() { const h = $('hook').value.trim();
+function makeCaption() { const h = tit();
   const topic = /mazza/i.test(h + $('subs').value) ? '#tomasmazza' : '#westcolclips';
   const names = ['mazza:#tomasmazza', 'chanty:#elchanty', 'piquiña:#lapiquiña', 'lonche:#lonchedehuevito', 'willito:#willito', 'sami:#samulx'].filter(x => new RegExp(x.split(':')[0], 'i').test(h + ' ' + $('subs').value)).map(x => x.split(':')[1]);
   $('caption').value = `${h || 'Lo de West no tiene nombre'} | Sigue a GIGA CLIPS para más 🔥 #westcol #kick ${names.join(' ')} #fyp`.replace(/\s+/g, ' '); }
-$('hook').oninput = makeCaption;
+$('hook').addEventListener('input', () => { makeCaption(); minis(); });
 $('copyCap').onclick = () => navigator.clipboard.writeText($('caption').value).then(() => $('copyCap').textContent = 'Copiado ✓').catch(() => { });
 
 // ---------- clips en vivo desde Drive
 const liveUrl = () => { try { return localStorage.getItem('driveWebhook') || ''; } catch (e) { return ''; } };
 $('liveCfg').onclick = () => { const u = prompt('Pegue el enlace de la aplicación web de Drive (termina en /exec):', liveUrl()); if (u !== null) { try { localStorage.setItem('driveWebhook', u.trim()); } catch (e) { } if (u.trim()) $('liveLoad').click(); } };
 $('liveLoad').onclick = async () => {
-  const u = liveUrl(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) { $('liveList').textContent = 'Primero toque «⚙️ Enlace del Drive» y pegue el enlace.'; return; }
+  const u = liveUrl(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) { $('liveList').textContent = 'Primero toque «Enlace del Drive» y pegue el enlace.'; return; }
   $('liveList').textContent = 'Buscando clips…';
   try { const j = await (await fetch(u + (u.includes('?') ? '&' : '?') + 'list=1')).json(); if (!j.ok) throw new Error(j.error);
     if (j.carpeta) { $('liveFolder').href = j.carpeta; $('liveFolder').style.display = ''; }
     j.clips = j.clips.filter(c => !/^(REGISTRO|PRUEBA)/.test(c.name)); const nota = c => +(((c.note || '').match(/Nota (\d+)\/100/) || [])[1] || 0);
     const mejores = new Set(j.clips.filter(c => Date.now() - c.t < 36 * 3600e3 && nota(c) >= 65 && !/^👀/.test(c.note)).sort((a, b) => nota(b) - nota(a)).slice(0, 3).map(c => c.id)); j.clips.sort((a, b) => mejores.has(b.id) - mejores.has(a.id) || (mejores.has(a.id) ? nota(b) - nota(a) : b.t - a.t));
-    if (!j.clips.length) { $('liveList').textContent = 'Todavía no hay clips. Aparecen cuando West o Chanty están en vivo y el chat explota.'; return; }
+    if (!j.clips.length) { $('liveList').textContent = 'Todavía no hay clips. Aparecen cuando West, Chanty o Lonche están en vivo y el chat explota.'; return; }
     $('liveList').innerHTML = ''; j.clips.forEach(c => { const b = document.createElement('button'); const tit = (c.note || '').split('\n')[0];
       b.innerHTML = `${mejores.has(c.id) ? '🏆 ' : ''}${tit ? tit.replace(/[<>&]/g, '') : c.name.replace(/[<>&]/g, '')}<small>${((c.note || '').match(/Nota (\d+)\/100/) || [])[1] ? '⭐ ' + c.note.match(/Nota (\d+)\/100/)[1] + '/100 · ' : ''}${new Date(c.t).toLocaleString('es-CO')} · ${c.mb} MB</small>`;
       b.onclick = () => abrirLive(c, tit); $('liveList').appendChild(b); });
@@ -621,12 +719,12 @@ async function abrirLive(c, tit) {
   if (exporting) return; $('liveList').querySelectorAll('button').forEach(b => b.disabled = true); autoNote('⏳ Descargando el clip desde Drive…');
   try { const j = await (await fetch(liveUrl() + '?id=' + encodeURIComponent(c.id))).json(); if (!j.ok) throw new Error(j.error);
     const bin = atob(j.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    const nt = c.note || '', nm = nt.match(/Nota (\d+)\/100/); await load(new File([u8], j.name, { type: j.mime || 'video/mp4' }), { titular: tit = tit.replace(/^🟡 Dudoso: /, ''), nota: nm ? +nm[1] : 0, motivo: nt.split('\n')[2] || '' }); if (tit && !/^👀/.test(tit) && !$('hook').value.trim()) { $('hook').value = tit; makeCaption(); }
+    const nt = c.note || '', nm = nt.match(/Nota (\d+)\/100/); await load(new File([u8], j.name, { type: j.mime || 'video/mp4' }), { titular: tit = tit.replace(/^🟡 Dudoso: /, ''), nota: nm ? +nm[1] : 0, motivo: nt.split('\n')[2] || '' }); if (tit && !/^👀/.test(tit) && !$('hook').value) { $('hook').value = tit; makeCaption(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (e) { autoNote('❌ No pude abrir el clip: ' + e.message); }
   $('liveList').querySelectorAll('button').forEach(b => b.disabled = false);
 }
-renderSfx();
+renderSfx(); updRows(); minis();
 }
 </script>
 </body>
