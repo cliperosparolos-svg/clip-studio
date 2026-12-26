@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GIGA CLIPS · Sala de edición</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Instrument+Serif:ital@0;1&family=Barlow+Condensed:wght@600;700&family=TikTok+Sans:wght@600;700;800&family=Montserrat:ital,wght@0,800;1,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Instrument+Serif:ital@0;1&family=Barlow+Condensed:wght@600;700&family=TikTok+Sans:wght@600;700;800&family=Courier+Prime:wght@700&family=Montserrat:ital,wght@0,800;1,800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#151617;--panel:#1d1f20;--field:#282a2c;--line:#34373a;--ink:#f1eee7;--muted:#a3a29c;--acc:#f1eee7;--warm:#d9a066}
 *{box-sizing:border-box;min-width:0}
@@ -37,6 +37,7 @@ textarea{width:100%;min-height:100px;font-weight:500}
 .note{color:var(--muted);font-size:13px;margin:6px 0}
 .tpls{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:18px 14px}
 .secs{display:flex;gap:4px;background:var(--field);border-radius:9px;padding:4px;margin:0 0 10px}.secs button{flex:1;background:none;padding:8px 6px}.secs button.sel{background:var(--acc);color:#151617}
+.dirFila{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:end;border-top:1px solid var(--line);padding:10px 0}.dirFila button{min-height:36px;padding:6px 10px}.dirGrupo{margin:14px 0}#dirCampos label{display:inline-flex;flex-direction:column;gap:3px;font-size:13px;margin:0 12px 8px 0;flex:1 1 220px}#dirCampos label:has(.num){flex:0 0 96px}#dirCampos input{min-height:36px;padding:6px 9px;color:var(--ink)}#dirCampos>label{display:flex}
 .tpl{background:none!important;padding:0;text-align:left;border:0;border-radius:8px}
 .tpl canvas{display:block;width:100%;aspect-ratio:9/16;border-radius:8px;background:#000;margin-bottom:8px}
 .tpl.sel canvas{outline:2px solid var(--ink);outline-offset:3px}.tpl b{display:block;font-size:15px}.tpl small{color:var(--muted);font-weight:500;line-height:1.35;display:block}
@@ -75,7 +76,8 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
     <h2>Descripción para TikTok</h2><textarea id="caption"></textarea><button id="copyCap">Copiar</button>
   </section>
 
-  <section class="p" data-p="estilo"><div class="secs" id="secs"></div><p class="note" id="secInfo"></p><div class="tpls" id="tpls"></div></section>
+  <section class="p" data-p="estilo"><div class="secs" id="secs"></div><p class="note" id="secInfo"></p><div id="imgRow" style="display:none"><div class="row"><button id="imgBtn">Subir la imagen</button><input type="file" id="imgFile" accept="image/*" hidden><button id="imgDel" style="display:none">Quitar</button><span class="note" id="imgInfo">JPG o PNG.</span></div>
+    <div class="row"><label>Va</label><select id="lado"><option value="abajo">Abajo</option><option value="arriba">Arriba</option></select><select id="imgFit"><option value="cover">Llenar la mitad</option><option value="contain">Mostrarla completa</option></select><label>Moverla</label><input type="range" id="imgPos" min="0" max="100" value="50"></div></div><div class="tpls" id="tpls"></div><div id="dirPanel" style="display:none"><h2>Lo que escribió la IA</h2><p class="note" id="dirNota"></p><button id="dirBtn">Armar otra vez</button><div id="dirCampos"></div></div><select id="fmt" hidden><option value="no"></option><option value="trivia"></option><option value="var"></option><option value="marcador"></option><option value="caso"></option><option value="traduce"></option><option value="medidor"></option></select></section>
 
   <section class="p" data-p="texto">
     <input type="text" id="hook" placeholder="Mazza opaca a *Chanty*" style="width:100%;font-size:18px">
@@ -99,11 +101,9 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
     <div class="row"><select id="zoom"><option value="cine">Cámara de cine, siempre en movimiento</option><option value="lento">Acercamiento lento</option><option value="golpe">Acento en gritos y risas</option><option value="no">Quieta</option></select>
       <label><input type="checkbox" id="shake"> Sacudida</label></div>
     <h2>Encuadre</h2>
-    <div class="row"><select id="layout"><option value="full">Pantalla completa</option><option value="cuadro">Marco</option><option value="noticia">Video con franja arriba</option><option value="clasico">Video completo, sin recortar</option><option value="ancho">Video al centro</option><option value="doble">Dos tomas</option><option value="split">Clip arriba, imagen abajo</option></select></div>
-    <div class="row" id="fondoRow"><label>Fondo</label><select id="fondo"><option value="oscuro">Desenfocado oscuro</option><option value="claro">Desenfocado natural</option><option value="negro">Negro</option></select></div>
+    <div class="row"><select id="layout"><option value="full">Pantalla completa</option><option value="cuadro">Marco</option><option value="noticia">Video con franja arriba</option><option value="clasico">Video completo, sin recortar</option><option value="ancho">Video al centro</option><option value="hoja">Hoja de diccionario</option><option value="doble">Dos tomas</option><option value="split">Clip e imagen (la imagen se sube en Plantilla)</option></select></div>
+    <div class="row" id="fondoRow"><label>Fondo</label><select id="fondo"><option value="oscuro">Desenfocado oscuro</option><option value="claro">Desenfocado natural</option><option value="negro">Negro</option><option value="papel">Papel</option></select></div>
     <div class="row" id="abajoRow"><label>Toma de abajo</label><select id="abajo"><option value="auto">Automática</option><option value="persona">Sigue a la otra persona</option><option value="abierto">Plano abierto en movimiento</option><option value="detalle">Detalle del rostro</option></select></div>
-    <div id="imgRow" style="display:none"><div class="row"><button id="imgBtn">Importar imagen de abajo</button><input type="file" id="imgFile" accept="image/*" hidden><button id="imgDel" style="display:none">Quitar</button><span class="note" id="imgInfo">JPG o PNG.</span></div>
-    <div class="row"><select id="imgFit"><option value="cover">Llenar la mitad</option><option value="contain">Mostrarla completa</option></select><label>Moverla</label><input type="range" id="imgPos" min="0" max="100" value="50"></div></div>
     <div class="row" id="panRow"><label><input type="checkbox" id="seguir" checked> Seguir la cara</label><label>Mover a mano</label><input type="range" id="pan" min="0" max="100" value="50"></div>
     <div class="row"><label><input type="checkbox" id="cerca"> Muy cerca de la cara</label><label><input type="checkbox" id="progress"> Línea de progreso</label></div>
   </section>
@@ -129,9 +129,9 @@ let audioBuf = null;
 const $ = id => document.getElementById(id);
 const W = 1080, H = 1920, cv = $('view'); let g = cv.getContext('2d');
 const vid = document.createElement('video'); vid.playsInline = true; vid.crossOrigin = 'anonymous';
-let words = [], peaks = [], sfx = [], logoImg = null, dur = 0, actx = null, srcNode = null, master = null, musicNode = null, exporting = false, capturing = false;
+let words = [], peaks = [], sfx = [], logoImg = null, dur = 0, actx = null, srcNode = null, master = null, musicNode = null, voz = null, exporting = false, capturing = false;
 const S = () => ({ hook: $('hook').value, hookStyle: $('hookStyle').value, hookAll: $('hookAll').checked, hookFont: $('hookFont').value, subFont: $('subFont').value, sub: $('subStyle').value, subY: +$('subY').value,
-  layout: $('layout').value, fondo: $('fondo').value, cerca: $('cerca').checked, wmFont: $('wmFont').value, abajo: $('abajo').value, imgFit: $('imgFit').value, imgPos: +$('imgPos').value / 100, pan: +$('pan').value / 100, seguir: $('seguir').checked, filter: $('filter').value, viva: $('viva').checked, zoom: $('zoom').value, shake: $('shake').checked, progress: $('progress').checked,
+  layout: $('layout').value, fmt: $('fmt').value, lado: $('lado').value, fondo: $('fondo').value, cerca: $('cerca').checked, wmFont: $('wmFont').value, abajo: $('abajo').value, imgFit: $('imgFit').value, imgPos: +$('imgPos').value / 100, pan: +$('pan').value / 100, seguir: $('seguir').checked, filter: $('filter').value, viva: $('viva').checked, zoom: $('zoom').value, shake: $('shake').checked, progress: $('progress').checked,
   wm1: $('wm1').value, wm2: $('wm2').value, wmPos: $('wmPos').value, music: $('music').value, musicVol: +$('musicVol').value / 100 });
 const ajustes = o => { const { subStyle, ...r } = o; return { ...r, sub: subStyle }; };
 $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { document.querySelectorAll('.p').forEach(p => p.classList.toggle('on', p.dataset.p === b.dataset.p)); $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); minis(); });
@@ -139,7 +139,7 @@ const tit = () => $('hook').value.replace(/\*/g, '').trim();
 const trimA = () => +$('trimA').value / 1000 * dur, trimB = () => Math.max(trimA() + 1, +$('trimB').value / 1000 * dur);
 
 // ---------- plantillas
-const T = (n, d, o) => ({ n, d, set: { hookStyle: 'editorial', hookFont: 'Inter Tight', subStyle: 'editorial', subFont: 'Inter Tight', subY: 1330, layout: 'full', filter: 'cine', viva: true, zoom: 'cine', shake: false, music: 'no', fondo: 'oscuro', cerca: false, wmFont: 'cine', hookAll: true, ...o }, sfx: [] });
+const T = (n, d, o) => ({ n, d, set: { hookStyle: 'editorial', hookFont: 'Inter Tight', subStyle: 'editorial', subFont: 'Inter Tight', subY: 1330, layout: 'full', filter: 'cine', viva: true, zoom: 'cine', shake: false, music: 'no', fmt: 'no', fondo: 'oscuro', cerca: false, wmFont: 'cine', hookAll: true, ...o }, sfx: [] });
 const N = (n, d, o) => T(n, d, { hookStyle: 'contorno', hookFont: 'TikTok Sans', subStyle: 'limpio', subFont: 'TikTok Sans', filter: 'limpio', viva: false, zoom: 'no', fondo: 'claro', wmFont: 'normal', ...o });
 const TPL = {
   cine: T('Cine', 'Pantalla completa que sigue la cara', {}),
@@ -156,20 +156,21 @@ const TPL = {
   c_marco: N('Cuadrada', 'Marco cuadrado con titular en caja', { layout: 'cuadro', hookStyle: 'caja', subY: 1320 }),
   c_dos: N('Dos personas', 'Una arriba, otra abajo y titular en la mitad', { layout: 'doble', hookStyle: 'caja', subY: 1480 }),
   c_completa: N('Escena completa', 'Video horizontal entero, sin cortar a nadie', { layout: 'clasico', subY: 1400 }),
-  v_difuso: N('Reacción', 'Frase corta con emoji arriba y golpe de letra abajo', { layout: 'ancho', subStyle: 'mayus', subFont: 'Montserrat', subY: 1490, filter: 'vivo', zoom: 'golpe' }),
-  v_rostro: N('Cara en grande', 'Muy cerca de la cara; el titular se va a los 3 segundos', { subStyle: 'mayus', subFont: 'Montserrat', filter: 'vivo', zoom: 'golpe', cerca: true, hookAll: false, subY: 1400 }),
-  v_vivo: N('Color vivo', 'Pantalla llena, colores fuertes y palabra resaltada', { subStyle: 'palabra', subFont: 'Montserrat', filter: 'vivo', zoom: 'lento', hookStyle: 'caja' }),
-  v_partida: N('Partida', 'Dos tomas y caja negra en la mitad', { layout: 'doble', hookStyle: 'negra', hookFont: 'Montserrat', subStyle: 'palabra', subFont: 'Montserrat', filter: 'vivo', zoom: 'golpe', subY: 1480 }),
-  v_roja: N('Etiqueta roja', 'Cuenta de qué va el momento con una etiqueta', { hookStyle: 'roja', subStyle: 'mayus', subFont: 'Montserrat', filter: 'vivo', zoom: 'golpe' }),
-  v_franja: N('Franjas negras', 'Escena entera, fondo negro y titular blanco', { layout: 'clasico', fondo: 'negro', subStyle: 'palabra', subFont: 'Montserrat', filter: 'vivo', subY: 1400 }),
+  c_imagen: N('Clip e imagen', 'Su clip y una foto o captura, una arriba y otra abajo', { layout: 'split', hookStyle: 'caja', subY: 1480 }),
+  p_trivia: N('Adivine', 'Se congela antes de la respuesta: A, B o C', { fmt: 'trivia', filter: 'vivo', zoom: 'golpe', subStyle: 'palabra', subY: 1380 }),
+  p_var: N('El VAR', 'Revisa la mentira en cámara lenta y saca tarjeta', { fmt: 'var', filter: 'vivo', zoom: 'golpe', subStyle: 'palabra', subY: 1380 }),
+  p_marcador: N('El partido', 'La charla con marcador: cada golpe es un gol', { fmt: 'marcador', filter: 'vivo', zoom: 'golpe', subStyle: 'palabra', subY: 1380 }),
+  p_caso: N('El expediente', 'Juicio con pruebas; el público es el jurado', { fmt: 'caso', layout: 'cuadro', fondo: 'papel', filter: 'limpio', zoom: 'lento', subY: 1270 }),
+  p_traduce: N('Traducción oficial', 'Del colombiano al español de etiqueta', { fmt: 'traduce', layout: 'hoja', filter: 'limpio', subStyle: 'no' }),
+  p_medidor: N('El medidor', 'Una aguja que sube con lo que dicen', { fmt: 'medidor', filter: 'vivo', zoom: 'golpe', subStyle: 'palabra', subY: 1380 }),
   split: T('Con imagen', 'Clip arriba y su imagen abajo', { layout: 'split', hookStyle: 'lonche', filter: 'natural', subStyle: 'cine', subY: 1500 })
 };
 const SEC = {
   clasica: { n: 'Clásica', d: 'Colores naturales y letra normal de TikTok. Lo estándar, bien hecho.', k: k => k[1] === '_' && k[0] === 'c', auto: ['c_llena', 'c_centro', 'c_tarjeta', 'c_marco'], ancho: 'c_completa', dos: 'c_dos' },
-  viral: { n: 'Viral EE. UU.', d: 'Formatos que más se repiten en los videos de millones de vistas de cuentas de clips de Kai Cenat y Speed.', k: k => k[1] === '_' && k[0] === 'v', auto: ['v_difuso', 'v_rostro', 'v_vivo', 'v_roja'], ancho: 'v_franja', dos: 'v_partida' },
+  purpura: { n: 'Vaca púrpura', d: 'Formatos inventados para GIGA CLIPS. La IA lee el clip, lo congela, repite el momento y escribe lo que aparece.', k: k => k[1] === '_' && k[0] === 'p', auto: ['p_trivia', 'p_var', 'p_marcador', 'p_caso', 'p_traduce', 'p_medidor'] },
   cine: { n: 'Cine', d: 'Color de película y letra elegante.', k: k => k[1] !== '_', auto: ['cine', 'cuadro', 'noticia', 'retrato', 'tension'], ancho: 'completo', dos: 'lonche' }
 };
-let sec = 'clasica'; try { const q = localStorage.getItem('seccion'); if (SEC[q]) sec = q; } catch (e) { }
+let sec = 'clasica'; try { const q = localStorage.getItem('seccion'); sec = SEC[q] ? q : q === 'viral' ? 'purpura' : sec; } catch (e) { }
 $('secs').innerHTML = Object.entries(SEC).map(([k, q]) => `<button data-s="${k}">${q.n}</button>`).join('');
 $('tpls').innerHTML = Object.entries(TPL).map(([k, t]) => `<button class="tpl" data-k="${k}"><canvas width="324" height="576"></canvas><b>${t.n}</b><small>${t.d}</small></button>`).join('');
 function verSec(k, guardar) { sec = k; if (guardar) try { localStorage.setItem('seccion', k); } catch (e) { } $('secs').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.s === k)); $('secInfo').textContent = SEC[k].d + ' La edición automática usa la sección que deje abierta.'; document.querySelectorAll('.tpl').forEach(b => b.style.display = SEC[k].k(b.dataset.k) ? '' : 'none'); }
@@ -179,7 +180,7 @@ function applyTpl(k) {
   for (const [f, v] of Object.entries(t.set)) { const e = $(f === 'subStyle' ? 'subStyle' : f); if (!e) continue; if (e.type === 'checkbox') e.checked = v; else e.value = v; }
   sfx = t.sfx.map(([type, at]) => ({ type, at }));
   document.querySelectorAll('.tpl').forEach(b => b.classList.toggle('sel', b.dataset.k === k));
-  renderSfx(); updateMusic(); updRows();
+  renderSfx(); updateMusic(); updRows(); if (dir.on) empezarDir(); if (t.set.fmt !== 'no' && dur && !plan && !autoBusy) dirigirIA(); panelDir();
 }
 document.querySelectorAll('.tpl').forEach(b => b.onclick = () => applyTpl(b.dataset.k));
 
@@ -191,7 +192,7 @@ $('file').onclick = e => { e.target.value = ''; };
 $('file').onchange = e => { const f = e.target.files[0]; if (f) load(f); };
 let fileRef = null;
 async function load(f, meta) {
-  if (exporting) return; vid.pause(); dur = 0; autoNote('⏳ Abriendo el clip…'); $('dl').style.display = 'none'; $('expInfo').textContent = '';
+  if (exporting) return; vid.pause(); pararDir(); plan = null; planErr = ''; dur = 0; autoNote('⏳ Abriendo el clip…'); $('dl').style.display = 'none'; $('expInfo').textContent = '';
   fileRef = f; audioBuf = null; liveMeta = meta || null; juicio = null; segs = []; caras = null; ruta = rutaB = null; luz = 0; subirLuz = 1; $('audit').innerHTML = ''; $('seguir').checked = true; $('pan').value = 50; vid.src = URL.createObjectURL(f); words = []; $('subs').value = '';
   const ok = await new Promise(r => { vid.onloadedmetadata = () => r(true); vid.onerror = () => r(false); });
   if (!ok || !vid.videoWidth) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); $('empty').style.display = ''; $('empty').textContent = 'No se pudo leer el video'; return autoNote('❌ Chrome no puede leer este video (suele pasar con MOV o HEVC de iPhone). Conviértelo a MP4 (H.264) y súbelo otra vez.'); }
@@ -211,14 +212,18 @@ async function load(f, meta) {
 }
 function updTrim() { $('tA').textContent = trimA().toFixed(1); $('tB').textContent = trimB().toFixed(1); }
 $('trimA').oninput = $('trimB').oninput = () => { updTrim(); vid.currentTime = trimA(); };
-$('seek').oninput = () => { if (dur) vid.currentTime = trimA() + (+$('seek').value / 1000) * (trimB() - trimA()); };
+$('seek').oninput = () => { if (dir.on) { if (dir.h) { pararDir(); $('play').textContent = '▶ Reproducir'; } else setTimeout(empezarDir, 60); } if (dur) vid.currentTime = trimA() + (+$('seek').value / 1000) * (trimB() - trimA()); };
 
 // ---------- audio
 function ensureAudio() {
   if (actx) return; actx = new AudioContext(); srcNode = actx.createMediaElementSource(vid); master = actx.createGain();
-  srcNode.connect(master); master.connect(actx.destination);
+  voz = actx.createGain(); srcNode.connect(voz); voz.connect(master); master.connect(actx.destination);
 }
 const SFX = {
+  tic: (c, t) => { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = 1050; return env(c, o, null, t, 0.09, 0.55, o); },
+  foto: (c, t) => { const n = noise(c, 0.16, t), f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2200; return env(c, n, f, t, 0.15, 0.6); },
+  silbato: (c, t) => { const o = c.createOscillator(), l = c.createOscillator(), a = c.createGain(), m = c.createGain(); o.type = 'square'; o.frequency.value = 2350; l.frequency.value = 38; a.gain.value = 130; l.connect(a); a.connect(o.frequency); l.start(t); l.stop(t + .5); m.gain.value = .5; o.connect(m); return env(c, m, null, t, 0.42, 0.16, o); },
+  gol: (c, t) => { const n = noise(c, 1.9, t), f = c.createBiquadFilter(), v = c.createGain(); f.type = 'bandpass'; f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(1000, t + .4); f.Q.value = .7; v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.5, t + .22); v.gain.exponentialRampToValueAtTime(.0001, t + 1.85); n.connect(f); f.connect(v); v.connect(master); return v; },
   whoosh: (c, t) => { const n = noise(c, 0.45, t); const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(4000, t + 0.4); return env(c, n, f, t, 0.45, 0.5); },
   impacto: (c, t) => { const o = c.createOscillator(); o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.35); const n = noise(c, 0.2, t); const m = c.createGain(); o.connect(m); n.connect(m); return env(c, m, null, t, 0.4, 0.9, o); },
   boom: (c, t) => { const o = c.createOscillator(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + 1.2); return env(c, o, null, t, 1.3, 1.0, o); },
@@ -261,19 +266,19 @@ function updateMusic() { if (musicGain) musicGain.gain.value = S().music === 'no
 $('music').onchange = $('musicVol').oninput = updateMusic;
 function startMusic(offset) {
   stopMusic(); if (S().music === 'no' || !dur) return;
-  musicNode = actx.createBufferSource(); musicNode.buffer = musicBuffer(S().music, Math.max(4, trimB() - trimA() + 1));
+  musicNode = actx.createBufferSource(); musicNode.buffer = musicBuffer(S().music, Math.max(4, durFinal() + 2));
   musicGain = actx.createGain(); musicGain.gain.value = S().musicVol; musicNode.connect(musicGain); musicGain.connect(master); musicNode.start(0, Math.max(0, offset));
 }
 function stopMusic() { try { musicNode && musicNode.stop(); } catch (e) { } musicNode = null; }
 let scheduled = [];
 function scheduleSfx(fromRel) { scheduled.forEach(n => { try { n.disconnect(); } catch (e) { } }); scheduled = [];
-  sfx.forEach(s => { if (s.at >= fromRel - 0.05) scheduled.push(SFX[s.type](actx, actx.currentTime + (s.at - fromRel))); }); }
+  [...sfx, ...sonidosFmt(S())].forEach(s => { if (s.at >= fromRel - 0.05) scheduled.push(SFX[s.type](actx, actx.currentTime + (s.at - fromRel))); }); }
 
 // ---------- reproducción
 $('play').onclick = async () => {
   if (!dur) return; ensureAudio(); await actx.resume();
-  if (vid.paused) { if (vid.currentTime < trimA() || vid.currentTime >= trimB()) vid.currentTime = trimA(); const rel = vid.currentTime - trimA(); startMusic(rel); scheduleSfx(rel); await vid.play(); $('play').textContent = '⏸ Pausa'; }
-  else { vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir'; }
+  if (vid.paused && !dir.h) { if (vid.currentTime < trimA() || vid.currentTime >= trimB()) vid.currentTime = trimA(); const rel = vid.currentTime - trimA(); empezarDir(); startMusic(rel); scheduleSfx(rel); await vid.play(); $('play').textContent = '⏸ Pausa'; }
+  else { pararDir(); callar(); vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir'; }
 };
 
 // ---------- subtítulos
@@ -320,12 +325,12 @@ async function askLLM() {
   const prompt = `Eres el editor de una cuenta de TikTok que vive del HUMOR de WestCOL y su combo en Kick (Tomás Mazza, Chanty, La Piquiña, Sami, Lonche, Willito, Leandro). Eres muy difícil de hacer reír: de cada 10 clips publicas 1 o 2.\n\nASÍ ES EL HUMOR DE WEST:\n${HUMOR}\n\nTRANSCRIPCIÓN de un clip de ${dur.toFixed(0)} s (automática, con errores; silencios y bulla marcados con ***):\n${guion()}\n\nTITULARES REALES con millones de vistas:\n${EJEMPLOS}\n\nTambién sirve una emoción fuerte aunque no sea chiste (pelea, susto, sorpresa, rabia, celebración) si se entiende qué pasó y por qué; gritos sin contexto no. Primero escribe en "chiste" exactamente qué da risa o qué emociona y por qué, citando la frase o el silencio. Si no puedes señalar un chiste, una respuesta absurda, un oso o una tensión incómoda concreta, "humor" vale máximo 8.\nCalifica con dureza: entiende (0-15), gancho (0-15, primeros 2 segundos), humor (0-40: 0-8 no hay chiste, 9-18 apenas simpático, 19-28 da risa, 29-40 para mandárselo a un amigo), estilo (0-10, es humor de West), remate (0-20, termina en el golpe o en el silencio de después).\nUN SILENCIO SOLO ES CHISTE si justo antes alguien le dijo algo a otra persona y el otro se queda sin respuesta de 1,5 a 6 segundos. Un rato sin hablar, música, o decir "gracias" y callarse NO es chiste: humor 0.\nUNA FRASE SIN SENTIDO NO ES UN CHISTE: la transcripción es automática y, si una frase no se entiende o mezcla palabras raras ("la obleburría", "¡No les maquen!"), es un error de transcripción o la letra de una canción: humor 0. "Absurdo" es algo que SÍ se entiende y es una burrada. Cantar tampoco: humor 0.\n${ANCLAS}\nAburrido, humor bajo: logística, agradecer, saludar, cantar o bailar, prometer plata sin nada chistoso, manejar, gritos que no se entienden.\nCORTE: la duración la decide el chiste: una frase con su silencio, 6 a 12 s; un intercambio, 12 a 25 s; una historia, 25 a 75 s. Empieza en la frase que prepara el chiste. Si tras el remate hay silencio incómodo o reacción, déjalo dentro y termina ahí.\nTITULAR en español de Colombia, 4 a 12 palabras, sin dañar el remate: (1) quién + qué pasó, concreto y CIERTO; o (2) meme: "Yo cuando...", "Cuando te preguntan...". Si la gracia es una cara, una reacción o una frase corta, prefiere el meme. No exageres, no inventes, no acuses de delitos, nada genérico. Si no es claro quién habla, usa WestCOL.\nResponde SOLO este JSON: {"chiste":"","entiende":0,"gancho":0,"humor":0,"estilo":0,"remate":0,"inicio":0,"fin":0,"titular":""}`;
   return pedirIA(prompt, 'titular');
 }
-async function pedirIA(prompt, campo) {
+async function pedirIA(prompt, campo, tope = 3000) {
   const key = $('key').value.trim(); aiError = '';
   for (const model of ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b']) { // si Groq retira uno, sigue con el otro
     try {
       const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, temperature: 0.2, max_tokens: 3000, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: prompt }] }) });
+        body: JSON.stringify({ model, temperature: 0.2, max_tokens: tope, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: prompt }] }) });
       if (!r.ok) { aiError = r.status + ' ' + (await r.text()).slice(0, 120); continue; }
       const j = await r.json(), out = JSON.parse(j.choices[0].message.content); if (out && campo in out) { aiError = ''; return out; }
     } catch (e) { aiError = e.message; }
@@ -340,7 +345,7 @@ function autoNote(t) { $('autoStatus').innerHTML = t; }
 async function autoEdit() { if (exporting) return; const f = fileRef; while (autoBusy) await new Promise(r => setTimeout(r, 200)); if (fileRef !== f || exporting) return; autoBusy = true; try { await autoEditRun(); } finally { autoBusy = false; } }
 let aprendido = null; fetch('aprendido.json?' + Date.now()).then(r => r.ok ? r.json() : null).then(j => { aprendido = j; }).catch(() => { });
 function sortearPlantilla() { // usa más la que va ganando en TikTok, sin dejar de probar las otras (Thompson sampling)
-  const q = (aprendido && aprendido.plantillas) || {}, p = SEC[sec].auto.map(k => [k, q[k] || { peso: .2 }]);
+  const q = (aprendido && aprendido.plantillas) || {}, p = SEC[sec].auto.map(k => { const w = (q[k] || { peso: .2 }).peso, e = sec === 'purpura' && plan ? plan[k.slice(2)] ? (plan.encaja[k.slice(2)] / 5) ** 3 + .001 : 0 : 1; return [k, { peso: w * e }]; });
   let x = Math.random() * p.reduce((n, [, v]) => n + v.peso, 0); for (const [k, v] of p) { x -= v.peso; if (x <= 0) return k; } return p[0][0];
 }
 async function autoEditRun() {
@@ -361,9 +366,11 @@ async function autoEditRun() {
     updTrim(); if (a > 0.6 || dur - b > 0.8) done.push(`dejé la mejor parte (${(trimB() - trimA()).toFixed(0)} s)`); vid.currentTime = trimA();
   }
   await pc; if (fileRef !== mio) return;
-  const h = $('hook').value, meme = /^(yo |cuando |mood|pov|t[uú] cuando|el socio y yo)/i.test(h.trim()); let tpl = split ? 'split' : meme && sec === 'cine' ? 'meme' : sortearPlantilla();
-  if (!split) { const l = mejorEncuadre(TPL[tpl].set.layout), Q = SEC[sec]; if (l === 'clasico') tpl = rutaB && !meme ? Q.dos : Q.ancho; done.push(tpl === Q.dos ? 'dos tomas, una por persona' : tpl === Q.ancho ? 'plano completo, para que se vean todos' : ruta ? 'encuadre siguiendo la cara' : 'encuadre al centro'); }
-  applyTpl(tpl); $('hook').value = h; updRows();
+  if (sec === 'purpura') { if (words.length) { autoNote('⏳ La IA está inventando la edición…'); plan = null; await dirigirIA(); if (fileRef !== mio) return; if (plan) done.push('textos y pausas de la IA'); } }
+  const h = $('hook').value, meme = /^(yo |cuando |mood|pov|t[uú] cuando|el socio y yo)/i.test(h.trim()); let tpl = split ? (sec === 'cine' ? 'split' : 'c_imagen') : meme && sec === 'cine' ? 'meme' : sortearPlantilla();
+  if (!split && sec === 'purpura') { applyTpl(tpl); const l = mejorEncuadre(TPL[tpl].set.layout); if (l === 'clasico' && TPL[tpl].set.layout === 'full') { $('layout').value = 'clasico'; done.push('plano completo, para que se vean todos'); } if (!plan) done.push('⚠️ sin textos de la IA: ' + (planErr || 'no se entendió lo que dicen')); }
+  else if (!split) { const l = mejorEncuadre(TPL[tpl].set.layout), Q = SEC[sec]; if (l === 'clasico') tpl = rutaB && !meme ? Q.dos : Q.ancho; done.push(tpl === Q.dos ? 'dos tomas, una por persona' : tpl === Q.ancho ? 'plano completo, para que se vean todos' : ruta ? 'encuadre siguiendo la cara' : 'encuadre al centro'); }
+  if (sec !== 'purpura' || split) applyTpl(tpl); $('hook').value = h; updRows();
   if (segs.length && segs.reduce((n, k) => n + k.c, 0) / segs.length < -0.95) { $('subStyle').value = 'no'; done.push('sin subtítulos, porque el audio no se entiende bien'); }
   if (!tit()) done.push('falta el titular: escríbalo en la pestaña Titular');
   makeCaption(); revisar(); done.unshift('plantilla ' + TPL[tpl].n);
@@ -448,14 +455,14 @@ const muestra = document.createElement('canvas'); muestra.width = 1280; muestra.
 const hay = () => dur && vid.videoWidth && vid.readyState >= 2;
 function golpeEn(t) { let m = 0; for (const p of peaks) { const d = t - p; if (d > -.15 && d < 1.5) m = Math.max(m, d < .2 ? (d + .15) / .35 : Math.max(0, 1 - (d - .2) / 1.3)); } return m * m * (3 - 2 * m); }
 let miniT = 0;
-function minis() { clearTimeout(miniT); miniT = setTimeout(() => { if (exporting || !vid.paused && dur) return; const ve = k => document.querySelector(`section[data-p=${k}]`).classList.contains('on'); if (!ve('estilo') && !ve('imagen')) return;
+function minis() { clearTimeout(miniT); miniT = setTimeout(() => { if (exporting || dir.h || !vid.paused && dur) return; const ve = k => document.querySelector(`section[data-p=${k}]`).classList.contains('on'); if (!ve('estilo') && !ve('imagen')) return;
   const v = hay() ? vid : muestra, vw = v.videoWidth || v.width, vh = v.videoHeight || v.height;
   if (revMini && ve('imagen')) $('filtStrip').querySelectorAll('button').forEach(b => { const c = b.firstElementChild.getContext('2d'), im = revMini(v, vw, vh, GRADO[b.dataset.f], 0, 0, false, subirLuz, 480), h = im.height, w = Math.min(im.width, h * 4 / 3); c.drawImage(im, (im.width - w) / 2, 0, w, h, 0, 0, 240, 180); });
-  if (!ve('estilo')) return; const og = g; for (const b of document.querySelectorAll('.tpl')) { if (b.style.display === 'none') continue; const s = { ...S(), ...ajustes(TPL[b.dataset.k].set) }; s.hook = s.hook || (b.dataset.k === 'meme' ? 'Yo cuando me preguntan por mi ex' : b.dataset.k[0] === 'v' ? 'Mazza dejó callado a Chanty 💀' : 'Mazza dejó callado a *Chanty*'); s.muestra = !words.length;
+  if (!ve('estilo')) return; const og = g; for (const b of document.querySelectorAll('.tpl')) { if (b.style.display === 'none') continue; const s = { ...S(), ...ajustes(TPL[b.dataset.k].set) }; s.hook = s.hook || (b.dataset.k === 'meme' ? 'Yo cuando me preguntan por mi ex' : 'Mazza dejó callado a *Chanty*'); s.muestra = !words.length; s.mini = true;
     lienzo2.width = W; g = lienzo2.getContext('2d'); try { pinta(s, hay() ? vid.currentTime : 0, revMini, 960); } catch (e) { console.error(e); } g = og; const c = b.querySelector('canvas').getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(lienzo2, 0, 0, 324, 576); }
 }, 220); }
 const lienzo2 = document.createElement('canvas'); lienzo2.width = W; lienzo2.height = H;
-vid.addEventListener('loadeddata', minis); vid.addEventListener('seeked', () => { if (vid.paused) minis(); });
+vid.addEventListener('loadeddata', minis); vid.addEventListener('seeked', () => { if (vid.paused && !dir.h) minis(); });
 // ---------- imagen de la mitad de abajo
 let botImg = null;
 function updRows() { const l = $('layout').value; $('panRow').style.display = l === 'clasico' ? 'none' : ''; $('imgRow').style.display = l === 'split' ? '' : 'none'; $('abajoRow').style.display = l === 'doble' ? '' : 'none'; $('fondoRow').style.display = /^(ancho|cuadro|clasico|noticia)$/.test(l) ? '' : 'none'; markFilter(); }
@@ -466,7 +473,7 @@ $('imgDel').onclick = () => { botImg = null; $('imgDel').style.display = 'none';
 // ---------- letra
 const CREMA = '#f7f3ea', FW = { 'Inter Tight': 600, 'Instrument Serif': 400, 'Barlow Condensed': 700, 'TikTok Sans': 700, 'Montserrat': 800 };
 const F = (fam, px, w, it) => `${it ? 'italic ' : ''}${w || FW[fam] || 600} ${px}px "${fam}", "Inter Tight", sans-serif`;
-Promise.all(['600 40px "Inter Tight"', '700 40px "Inter Tight"', '800 40px "Inter Tight"', '500 40px "Inter Tight"', '400 40px "Instrument Serif"', 'italic 400 40px "Instrument Serif"', '700 40px "Barlow Condensed"', '700 40px "TikTok Sans"', '800 40px "TikTok Sans"', '800 40px "Montserrat"', 'italic 800 40px "Montserrat"'].map(f => document.fonts.load(f, 'ÁÉÍÓÚÑ aA'))).then(minis).catch(() => { });
+Promise.all(['600 40px "Inter Tight"', '700 40px "Inter Tight"', '800 40px "Inter Tight"', '500 40px "Inter Tight"', '400 40px "Instrument Serif"', 'italic 400 40px "Instrument Serif"', '700 40px "Barlow Condensed"', '700 40px "TikTok Sans"', '800 40px "TikTok Sans"', '800 40px "Montserrat"', 'italic 800 40px "Montserrat"', '700 40px "Courier Prime"', '600 40px "Barlow Condensed"'].map(f => document.fonts.load(f, 'ÁÉÍÓÚÑ aA'))).then(minis).catch(() => { });
 const kickClaro = new Image(); // el logo de Kick en el mismo marfil de la letra
 const conSombra = (f, a = .5, b = 26) => { g.save(); g.shadowColor = `rgba(0,0,0,${a})`; g.shadowBlur = b; g.shadowOffsetY = 3; f(); g.shadowBlur = 5; g.shadowOffsetY = 1; f(); g.restore(); };
 function partes(txt) { // qué va en cursiva: lo que esté entre *asteriscos* o, si no hay, el final de la frase
@@ -500,11 +507,11 @@ const MARCO = [48, 440, 984, 960];
 function toma(im, s, R, cam, acerca, mv, radio) { // dibuja el video en un rectángulo, siguiendo a alguien
   const [x, y, w, h] = R, vw = im.width, vh = im.height, k = Math.max(w / vw, h / vh) * acerca * mv.z, dw = vw * k, dh = vh * k, lim = (v, a) => Math.min(0, Math.max(a, v));
   const ox = cam ? lim(w / 2 - cam.x * dw + mv.x, w - dw) : lim((w - dw) * s.pan + mv.x, w - dw), oy = cam ? lim(h * .4 - cam.y * dh + mv.y, h - dh) : lim((h - dh) * .4 + mv.y, h - dh);
-  g.save(); g.beginPath(); if (radio) g.roundRect(x, y, w, h, radio); else g.rect(x, y, w, h); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(im, x + ox, y + oy, dw, dh); vineta(s, x, y, w, h); g.restore();
+  g.save(); g.beginPath(); if (radio) g.roundRect(x, y, w, h, radio); else g.rect(x, y, w, h); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(im, x + ox, y + oy, dw, dh); vineta(s, x, y, w, h); g.restore(); if (cam) cara = { x: x + ox + cam.x * dw, y: y + oy + cam.y * dh, w: cam.w * dw, nx: cam.x, ny: cam.y };
 }
 function vineta(s, x, y, w, h) { const v = (GRADO[s.filter] || GRADO.natural).v; if (!v) return; const r = Math.hypot(w, h) / 2, q = g.createRadialGradient(x + w / 2, y + h / 2, r * .5, x + w / 2, y + h / 2, r); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, `rgba(4,5,8,${v})`); g.fillStyle = q; g.fillRect(x, y, w, h); }
 const amb = document.createElement('canvas'); amb.width = 135; amb.height = 240; const ag = amb.getContext('2d');
-function ambiente(im, f) { if (f === 'negro') { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); return; } const claro = f === 'claro'; ag.filter = claro ? 'blur(9px) brightness(.8) saturate(1.1)' : 'blur(14px) brightness(.42) saturate(.8)'; const k = 320 / im.height; ag.drawImage(im, (135 - im.width * k) / 2, -40, im.width * k, 320); ag.filter = 'none'; g.imageSmoothingQuality = 'high'; g.drawImage(amb, 0, 0, W, H); if (claro) return; g.fillStyle = 'rgba(10,10,12,.42)'; g.fillRect(0, 0, W, H); }
+function ambiente(im, f) { if (f === 'papel') return papel(PAPEL); if (f === 'negro') { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); return; } const claro = f === 'claro'; ag.filter = claro ? 'blur(9px) brightness(.8) saturate(1.1)' : 'blur(14px) brightness(.42) saturate(.8)'; const k = 320 / im.height; ag.drawImage(im, (135 - im.width * k) / 2, -40, im.width * k, 320); ag.filter = 'none'; g.imageSmoothingQuality = 'high'; g.drawImage(amb, 0, 0, W, H); if (claro) return; g.fillStyle = 'rgba(10,10,12,.42)'; g.fillRect(0, 0, W, H); }
 function banda(c, h, a, R) { // sombra suave detrás de la letra, para que se lea también sobre ropa blanca
   const q = g.createLinearGradient(0, c - h, 0, c + h); [[0, 0], [.25, .5], [.42, 1], [.58, 1], [.75, .5], [1, 0]].forEach(([p, k]) => q.addColorStop(p, `rgba(6,7,9,${a * k})`)); g.save(); if (R) { g.beginPath(); g.roundRect(...R, 30); g.clip(); } g.fillStyle = q; g.fillRect(0, c - h, W, 2 * h); g.restore(); }
 function velo(y0, y1, a) { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, `rgba(6,7,9,${a})`); q.addColorStop(.45, `rgba(6,7,9,${a * .55})`); q.addColorStop(1, 'rgba(6,7,9,0)'); g.fillStyle = q; g.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0)); }
@@ -526,14 +533,15 @@ function pinta(s, t, R, max) {
   if (s.zoom === 'cine') { mv.z = 1.035 + .025 * Math.sin(rel * .31 - 1.2) + .035 * gp; mv.x = 9 * Math.sin(rel * .53) + 4 * Math.sin(rel * 1.27); mv.y = 7 * Math.sin(rel * .41 + 1) + 3 * Math.sin(rel * 1.61); }
   if (s.shake) { const a = 14 * gp * gp; mv.x += a * Math.sin(t * 71); mv.y += a * Math.cos(t * 63); }
   const cam = s.seguir && ruta ? camara(ruta, t) : null, L = s.layout;
-  if (L === 'cuadro') { ambiente(im, s.fondo); g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 70; g.shadowOffsetY = 24; g.fillStyle = '#000'; g.beginPath(); g.roundRect(...MARCO, 30); g.fill(); g.restore(); toma(im, s, MARCO, cam, 1, mv, 30); }
+  cara = null; if (L === 'hoja') { papel('#f6f2e8'); toma(im, s, HOJA, cam, 1, mv, 0); }
+  else if (L === 'cuadro') { ambiente(im, s.fondo); g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 70; g.shadowOffsetY = 24; g.fillStyle = '#000'; g.beginPath(); g.roundRect(...MARCO, 30); g.fill(); g.restore(); toma(im, s, MARCO, cam, 1, mv, 30); }
   else if (L === 'ancho') { ambiente(im, s.fondo); toma(im, s, ANCHO, cam, 1, mv, 0); }
   else if (L === 'noticia') { ambiente(im, s.fondo); toma(im, s, [0, 420, W, H - 420], cam, 1, mv, 0); velo(H, H - 620, .6); }
   else if (L === 'clasico') { ambiente(im, s.fondo); const h = Math.min(H * .62, W * vh / vw), w = h * vw / vh; toma(im, s, [(W - w) / 2, 940 - h / 2, w, h], null, 1, { z: mv.z, x: mv.x, y: mv.y }, w < W ? 24 : 0); }
   else if (L === 'doble') { dobles(im, s, t, rel, len, mv); if (!SUBN.test(s.sub)) velo(H, H - 560, .55); else { g.fillStyle = '#fff'; g.fillRect(0, H / 2 - 3, W, 6); } }
-  else if (L === 'split') { const h = H / 2; toma(im, s, [0, 0, W, h], cam, 1, mv, 0); g.save(); g.beginPath(); g.rect(0, h, W, h); g.clip(); if (botImg) { const f = s.imgFit === 'contain'; if (f) ambiente(botImg); const k = (f ? Math.min : Math.max)(W / botImg.width, h / botImg.height) * (f ? 1 : mv.z), dw = botImg.width * k, dh = botImg.height * k; g.imageSmoothingQuality = 'high'; g.drawImage(botImg, (W - dw) * s.imgPos, h + (h - dh) * s.imgPos, dw, dh); } else { ambiente(im); } g.restore(); velo(H, H - 480, .5); }
+  else if (L === 'split') { const h = H / 2, yc = s.lado === 'arriba' ? h : 0, yi = h - yc; toma(im, s, [0, yc, W, h], cam, 1, mv, 0); g.save(); g.beginPath(); g.rect(0, yi, W, h); g.clip(); if (botImg) { const f = s.imgFit === 'contain'; if (f) ambiente(botImg); const k = (f ? Math.min : Math.max)(W / botImg.width, h / botImg.height) * (f ? 1 : mv.z), dw = botImg.width * k, dh = botImg.height * k; g.imageSmoothingQuality = 'high'; g.drawImage(botImg, (W - dw) * s.imgPos, yi + (h - dh) * s.imgPos, dw, dh); } else { ambiente(im); if (s.mini) { g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.roundRect(340, yi + 250, 400, 300, 30); g.fill(); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = IT(54, 700); g.fillText('Su imagen', W / 2, yi + 420); } } g.restore(); if (!SUBN.test(s.sub)) velo(H, H - 480, .5); }
   else { toma(im, s, [0, 0, W, H], cam, s.cerca ? cam ? Math.max(1.12, Math.min(1.65, .56 * W / (cam.w * H * vw / vh))) : 1.25 : 1, mv, 0); if (!SUBN.test(s.sub)) velo(H, H - 1050, .74); if (s.hook && !NORMAL.test(s.hookStyle) && s.hookStyle !== 'noticia') velo(0, 760, .62); }
-  titular(s, rel); marca(s); subtitulos(s, t);
+  if (s.fmt === 'no') { titular(s, rel); marca(s); subtitulos(s, t); } else { const h = s.mini || dir.h; marca(s); if (!h) subtitulos(s, t); formato(s, t, im); }
   if (s.progress && len) { g.fillStyle = 'rgba(247,243,234,.25)'; g.fillRect(0, 0, W, 5); g.fillStyle = CREMA; g.fillRect(0, 0, W * Math.min(1, rel / len), 5); }
   g.restore();
 }
@@ -550,13 +558,170 @@ function titular(s, rel) {
   const y = bajo ? 1130 - alto : L === 'cuadro' ? MARCO[1] - 52 - alto : L === 'noticia' ? 420 - 56 - alto : L === 'clasico' ? 500 - alto : 296; if (L === 'full') banda(y + alto / 2 - 28, 230 + alto, .5); conSombra(() => escribir(C, L === 'cuadro' ? 54 : 64, y, 'left', CREMA, 1.06), .42);
 }
 function marca(s) { // firma pequeña, de un solo tono
-  if (s.wmPos === 'no') return; const medio = s.layout === 'doble' || s.layout === 'split', y = s.wmPos === 'arriba' ? 176 : s.layout === 'cuadro' ? 1476 : s.layout === 'ancho' ? (s.subY > 1370 ? 1336 : 1436) : medio ? 1590 : 1500; const [p1, ...r] = s.wm1.trim().split(/\s+/), p2 = r.join(' ').toUpperCase(), k = s.wm2.trim(); if (!p1 && !logoImg && !k) return;
+  if (s.wmPos === 'no') return; const medio = s.layout === 'doble' || s.layout === 'split', y = s.wmPos === 'arriba' ? 176 : s.fmt === 'caso' ? 1376 : s.layout === 'hoja' ? 1150 : s.layout === 'cuadro' ? 1476 : s.layout === 'ancho' ? (s.subY > 1370 ? 1336 : 1436) : medio ? 1590 : 1500; const [p1, ...r] = s.wm1.trim().split(/\s+/), p2 = r.join(' ').toUpperCase(), k = s.wm2.trim(); if (!p1 && !logoImg && !k) return;
   const nor = s.wmFont === 'normal', f1 = nor ? F('TikTok Sans', 31, 800) : F('Instrument Serif', 50, 400, true), f2 = nor ? f1 : F('Inter Tight', 21, 700), nom = nor ? (p1 || '').toUpperCase() : (p1 || '').toLowerCase(), se = nor ? 1 : 6, esKick = /^kick$/i.test(k) && kickClaro.naturalWidth, med = (f, t, sp) => { g.font = f; g.letterSpacing = sp + 'px'; const a = g.measureText(t).width; g.letterSpacing = '0px'; return a; };
   const a1 = logoImg ? logoImg.width * 52 / logoImg.height : med(f1, nom, nor ? 1 : 0), a2 = logoImg || !p2 ? 0 : med(f2, p2, se) + 12, ak = !k ? 0 : esKick ? 66 : med(f2, k.toUpperCase(), 4), sep = ak && (a1 + a2) ? 44 : 0; let x = W / 2 - (a1 + a2 + sep + ak) / 2;
   g.save(); g.globalAlpha = .86; g.shadowColor = nor ? 'rgba(0,0,0,.95)' : 'rgba(0,0,0,.55)'; g.shadowBlur = nor ? 10 : 14; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = CREMA; if (nor) { g.save(); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(0,0,0,.42)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.shadowColor = 'transparent'; g.translate(W / 2, y - 11); g.scale(250, 62); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); }
   if (logoImg) g.drawImage(logoImg, x, y - 38, a1, 52); else { g.font = f1; if (nor) g.letterSpacing = '1px'; g.fillText(nom, x, y); g.letterSpacing = '0px'; if (p2) { g.font = f2; g.letterSpacing = se + 'px'; g.fillText(p2, x + a1 + 12, nor ? y : y - 1); g.letterSpacing = '0px'; } } x += a1 + a2;
   if (sep) { g.globalAlpha = .45; g.fillRect(x + sep / 2 - 3, y - 25, 1.5, 32); g.globalAlpha = .86; x += sep; }
   if (esKick) g.drawImage(kickClaro, x, y - 20, 66, 22); else if (k) { g.font = f2; g.letterSpacing = '4px'; g.fillText(k.toUpperCase(), x, y - 1); g.letterSpacing = '0px'; } g.restore();
+}
+// ---------- formatos propios: la IA dirige el clip (congela, repite, anota y pregunta)
+const FMTS = ['trivia', 'var', 'marcador', 'caso', 'traduce', 'medidor'];
+let plan = null, planErr = '', dirigiendo = null; const dir = { on: false, q: [], h: null };
+let casoN = 1; try { casoN = Math.max(1, +localStorage.getItem('caso') || 1); } catch (e) { }
+const DEMO = {
+  trivia: { t: 2, tRes: 4, pregunta: '¿Qué responde Chanty?', opciones: ['Que ya pagó', 'Que es para guardar plata', 'Que le pregunten a West'], correcta: 1 },
+  var: { t: 3, revisa: 'posible mentira', tarjeta: 'roja', a: 'Chanty', motivo: 'Dijo que ya la olvidó y la tiene de fondo de pantalla' },
+  marcador: { a: 'West', b: 'Chanty', goles: [{ t: 0, de: 'a', por: 'Lo dejó callado' }, { t: .5, de: 'b', por: 'Respondió sin parpadear' }, { t: 1, de: 'a', por: 'Le sacó a la ex' }] },
+  caso: { acusado: 'Chanty', cargo: 'No saber qué es una tarjeta de crédito', pruebas: [{ t: 1, txt: 'Lo dijo sin que nadie lo obligara' }] },
+  traduce: { lineas: [{ t: 0, dice: 'Parce, qué chimba de vuelta', quiere: 'Estimado amigo, qué asunto tan agradable' }], palabra: { t: 2, w: 'vuelta', clase: 'sust. fem.', def: 'Asunto, trámite o problema. Nadie explica nunca cuál.' } },
+  medidor: { mide: 'Nivel de mentira', puntos: [{ t: 0, v: 82, nota: 'Ni él se lo cree' }] }
+};
+const DEMOFASE = { trivia: { k: 'opc', e: 1.7, d: 4 }, var: { k: 'var', f: 'fin', e: 1.4, d: 2.6 }, marcador: null, caso: { k: 'sello', e: 1.5, d: 2.8 }, traduce: null, medidor: null };
+
+// la IA responde citas y segundos aproximados: se ajustan a la palabra exacta
+const norma = x => plano(x).replace(/[^a-z0-9ñ ]/g, ' ').split(/\s+/).filter(Boolean);
+function ubicar(cita, t, alFinal) {
+  const c = norma(cita || '').slice(0, 14); let mejor = null;
+  if (c.length && words.length) { const ws = words.map(w => norma(w.w).join('')), n = Math.min(c.length, alFinal ? c.length : 4);
+    for (let i = 0; i + n <= ws.length; i++) { let ig = 0; for (let k = 0; k < n; k++) ig += ws[i + k] === c[k] ? 1 : 0; const v = ig / n - Math.abs(words[i].s - (t || 0)) / 60; if (ig / n >= .6 && (!mejor || v > mejor.v)) mejor = { v, t: alFinal ? words[i + n - 1].e : words[i].s }; } }
+  if (mejor) return mejor.t; if (!words.length) return +t || 0;
+  return words.reduce((m, w) => { const x = alFinal ? w.e : w.s; return Math.abs(x - t) < Math.abs(m - t) ? x : m; }, alFinal ? words[0].e : words[0].s);
+}
+const frase = (x, n = 90) => String(x ?? '').replace(/\s+/g, ' ').replace(/^["«“]+|["»”]+$/g, '').trim().slice(0, n);
+function sanear(j) { // nada raro llega al video: si un formato viene incompleto, no se usa
+  const a = trimA(), b = trimB(), en = (t, m = .8) => Math.max(a + m, Math.min(b - .25, t)), out = { encaja: {} };
+  for (const k of FMTS) out.encaja[k] = Math.max(0, Math.min(10, +((j.encaja || {})[k]) || 0));
+  let q = j.trivia; if (q && q.pregunta && Array.isArray(q.opciones) && q.opciones.filter(Boolean).length === 3) { const t = en(ubicar(q.cita, +q.t) - .06), fin = ubicar(q.cita, +q.t, true); out.trivia = { t, tRes: Math.max(t + .5, Math.min(b - .3, fin)), pregunta: frase(q.pregunta, 60), opciones: q.opciones.map(o => frase(o, 44)), correcta: Math.max(0, Math.min(2, +q.correcta || 0)) }; }
+  q = j.var; if (q && q.revisa && q.motivo) out.var = { t: en(ubicar(q.cita, +q.t, true) + .25, 1.8), revisa: frase(q.revisa, 34), tarjeta: ['roja', 'amarilla', 'nada'].includes(q.tarjeta) ? q.tarjeta : 'amarilla', a: frase(q.a, 16), motivo: frase(q.motivo, 80) };
+  q = j.marcador; if (q && q.a && q.b && Array.isArray(q.goles) && q.goles.length) { let u = -9; const g = q.goles.map(z => ({ t: en(ubicar(z.cita, +z.t, true)), de: z.de === 'b' ? 'b' : 'a', por: frase(z.por, 46) })).sort((x, y) => x.t - y.t).filter(z => z.por && z.t - u > 1.8 && (u = z.t)).slice(0, 5); if (g.length) out.marcador = { a: frase(q.a, 12), b: frase(q.b, 12), goles: g }; }
+  q = j.caso; if (q && q.acusado && q.cargo) { let u = -9; out.caso = { acusado: frase(q.acusado, 16), cargo: frase(q.cargo, 64), pruebas: (Array.isArray(q.pruebas) ? q.pruebas : []).map(z => ({ t: en(ubicar(z.cita, +z.t, true) + .1), txt: frase(z.txt, 60) })).sort((x, y) => x.t - y.t).filter(z => z.txt && z.t - u > 2.5 && z.t < b - .6 && (u = z.t)).slice(0, 2) }; }
+  q = j.traduce; if (q && Array.isArray(q.lineas) && q.lineas.length) { const p = q.palabra; out.traduce = { lineas: q.lineas.map(z => ({ t: Math.max(a, ubicar(z.dice, +z.t)), dice: frase(z.dice, 70), quiere: frase(z.quiere, 90) })).filter(z => z.dice && z.quiere).sort((x, y) => x.t - y.t).slice(0, 14), palabra: p && p.w && p.def ? { t: en(ubicar(p.w, +p.t, true) + .1), w: frase(p.w, 18), clase: frase(p.clase, 28), def: frase(p.def, 120) } : null }; if (!out.traduce.lineas.length) delete out.traduce; }
+  q = j.medidor; if (q && q.mide && Array.isArray(q.puntos) && q.puntos.length) out.medidor = { mide: frase(q.mide, 26), puntos: q.puntos.map(z => ({ t: Math.max(a, ubicar(z.cita, +z.t)), v: Math.max(0, Math.min(100, +z.v || 0)), nota: frase(z.nota, 34) })).sort((x, y) => x.t - y.t).slice(0, 8) };
+  return FMTS.some(k => out[k]) ? out : null;
+}
+async function armarPlan(otra) { // una sola llamada arma los seis formatos: cambiar de uno a otro no gasta cupo
+  if (!$('key').value.trim() || !segs.length) { planErr = 'Para que la IA lo arme, pegue su clave de Groq en Subtítulos y toque «Rehacer edición».'; return null; }
+  const mio = fileRef, a = trimA(), b = trimB(), ex = guion().split('\n').filter(l => { const t = parseFloat(l.slice(1)); return t >= a - .5 && t < b; }).join('\n');
+  const j = await pedirIA(`Eres el director de una cuenta de humor de TikTok que convierte clips de streamers (WestCOL, Chanty, Mazza, Lonche, La Piquiña, Willito) en formatos propios. Tu humor es seco, latino y corto: tratas una bobada con una seriedad absurda. El público es de toda Latinoamérica.\n\nTRANSCRIPCIÓN del clip, segundos ${a.toFixed(1)} a ${b.toFixed(1)} (automática; *** marca silencios y bulla):\n${ex}\n\nTitular del clip: "${tit()}"\n\nArma el clip en seis formatos. En "cita" copia literalmente de 2 a 8 palabras seguidas de la transcripción, donde pasa el momento; "t" es el segundo.\n1. trivia: el video se congela JUSTO ANTES de la respuesta o el remate, y el público adivina. "pregunta" sin dañar el remate (máx. 8 palabras), "opciones": 3, de máx. 6 palabras; una es lo que de verdad dice y las otras dos son creíbles y chistosas. "correcta": 0, 1 o 2 (varíala). "cita": las primeras palabras de la respuesta.\n2. var: el árbitro revisa la jugada más descarada. "revisa": de qué lo acusan (máx. 4 palabras, ej. "posible mentira"), "tarjeta": roja, amarilla o nada, "a": quién la recibe, "motivo": sentencia seca con un detalle CIERTO del clip (máx. 12 palabras). "cita": el final de lo que se revisa.\n3. marcador: la conversación como partido. "a" y "b": los dos nombres; si uno habla solo, "b" puede ser "La lógica", "El español" o "La vergüenza". "goles": de 2 a 4, cada uno con t, cita, "de" ("a" o "b", quien gana ese punto) y "por" (máx. 6 palabras).\n4. caso: juicio popular. "acusado", "cargo": una bobada tratada como delito (máx. 9 palabras, ej. "No saber qué es una tarjeta de crédito"), "pruebas": 1 o 2 con t, cita y "txt" (máx. 9 palabras).\n5. traduce: del parlache colombiano al español de etiqueta, para que lo entienda un mexicano o un español. "lineas": TODAS las frases en orden, cada una con t, "dice" (literal, máx. 9 palabras) y "quiere" (la misma idea en español formal y ceremonioso, máx. 11 palabras). "palabra": el colombianismo más sabroso del clip, con t, "w", "clase" (ej. "sust. masc.") y "def" (definición con chiste seco, máx. 15 palabras); si no hay ninguno, null.\n6. medidor: "mide": qué mide el aparato (ej. "Nivel de mentira", "Nivel de tusa", "Nivel de rabia"), "puntos": de 3 a 6 con t, cita, "v" (0 a 100, que suba hasta el remate) y "nota" (máx. 5 palabras).\nEn "encaja" ponle de 0 a 10 a cada formato según qué tan bien le queda a ESTE clip.\nREGLAS: todo sale de lo que se oye, no inventes hechos. Nunca acuses de delitos de verdad, ni te burles del físico, la salud, la raza, la religión o la orientación de nadie. Si no es claro quién habla, usa WestCOL. Sin emojis ni hashtags. Escribe con tildes.\nResponde SOLO este JSON: {"encaja":{"trivia":0,"var":0,"marcador":0,"caso":0,"traduce":0,"medidor":0},"trivia":{"t":0,"cita":"","pregunta":"","opciones":["","",""],"correcta":0},"var":{"t":0,"cita":"","revisa":"","tarjeta":"","a":"","motivo":""},"marcador":{"a":"","b":"","goles":[{"t":0,"cita":"","de":"a","por":""}]},"caso":{"acusado":"","cargo":"","pruebas":[{"t":0,"cita":"","txt":""}]},"traduce":{"lineas":[{"t":0,"dice":"","quiere":""}],"palabra":{"t":0,"w":"","clase":"","def":""}},"medidor":{"mide":"","puntos":[{"t":0,"cita":"","v":0,"nota":""}]}}`, 'encaja', 4000);
+  if (!j && !otra && fileRef === mio && /^(413|429)/.test(aiError)) { $('dirNota').textContent = '⏳ El cupo gratis de este minuto se llenó. Espero 40 segundos y sigo…'; await wait(40000); return fileRef === mio ? armarPlan(true) : null; }
+  if (fileRef !== mio) return null; const p = j && sanear(j); planErr = p ? '' : 'La IA no respondió' + (aiError ? ' (' + aiError.replace(/[<>&]/g, '') + ')' : '') + '. Espere un minuto y toque «Armar otra vez».'; return p;
+}
+async function dirigirIA(forzar) { // no repite la llamada si ya hay una en camino
+  if (plan && !forzar) return plan; if (dirigiendo) return dirigiendo; $('dirNota').textContent = '⏳ La IA está mirando qué se dice para armar los formatos…';
+  dirigiendo = armarPlan().finally(() => { dirigiendo = null; }); const mio = fileRef, p = await dirigiendo; if (fileRef === mio && p) plan = p; panelDir(); minis(); return plan;
+}
+$('dirBtn').onclick = () => { if (!exporting && dur) dirigirIA(true); };
+const ROT = { t: 'Segundo', tRes: 'Se revela en', pregunta: 'Pregunta', opciones: 'Opciones', correcta: 'Correcta (1, 2 o 3)', revisa: 'Qué se revisa', tarjeta: 'Tarjeta (roja, amarilla o nada)', a: 'Nombre 1', b: 'Nombre 2', motivo: 'Motivo', goles: 'Goles', de: 'De (a o b)', por: 'Por qué', acusado: 'Acusado', cargo: 'Cargo', pruebas: 'Pruebas', txt: 'Texto', lineas: 'Frases', dice: 'Dice', quiere: 'Quiere decir', palabra: 'Palabra', w: 'Palabra', clase: 'Clase', def: 'Definición', mide: 'Qué mide', puntos: 'Puntos', v: 'Valor (0 a 100)', nota: 'Nota' };
+function panelDir() { // todo lo que escribió la IA se puede corregir
+  const k = $('fmt').value, box = $('dirCampos'); $('dirPanel').style.display = k === 'no' ? 'none' : ''; if (k === 'no') return; box.textContent = '';
+  const P = plan && plan[k]; $('dirNota').textContent = !dur ? 'Suba un clip y la IA escribe esto sola. Aquí lo puede corregir.' : P ? 'Esto lo escribió la IA. Revíselo: puede equivocarse en quién habla.' : dirigiendo ? '⏳ La IA está armando los formatos…' : planErr || 'Este formato no le queda a este clip. Pruebe otro o toque «Armar otra vez».';
+  if (!P) return;
+  const campo = (o, q, lugar) => { const l = document.createElement('label'), i = document.createElement('input'), num = typeof o[q] === 'number', seg = q === 't' || q === 'tRes'; l.textContent = (Array.isArray(o) ? 'Opción ' + (+q + 1) : k === 'var' && q === 'a' ? 'Para quién' : ROT[q] || q) + ' '; i.type = 'text'; i.value = seg ? (o[q] - trimA()).toFixed(1) : q === 'correcta' ? o[q] + 1 : o[q]; i.className = num ? 'num' : '';
+    i.oninput = () => { if (num) { const n = parseFloat(i.value.replace(',', '.')); if (isFinite(n)) o[q] = seg ? Math.max(trimA(), Math.min(trimB() - .2, trimA() + n)) : q === 'correcta' ? Math.max(0, Math.min(2, n - 1)) : Math.max(0, Math.min(100, n)); } else o[q] = q === 'tarjeta' ? (/roj/i.test(i.value) ? 'roja' : /amar/i.test(i.value) ? 'amarilla' : 'nada') : q === 'de' ? (/b/i.test(i.value) ? 'b' : 'a') : i.value; minis(); }; l.append(i); lugar.append(l); };
+  const pone = (o, lugar) => { for (const q of Object.keys(o)) { const x = o[q]; if (x && typeof x === 'object') { const d = document.createElement('div'); d.className = 'dirGrupo'; const b = document.createElement('b'); b.textContent = ROT[q] || q; d.append(b); lugar.append(d);
+    if (Array.isArray(x) && typeof x[0] === 'object') x.forEach((z, n) => { const f = document.createElement('div'); f.className = 'dirFila'; pone(z, f); const r = document.createElement('button'); r.textContent = 'Quitar'; r.onclick = () => { x.splice(n, 1); if (!x.length && q !== 'pruebas') delete plan[k]; panelDir(); minis(); }; f.append(r); d.append(f); }); else if (Array.isArray(x)) x.forEach((_, n) => campo(x, n, d)); else pone(x, d); } else if (x !== null) campo(o, q, lugar); } };
+  pone(P, box);
+}
+
+// el tiempo: en cada pausa el video se detiene, la grabación sigue y el dibujo tiene su propio reloj
+function pausas(s) {
+  const P = plan && plan[s.fmt]; if (!P) return []; const b = trimB() - .15, q = [];
+  if (s.fmt === 'trivia') q.push({ t: P.t, k: 'opc', d: 4, son: [['whoosh', 0], ['tic', 1], ['tic', 2], ['tic', 3], ['tic', 3.5]] });
+  if (s.fmt === 'var') q.push({ t: P.t, k: 'var', d: 1.4, rep: [Math.max(trimA(), P.t - 1.7), P.t], d2: 2.7, son: [['silbato', .05]], son2: [['impacto', .25]] });
+  if (s.fmt === 'marcador') q.push({ t: b, k: 'final', d: 2.6, fin: true, son: [['silbato', 0], ['silbato', .45]] });
+  if (s.fmt === 'caso') { P.pruebas.forEach((z, i) => q.push({ t: z.t, k: 'prueba', i, d: 1.9, son: [['foto', 0]] })); q.push({ t: b, k: 'sello', d: 2.8, fin: true, son: [['impacto', .3]] }); }
+  if (s.fmt === 'traduce' && P.palabra) q.push({ t: P.palabra.t, k: 'palabra', d: 3, son: [['pop', 0]] });
+  if (s.fmt === 'medidor') q.push({ t: b, k: 'tope', d: 2.2, fin: true, son: [['ding', .1]] });
+  return q.filter(p => p.t >= trimA() && p.t <= trimB()).map(p => ({ ...p, t: Math.min(p.t, b) })).sort((x, y) => x.t - y.t);
+}
+const durFinal = () => trimB() - trimA() + pausas(S()).reduce((n, p) => n + p.d + (p.rep ? (p.rep[1] - p.rep[0]) / .5 + p.d2 : 0), 0);
+function sonidosFmt(s) { const P = plan && plan[s.fmt]; if (!P) return []; const r = t => t - trimA();
+  if (s.fmt === 'trivia') return [{ type: 'ding', at: r(P.tRes) }]; if (s.fmt === 'marcador') return P.goles.map(z => ({ type: 'gol', at: r(z.t) })); if (s.fmt === 'medidor') return P.puntos.filter(z => z.v >= 88).slice(0, 1).map(z => ({ type: 'alarma', at: r(z.t) })); return []; }
+const callar = () => { scheduled.forEach(n => { try { n.disconnect(); } catch (e) { } }); scheduled = []; };
+function empezarDir() { if (voz) voz.gain.value = 1; vid.playbackRate = 1; dir.h = null; dir.q = pausas(S()).map(p => ({ ...p, hecha: p.t < vid.currentTime - .05 })); dir.on = dir.q.length > 0; }
+function pararDir() { dir.on = false; dir.h = null; vid.playbackRate = 1; if (voz) voz.gain.value = 1; }
+const suena = l => (l || []).forEach(([n, d]) => scheduled.push(SFX[n](actx, actx.currentTime + d)));
+function dirigir() {
+  if (!dir.on) return; const h = dir.h, ya = actx.currentTime;
+  if (!h) { const p = dir.q.find(p => !p.hecha && vid.currentTime >= p.t); if (!p) return; p.hecha = true; vid.pause(); callar(); dir.h = { p, f: 'ini', t0: ya }; suena(p.son); return; }
+  const e = ya - h.t0;
+  if (h.f === 'ini' && e >= h.p.d) { if (!h.p.rep) return cerrarPausa(h); h.f = 'busca'; voz.gain.value = 0; seekTo(h.p.rep[0]).then(async () => { if (dir.h !== h) return; vid.playbackRate = .5; try { await vid.play(); } catch (e) { } h.f = 'rep'; h.t0 = actx.currentTime; h.largo = (h.p.rep[1] - h.p.rep[0]) / .5; }); }
+  else if (h.f === 'rep' && (vid.currentTime >= h.p.rep[1] - .02 || vid.ended || e > h.largo + 6)) { vid.pause(); vid.playbackRate = 1; h.f = 'fin'; h.t0 = ya; suena(h.p.son2); }
+  else if (h.f === 'fin' && e >= h.p.d2) cerrarPausa(h);
+}
+function cerrarPausa(h) { voz.gain.value = 1; if (h.p.fin) { dir.on = false; if (exporting) return finishExport(); dir.h = null; { stopMusic(); $('play').textContent = '▶ Reproducir'; } return; }
+  dir.h = null; callar(); if (vid.currentTime >= trimB() - .06 || vid.ended) { if (exporting) finishExport(); else { pararDir(); stopMusic(); $('play').textContent = '▶ Reproducir'; } return; } vid.play().catch(() => { }); scheduleSfx(vid.currentTime - trimA()); }
+const enPausa = () => dir.on && (dir.h || dir.q.some(p => !p.hecha && vid.currentTime >= p.t));
+let sobre = null, sobreDe = null; // volumen de la voz, para la aguja
+function voltaje(t) { if (!audioBuf) return .4; if (sobreDe !== audioBuf) { const d = audioBuf.getChannelData(0), n = audioBuf.sampleRate / 20 | 0; sobre = []; for (let i = 0; i < d.length; i += n) { let q = 0, m = 0; for (let k = i; k < Math.min(d.length, i + n); k += 8) { q += d[k] * d[k]; m++; } sobre.push(Math.sqrt(q / Math.max(1, m))); } const o = [...sobre].sort((a, b) => a - b), mx = o[o.length * .97 | 0] || .1; sobre = sobre.map(v => Math.min(1, v / mx)); sobreDe = audioBuf; } return sobre[Math.max(0, t * 20 | 0)] || 0; }
+
+// ---------- dibujo de los formatos
+const sale = (e, d = .35) => { const u = Math.max(0, Math.min(1, e / d)); return 1 - (1 - u) ** 3; }, salta = (e, d = .45) => { const u = Math.max(0, Math.min(1, e / d)); return u >= 1 ? 1 : 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; };
+const BC = (px, w = 700) => `${w} ${px}px "Barlow Condensed", sans-serif`, CP = (px, w = 700) => `${w} ${px}px "Courier Prime", monospace`, IT = (px, w = 700) => `${w} ${px}px "Inter Tight", sans-serif`, IS = (px, it) => `${it ? 'italic ' : ''}400 ${px}px "Instrument Serif", serif`, TS = (px, w = 800) => `${w} ${px}px "TikTok Sans", "Inter Tight", sans-serif`;
+const ORO = '#ffd23a', TINTA = '#14130f', PAPEL = '#efe8d8', ROJO = '#c4232c';
+function parrafo(txt, fnt, px, maxW, maxL = 3) { // reparte en renglones y achica si no cabe
+  for (let p = px; ; p *= .94) { g.font = fnt(p); g.letterSpacing = '0px'; const L = ['']; for (const w of String(txt).split(/\s+/)) { const z = L[L.length - 1], q = z ? z + ' ' + w : w; if (z && g.measureText(q).width > maxW) L.push(w); else L[L.length - 1] = q; } if ((L.length <= maxL && L.every(l => g.measureText(l).width <= maxW)) || p < 26) { if (L.length > 1) for (let m = maxW * .5; m < maxW; m += 20) { const M = ['']; for (const w of String(txt).split(/\s+/)) { const z = M[M.length - 1], q = z ? z + ' ' + w : w; if (z && g.measureText(q).width > m) M.push(w); else M[M.length - 1] = q; } if (M.length === L.length && M.every(l => g.measureText(l).width <= maxW)) return { L: M, px: p, f: fnt(p) }; } return { L, px: p, f: fnt(p) }; } } }
+const abajoF = s => !s.mini && s.layout === 'full' && ruta && s.seguir && tapa(300, 560) > tapa(1010, 1240); // el letrero va donde menos tape la cara
+function poner(P, x, y, al, col, lh = 1.12, contorno) { g.textAlign = al; g.textBaseline = 'alphabetic'; g.font = P.f; P.L.forEach((l, i) => { const Y = y + P.px * .8 + i * P.px * lh; if (contorno) perfil(l, x, Y, P.px, col); else { g.fillStyle = col; g.fillText(l, x, Y); } }); return y + P.L.length * P.px * lh; }
+const cajon = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+const conCaida = f => { g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; g.shadowOffsetY = 14; f(); g.restore(); };
+const oscuro = a => { g.fillStyle = `rgba(8,8,11,${a})`; g.fillRect(0, 0, W, H); };
+const HOJA = [0, 420, W, 760];
+let cara = null; // dónde quedó la cara en la pantalla
+function papel(col) { g.fillStyle = col; g.fillRect(0, 0, W, H); const q = g.createRadialGradient(W / 2, H * .4, 300, W / 2, H * .4, 1300); q.addColorStop(0, 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(90,70,40,.22)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+function formato(s, t, im) {
+  const P = s.mini ? DEMO[s.fmt] : plan && plan[s.fmt]; if (!P) return; const h = s.mini ? DEMOFASE[s.fmt] : dir.h ? { k: dir.h.p.k, i: dir.h.p.i, f: dir.h.f, e: actx.currentTime - dir.h.t0, d: dir.h.p.d } : null, rel = s.mini ? 9 : Math.max(0, t - trimA()); g.save(); g.textBaseline = 'alphabetic';
+  ({ trivia: fTrivia, var: fVar, marcador: fMarcador, caso: fCaso, traduce: fTraduce, medidor: fMedidor })[s.fmt](P, s.mini ? (s.fmt === 'marcador' ? 1.4 : s.fmt === 'trivia' ? 1 : 2) : t, h, rel, im, s); g.restore(); g.letterSpacing = '0px';
+}
+function fTrivia(P, t, h, rel, im, s) {
+  if (h && h.k === 'opc') { const e = h.e; oscuro(.62 * sale(e, .3)); let y = poner(parrafo(P.pregunta, TS, 82, 900, 3), W / 2, 210, 'center', '#fff', 1.1, true) + 40;
+    const falta = Math.max(0, 3 - Math.floor(Math.max(0, e - 1))), u = Math.max(0, Math.min(1, (e - .9) / 3)), cy = Math.max(y + 100, 590); g.lineCap = 'round'; g.lineWidth = 16; g.strokeStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.arc(W / 2, cy, 98, 0, 7); g.stroke(); g.strokeStyle = ORO; g.beginPath(); g.arc(W / 2, cy, 98, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * (1 - u)); g.stroke(); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = TS(120); g.fillText(Math.max(1, falta), W / 2, cy + 42);
+    P.opciones.forEach((o, i) => { const a = sale(e - .15 - i * .16), y0 = cy + 170 + i * 176; if (a <= 0) return; g.save(); g.globalAlpha = a; g.translate((1 - a) * -120, 0); conCaida(() => cajon(90, y0, 900, 150, 26, '#fbf7ec')); cajon(110, y0 + 20, 110, 110, 18, TINTA); g.fillStyle = ORO; g.font = TS(72); g.textAlign = 'center'; g.fillText('ABC'[i], 165, y0 + 101); const q = parrafo(o, TS, 52, 700, 2); poner(q, 250, y0 + 75 - q.L.length * q.px * 1.12 / 2, 'left', TINTA); g.restore(); }); return; }
+  if (t < P.t) { const y = 190; g.font = IT(32, 800); g.letterSpacing = '2px'; const a = g.measureText('ADIVINE ANTES DE QUE HABLE').width; cajon(W / 2 - a / 2 - 26, y, a + 52, 60, 30, ORO); g.textAlign = 'center'; g.fillStyle = TINTA; g.fillText('ADIVINE ANTES DE QUE HABLE', W / 2 + 1, y + 41); g.letterSpacing = '0px'; poner(parrafo(P.pregunta, TS, 76, 900, 2), W / 2, y + 86, 'center', '#fff', 1.1, true); return; }
+  const e = t - P.tRes; if (e < 0) { poner(parrafo(P.pregunta, TS, 62, 900, 2), W / 2, 210, 'center', '#fff', 1.1, true); return; }
+  const a = salta(e); poner(parrafo('¿Le atinó? Comente A, B o C', TS, 58, 900, 2), W / 2, 200, 'center', '#fff', 1.1, true); g.save(); g.translate(W / 2, abajoF(s) ? 1140 : 372); g.scale(a, a); conCaida(() => cajon(-420, -72, 840, 144, 26, ORO)); cajon(-402, -54, 108, 108, 18, TINTA); g.fillStyle = ORO; g.font = TS(70); g.textAlign = 'center'; g.fillText('ABC'[P.correcta], -348, 25); const q = parrafo(P.opciones[P.correcta], TS, 50, 650, 2); poner(q, -264, -q.L.length * q.px * 1.12 / 2, 'left', TINTA); g.restore();
+}
+const TARJ = { roja: ['#d3202c', 'TARJETA ROJA'], amarilla: ['#ffd01f', 'TARJETA AMARILLA'], nada: ['#f4f1ea', 'SIGA, SIGA'] };
+function rotuloVar(x, y, k = 1) { g.save(); g.translate(x, y); g.scale(k, k); cajon(0, 0, 150, 84, 8, '#fff'); g.fillStyle = '#0d1030'; g.font = BC(76); g.textAlign = 'center'; g.fillText('VAR', 75, 68); g.restore(); }
+function fVar(P, t, h, rel, im) {
+  const [col, tex] = TARJ[P.tarjeta], barra = (izq, der) => { cajon(90, 190, 900, 116, 12, 'rgba(13,16,48,.94)'); rotuloVar(106, 206); g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.72)'; g.font = BC(34, 600); g.letterSpacing = '2px'; g.fillText(izq, 284, 235); g.letterSpacing = '0px'; const q = parrafo(der.toUpperCase(), BC, 56, 680, 1); poner(q, 284, 246, 'left', '#fff'); };
+  if (!h) { if (t < P.t) barra('JUGADA EN REVISIÓN', P.revisa); else { barra('DECISIÓN FINAL', P.tarjeta === 'nada' ? tex : tex.replace('TARJETA ', '') + ' para ' + P.a); cajon(908, 212, 50, 72, 7, col); } return; }
+  if (h.f === 'fin') { const e = h.e; oscuro(.7); g.save(); g.translate(W / 2, 660); const a = salta(e - .15, .4); g.rotate(-.12 + .4 * (1 - a)); g.scale(Math.max(.01, a), Math.max(.01, a)); if (P.tarjeta !== 'nada') { conCaida(() => cajon(-170, -240, 340, 480, 26, col)); g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.roundRect(-170, -240, 120, 480, [26, 0, 0, 26]); g.fill(); } else { conCaida(() => cajon(-330, -130, 660, 260, 26, col)); g.rotate(.12); g.fillStyle = '#0d1030'; g.font = BC(150); g.textAlign = 'center'; g.fillText('SIGA, SIGA', 0, 50); } g.restore();
+    g.globalAlpha = sale(e - .4); rotuloVar(W / 2 - 75, 210); let y = 990; y = poner(parrafo(P.tarjeta === 'nada' ? 'No hay falta de ' + P.a : tex + ' para ' + P.a, z => BC(z), 104, 920, 2), W / 2, y, 'center', '#fff', 1) + 22; poner(parrafo(P.motivo, z => IT(z, 600), 52, 860, 3), W / 2, y, 'center', 'rgba(255,255,255,.88)', 1.2); return; }
+  if (h.f === 'rep' || h.f === 'busca') { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 7; for (const [x, y, a, b] of [[70, 340, 1, 1], [1010, 340, -1, 1], [70, 1400, 1, -1], [1010, 1400, -1, -1]]) { g.beginPath(); g.moveTo(x + a * 90, y); g.lineTo(x, y); g.lineTo(x, y + b * 90); g.stroke(); }
+    const u = sale(h.e - .3, .8); if (cara && h.f === 'rep') { g.strokeStyle = ORO; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.ellipse(cara.x, cara.y, cara.w * .78, cara.w * .98, -.2, -1.2, -1.2 + 6.6 * u); g.stroke(); } barra('REPETICIÓN · CÁMARA LENTA', P.revisa); g.fillStyle = Math.floor(h.e * 2) % 2 ? 'rgba(211,32,44,.35)' : '#d3202c'; g.beginPath(); g.arc(940, 248, 15, 0, 7); g.fill(); return; }
+  const e = h.e; oscuro(.55 * sale(e)); g.save(); g.translate(W / 2, 780); const a = salta(e); g.scale(a, a); rotuloVar(-300, -168, 4); g.restore(); g.globalAlpha = sale(e - .25); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = BC(78); g.letterSpacing = '3px'; g.fillText('REVISANDO LA JUGADA', W / 2, 1070); g.letterSpacing = '0px'; cajon(240, 1120, 600, 12, 6, 'rgba(255,255,255,.25)'); cajon(240, 1120, 600 * Math.max(.02, Math.min(1, e / h.d)), 12, 6, '#fff');
+}
+const EQ = { a: '#a3182f', b: '#1d3f91' };
+function fMarcador(P, t, h, rel, im, s) {
+  const n = { a: P.goles.filter(z => z.de === 'a' && z.t <= t).length, b: P.goles.filter(z => z.de === 'b' && z.t <= t).length }, reloj = `${Math.floor(rel / 60)}:${String(Math.floor(rel % 60)).padStart(2, '0')}`;
+  if (h && h.k === 'final') { const a = sale(h.e); oscuro(.68 * a); g.globalAlpha = a; g.textAlign = 'center'; g.fillStyle = ORO; g.font = BC(74); g.letterSpacing = '8px'; g.fillText('FINAL DEL PARTIDO', W / 2 + 4, 560); g.letterSpacing = '0px'; for (const [k, x] of [['a', 90], ['b', 550]]) { cajon(x, 620, 440, 520, 22, EQ[k]); g.fillStyle = '#fff'; g.font = BC(330); g.fillText(n[k], x + 220, 960); const q = parrafo(P[k].toUpperCase(), BC, 92, 400, 1); poner(q, x + 220, 1010, 'center', '#fff'); } poner(parrafo(n.a === n.b ? '¿Quién merecía ganar?' : '¿Le robaron? Comente', TS, 66, 900, 2), W / 2, 1200, 'center', '#fff', 1.1, true); return; }
+  const y = 196, H2 = 108; conCaida(() => cajon(90, y, 900, H2, 12, '#101218')); g.textAlign = 'center'; cajon(90, y, 128, H2, [12, 0, 0, 12], '#f4f1ea'); g.fillStyle = '#101218'; g.font = BC(58); g.fillText(reloj, 154, y + 74); g.fillStyle = EQ.a; g.fillRect(218, y, 272, H2); g.fillStyle = EQ.b; g.beginPath(); g.roundRect(718, y, 272, H2, [0, 12, 12, 0]); g.fill();
+  for (const [k, x] of [['a', 354], ['b', 854]]) { const q = parrafo(P[k].toUpperCase(), BC, 66, 246, 1); poner(q, x, y + H2 / 2 - q.px * .48, 'center', '#fff'); } g.font = BC(90); g.fillStyle = '#fff'; g.fillText(`${n.a} - ${n.b}`, 604, y + 86);
+  const z = [...P.goles].reverse().find(q => t >= q.t && t - q.t < 2.4); if (z) { const e = t - z.t, a = sale(e, .28), f = e > 2.1 ? Math.max(0, 1 - (e - 2.1) / .3) : 1; if (e < .16) { g.fillStyle = `rgba(255,255,255,${.5 * (1 - e / .16)})`; g.fillRect(0, 0, W, H); } const Y = abajoF(s) ? 1016 : y + H2; g.save(); g.globalAlpha = f; g.beginPath(); g.rect(0, Y + 14, W * a, 260); g.clip(); cajon(90, Y + 18, 900, 210, 12, EQ[z.de]); g.fillStyle = '#fff'; g.font = BC(118); g.textAlign = 'left'; const G = parrafo(`¡GOL DE ${P[z.de].toUpperCase()}!`, BC, 116, 840, 1); poner(G, 122, Y + 32, 'left', '#fff'); const m = parrafo(z.por, q => IT(q, 600), 46, 840, 1); poner(m, 122, Y + 152, 'left', 'rgba(255,255,255,.92)'); g.restore(); }
+}
+function fCaso(P, t, h, rel, im) {
+  g.fillStyle = TINTA; g.textAlign = 'left'; g.font = CP(36); g.fillText(`EXPEDIENTE N.º ${String(casoN).padStart(3, '0')}`, 64, 178); g.textAlign = 'right'; g.fillText('KICK, COLOMBIA', W - 64, 178); g.fillRect(64, 196, W - 128, 4); const q = parrafo(`EL PUEBLO CONTRA ${P.acusado.toUpperCase()}`, BC, 104, W - 128, 1); poner(q, 64, 214, 'left', TINTA); const c = parrafo('Cargo: ' + P.cargo, z => CP(z), 44, W - 128, 2); poner(c, 64, 330, 'left', ROJO, 1.12);
+  P.pruebas.forEach((z, i) => { if (t < z.t || h && h.k === 'prueba' && h.i === i) return; const m = parrafo(`Prueba ${'AB'[i]}: ${z.txt}`, w => CP(w), 36, W - 128, 1); poner(m, 64, 1442 + i * 52, 'left', TINTA); });
+  if (h && h.k === 'prueba') { const e = h.e, z = P.pruebas[h.i], a = salta(e, .4); oscuro(.6 * sale(e, .2)); g.save(); g.translate(W / 2, 830); g.rotate(-.05 * a); g.scale(a, a); conCaida(() => cajon(-400, -500, 800, 1000, 6, '#fbf9f3')); const k = Math.max(720 / im.width, 700 / im.height) * 1.35, x = cara && cara.nx !== undefined ? cara.nx : .5, yy = cara && cara.ny !== undefined ? cara.ny : .4, dw = im.width * k, dh = im.height * k; g.save(); g.beginPath(); g.rect(-360, -460, 720, 700); g.clip(); g.drawImage(im, -360 + Math.min(0, Math.max(720 - dw, 360 - x * dw)), -460 + Math.min(0, Math.max(700 - dh, 330 - yy * dh)), dw, dh); g.restore(); g.fillStyle = ROJO; g.textAlign = 'center'; g.font = BC(76); g.fillText(`PRUEBA ${'AB'[h.i]}`, 0, 326); poner(parrafo(z.txt, w => CP(w), 44, 700, 2), 0, 350, 'center', TINTA, 1.15); g.restore(); if (e < .18) { g.fillStyle = `rgba(255,255,255,${1 - e / .18})`; g.fillRect(0, 0, W, H); } }
+  if (h && h.k === 'sello') { const e = h.e - .3; g.fillStyle = `rgba(12,10,8,${.45 * sale(h.e)})`; g.fillRect(...MARCO); if (e > 0) { const u = Math.min(1, e / .14), z = 1 + 1.6 * (1 - u); g.save(); g.translate(W / 2, 850); g.rotate(-.14); g.scale(z, z); g.globalAlpha = u; cajon(-440, -150, 880, 300, 18, 'rgba(239,232,216,.94)'); g.strokeStyle = ROJO; g.lineWidth = 14; g.beginPath(); g.roundRect(-420, -130, 840, 260, 12); g.stroke(); g.fillStyle = ROJO; g.textAlign = 'center'; poner(parrafo('¿CULPABLE?', BC, 206, 780, 1), 0, -96, 'center', ROJO); g.restore(); }
+    if (h.e > .8) { g.globalAlpha = sale(h.e - .8); poner(parrafo('Usted es el jurado: vote en los comentarios', TS, 58, 860, 2), W / 2, 1120, 'center', '#fff', 1.14, true); } }
+}
+function fTraduce(P, t, h, rel) {
+  g.fillStyle = TINTA; g.textAlign = 'center'; g.font = IS(112, true); g.fillText('Traducción oficial', W / 2, 268); g.font = IT(34, 700); g.letterSpacing = '5px'; g.fillText('DEL COLOMBIANO AL ESPAÑOL', W / 2 + 2, 336); g.letterSpacing = '0px'; g.fillRect(W / 2 - 60, 368, 120, 4);
+  const L = P.lineas, i = L.reduce((n, z, k) => t >= z.t - .1 ? k : n, -1); if (i >= 0) { const z = L[i], a = sale(t - z.t + .1, .25); g.globalAlpha = Math.max(.0, a); let y = poner(parrafo('«' + z.dice + '»', q => IT(q, 500), 44, 900, 2), W / 2, 1222, 'center', '#6d675b', 1.2) + 14; poner(parrafo(z.quiere, q => IS(q), 88, 940, 3), W / 2, y, 'center', TINTA, 1.02); g.globalAlpha = 1; }
+  if (h && h.k === 'palabra') { const e = h.e, a = sale(e, .35), p = P.palabra; oscuro(.55 * a); g.save(); g.globalAlpha = a; g.translate(0, (1 - a) * 90); conCaida(() => cajon(80, 560, 920, 620, 14, '#fffdf7')); g.fillStyle = ROJO; g.fillRect(80, 560, 14, 620); let y = poner(parrafo(p.w, q => IS(q), 180, 780, 1), 150, 610, 'left', TINTA) + 6; y = poner(parrafo(p.clase || 'colomb.', q => IS(q, true), 54, 780, 1), 150, y, 'left', ROJO) + 24; poner(parrafo(p.def, q => IT(q, 500), 52, 780, 5), 150, y, 'left', TINTA, 1.28); g.restore(); }
+}
+function fMedidor(P, t, h, rel, im, s) {
+  let i = P.puntos.reduce((n, z, k) => t >= z.t ? k : n, -1); const z = P.puntos[i], de = i > 0 ? P.puntos[i - 1].v : 8, a = z ? de + (z.v - de) * sale(t - z.t, .7) : 8, tope = Math.max(...P.puntos.map(q => q.v)), val = Math.max(0, Math.min(100, h ? tope : a + (voltaje(t) - .35) * 9 + 1.5 * Math.sin(t * 23))), rojo = a >= 88 || h;
+  if (rojo && !h && z && t - z.t < 1.6) { g.fillStyle = `rgba(196,35,44,${.2 + .16 * Math.sin(t * 22)})`; g.fillRect(0, 0, W, H); } if (h) oscuro(.6 * sale(h.e));
+  const bj = abajoF(s), y0 = bj ? 1110 : 372, k0 = bj ? .72 : .86, u = h ? sale(h.e, .5) : 0; g.save(); g.translate(W / 2, y0 + (560 - y0) * u); const k = k0 + (1.35 - k0) * u; g.scale(k, k); conCaida(() => cajon(-330, -220, 660, 400, 30, '#1b1a18')); cajon(-306, -196, 612, 352, 14, '#f3e9cf'); const cy = 150, R = 262, an = v => -Math.PI / 2 + (v - 50) / 50 * .92;
+  g.lineWidth = 9; g.strokeStyle = TINTA; g.beginPath(); g.arc(0, cy, R, an(0), an(75)); g.stroke(); g.lineWidth = 24; g.strokeStyle = ROJO; g.beginPath(); g.arc(0, cy, R - 6, an(76), an(100)); g.stroke(); g.textAlign = 'center'; g.font = IT(26, 700); for (let v = 0; v <= 100; v += 10) { const c = Math.cos(an(v)), s = Math.sin(an(v)), l = v % 50 ? 16 : 30; g.lineWidth = v % 50 ? 4 : 7; g.strokeStyle = v > 75 ? ROJO : TINTA; g.beginPath(); g.moveTo(c * R, cy + s * R); g.lineTo(c * (R + l), cy + s * (R + l)); g.stroke(); }
+  const q = parrafo(P.mide.toUpperCase(), w => BC(w), 54, 330, 2); poner(q, 0, 22, 'center', TINTA, .98); g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 8; g.shadowOffsetX = 5; g.strokeStyle = '#111'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(Math.cos(an(val)) * 176, cy + Math.sin(an(val)) * 176); g.lineTo(Math.cos(an(val)) * (R + 14), cy + Math.sin(an(val)) * (R + 14)); g.stroke(); g.restore(); g.restore();
+  if (h) { g.globalAlpha = sale(h.e - .3); g.textAlign = 'center'; perfil(Math.round(tope) + ' %', W / 2, 1090, 300, (g.font = TS(300, 800), '#fff')); poner(parrafo('¿Usted cuánto le da?', TS, 72, 900, 1), W / 2, 1170, 'center', ORO, 1.1, true); return; }
+  if (z && z.nota && t - z.t < 3) { const e = salta(t - z.t, .35), m = parrafo(z.nota, TS, 54, 800, 1); g.font = m.f; const w = g.measureText(m.L[0]).width + 70; g.save(); g.translate(W / 2, bj ? 890 : 590); g.scale(e, e); cajon(-w / 2, -48, w, 96, 48, rojo ? ROJO : '#fff'); g.fillStyle = rojo ? '#fff' : TINTA; g.textAlign = 'center'; g.fillText(m.L[0], 0, 18); g.restore(); }
 }
 const EJ = 'no puede ser que me diga eso'.split(' ').map((w, i) => ({ w, s: i * .3, e: i * .3 + .28 }));
 function subtitulos(s, t) {
@@ -624,9 +789,9 @@ function armarPlanos(pts, cf) {
 function camara(ruta, t) { let i = ruta.length - 1; while (i > 0 && ruta[i].t > t) i--; const b = ruta[i], a = ruta[i - 1]; if (!a) return b;
   const dx = Math.abs(b.x - a.x), T = dx > 0.2 ? 0 : 0.5, u = T ? Math.min(1, (t - b.t) / T) : 1, e = u * u * (3 - 2 * u); return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, w: a.w + (b.w - a.w) * e }; }
 function mejorEncuadre(base = 'noticia') { // recorte vertical si manda una cara; video completo si hay dos lejos o ninguna
-  const en = (caras || []).filter(k => k.t >= trimA() - 0.3 && k.t <= trimB() + 0.3); if (!en.length) return base; const n = en.length, cf = (base === 'cuadro' ? MARCO[2] : W) / ((base === 'cuadro' ? MARCO[3] : base === 'ancho' ? ANCHO[3] : base === 'full' ? H : H - 400) * vid.videoWidth / vid.videoHeight);
+  const en = (caras || []).filter(k => k.t >= trimA() - 0.3 && k.t <= trimB() + 0.3); if (!en.length) return base; const n = en.length, cf = (base === 'cuadro' ? MARCO[2] : W) / ((base === 'cuadro' ? MARCO[3] : base === 'ancho' ? ANCHO[3] : base === 'hoja' ? HOJA[3] : base === 'full' ? H : H - 400) * vid.videoWidth / vid.videoHeight);
   const dos = en.filter(({ f }) => { if (f.length < 2) return false; const [a, b] = [...f].sort((p, q) => q.w - p.w); return b.w > a.w * 0.25 && Math.abs(a.x - b.x) + (a.w + b.w) / 2 > cf; }).length / n;
-  return base === 'clasico' ? base : !ruta || en.filter(k => k.f.length).length / n < 0.35 || dos > 0.25 ? 'clasico' : base;
+  return base === 'clasico' || base === 'split' ? base : !ruta || en.filter(k => k.f.length).length / n < 0.35 || dos > 0.25 ? 'clasico' : base;
 }
 $('pan').addEventListener('input', () => { $('seguir').checked = false; });
 
@@ -667,13 +832,13 @@ function revisar() {
   $('audit').innerHTML = `<b class="t">${est}</b>` + r.map(k => `<div>${k.ok ? '✅' : '⚠️'} ${String(k.txt).replace(/[<>&]/g, '')}</div>`).join('');
 }
 ['hook', 'trimA', 'trimB', 'subs', 'layout', 'hookStyle'].forEach(k => $(k).addEventListener('input', revisar));
-function draw() { if (!hay()) return; // sin cuadro listo: se conserva el último, nunca se dibuja un letrero
+function draw() { dirigir(); if (!hay()) return; // sin cuadro listo: se conserva el último, nunca se dibuja un letrero
   const a = performance.now(); pinta(S(), vid.currentTime, rev, nitidez); costo = costo * .9 + (performance.now() - a) * .1;
   if (costo > 34 && nitidez > 960) { nitidez = nitidez > 1280 ? 1280 : 960; costo = 10; } }
 let nitidez = 1920, costo = 10; // si el equipo no alcanza, revela el video a menor tamaño
-function atEnd() { return (!vid.paused || vid.ended) && vid.currentTime >= trimB() - 0.05; }
+function atEnd() { return !enPausa() && (!vid.paused || vid.ended) && vid.currentTime >= trimB() - 0.05; }
 function loop() { if (!capturing) draw(); if (dur && !exporting && !vid.paused) $('seek').value = 1000 * (vid.currentTime - trimA()) / (trimB() - trimA());
-  if ((!vid.paused || vid.ended) && vid.currentTime >= trimB() - 0.05) { if (exporting) finishExport(); else { vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir'; } }
+  if (atEnd()) { if (exporting) finishExport(); else { vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir'; } }
   requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
 ['change', 'input'].forEach(ev => document.querySelectorAll('select,input[type=checkbox]').forEach(e => e.addEventListener(ev, () => { updRows(); minis(); })));
@@ -710,32 +875,32 @@ $('export').onclick = async () => {
     const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
     rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.round(+$('calidad').value * 1e6), audioBitsPerSecond: 128e3 }); const parts = []; chunksRec = parts;
     rec.ondataavailable = e => e.data.size && parts.push(e.data);
-    rec.onerror = () => { cap.stop(); stopMusic(); vid.pause(); endUI(); $('expInfo').textContent = '❌ Falló la grabación. Toca Exportar otra vez.'; };
-    rec.onstop = () => { const blob = new Blob(parts, { type: mime || 'video/webm' }); const ext = mime.includes('mp4') ? 'mp4' : 'webm'; master.disconnect(recDest); cap.stop(); endUI(); vid.currentTime = trimA();
+    rec.onerror = () => { cap.stop(); stopMusic(); vid.pause(); pararDir(); endUI(); $('expInfo').textContent = '❌ Falló la grabación. Toca Exportar otra vez.'; };
+    rec.onstop = () => { const blob = new Blob(parts, { type: mime || 'video/webm' }); const ext = mime.includes('mp4') ? 'mp4' : 'webm'; master.disconnect(recDest); cap.stop(); pararDir(); endUI(); vid.currentTime = trimA();
       if (blob.size < 20000) { $('expInfo').textContent = '❌ El video salió vacío. Toca Exportar otra vez.'; return; }
       const dl = $('dl'); if (dl.href && dl.href.startsWith('blob:')) URL.revokeObjectURL(dl.href);
       dl.href = URL.createObjectURL(blob); dl.download = `gigaclips_${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}.${ext}`; dl.style.display = '';
       $('bar').firstElementChild.style.width = '100%'; $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${ext.toUpperCase()}). Toca «Descargar video».`; };
-    rec.start(500); cap.start(); await vid.play(); cap.push(); const rel = Math.max(0, vid.currentTime - trimA()); startMusic(rel); scheduleSfx(rel);
-    $('expInfo').textContent = 'Grabando… dura lo mismo que el clip.';
+    rec.start(500); cap.start(); empezarDir(); await vid.play(); cap.push(); const rel = Math.max(0, vid.currentTime - trimA()); startMusic(rel); scheduleSfx(rel);
+    $('expInfo').textContent = 'Grabando… tarda lo mismo que dura el video.';
     tick = setInterval(() => { $('bar').firstElementChild.style.width = (100 * (vid.currentTime - trimA()) / (trimB() - trimA())) + '%'; }, 200);
     if (document.hidden) pauseRec();
-  } catch (e) { capturing = false; vid.pause(); stopMusic(); endUI(); $('expInfo').textContent = '❌ No se pudo exportar: ' + e.message + '. Toca Exportar otra vez.'; }
+  } catch (e) { capturing = false; vid.pause(); stopMusic(); pararDir(); endUI(); $('expInfo').textContent = '❌ No se pudo exportar: ' + e.message + '. Toca Exportar otra vez.'; }
 };
 // si cambias de pestaña, la grabación se pausa y sigue al volver (antes salía congelada)
 function pauseRec() { if (exporting && rec && rec.state === 'recording') { rec.pause(); vid.pause(); actx.suspend(); } }
-async function resumeRec() { if (exporting && rec && rec.state === 'paused') { await actx.resume(); await vid.play(); rec.resume(); } }
+async function resumeRec() { if (exporting && rec && rec.state === 'paused') { await actx.resume(); if (!dir.h || dir.h.f === 'rep') await vid.play(); rec.resume(); } }
 document.addEventListener('visibilitychange', () => document.hidden ? pauseRec() : resumeRec());
-vid.addEventListener('ended', finishExport);
-function finishExport() { if (!exporting || finishing || !rec || rec.state !== 'recording') return; finishing = true; vid.pause(); stopMusic(); setTimeout(() => { finishing = false; if (rec.state !== 'inactive') rec.stop(); }, 150); }
+vid.addEventListener('ended', () => { if (enPausa()) dirigir(); else finishExport(); });
+function finishExport() { if (!exporting || finishing || !rec || rec.state !== 'recording') return; finishing = true; dir.on = false; vid.pause(); stopMusic(); setTimeout(() => { finishing = false; if (rec.state !== 'inactive') rec.stop(); }, 150); }
 
 // ---------- registro: qué se hizo en cada video, para saber después qué funcionó
 function anotar() {
   const u = liveUrl(); if (!u) return; const t = Date.now(), sel = document.querySelector('.tpl.sel');
-  const r = { t, plantilla: sel ? sel.dataset.k : '', titular: GENERICO.test($('hook').value) ? '' : tit().slice(0, 120), dur: (trimB() - trimA()).toFixed(1), nota: juicio ? juicio.nota : '', pred: (prediccion() || { x: '' }).x, filtro: $('filter').value, zoom: $('zoom').value, origen: (fileRef && fileRef.name || '').slice(0, 80) };
+  const r = { t, plantilla: sel ? sel.dataset.k : '', titular: GENERICO.test($('hook').value) ? '' : tit().slice(0, 120), dur: durFinal().toFixed(1), nota: juicio ? juicio.nota : '', pred: (prediccion() || { x: '' }).x, filtro: $('filter').value, zoom: $('zoom').value, origen: (fileRef && fileRef.name || '').slice(0, 80) };
   fetch(u, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ name: 'REGISTRO_' + t, mime: 'video/giga-registro', note: JSON.stringify(r), data: btoa(unescape(encodeURIComponent(JSON.stringify(r)))) }) }).catch(() => { });
 }
-$('dl').addEventListener('click', () => { const h = $('dl').href; if ($('dl').dataset.anotado !== h) { $('dl').dataset.anotado = h; anotar(); } });
+$('dl').addEventListener('click', () => { const h = $('dl').href; if ($('dl').dataset.anotado !== h) { $('dl').dataset.anotado = h; anotar(); if ($('fmt').value === 'caso') { casoN++; try { localStorage.setItem('caso', casoN); } catch (e) { } } } });
 
 // ---------- señal temprana: videos propios que van más rápido de lo normal (studio/temprana.py, cada hora)
 fetch('temprana.json?' + Date.now()).then(r => r.ok ? r.json() : null).then(j => { const v = ((j && j.despegan) || []).filter(q => Date.now() / 1000 - q.ts < 3 * 86400); if (!v.length) return;
