@@ -24,7 +24,7 @@ HORAS = [(0, 6, "madrugada (12 a 6 a. m.)"), (6, 12, "mañana (6 a. m. a 12 m.)"
          (16, 20, "final de la tarde (4 a 8 p. m.)"), (20, 24, "noche (8 p. m. a 12)")]
 GENERICO = re.compile(r"west|kick|fyp|viral|parati|foryou|colombia|clips|tiktok|humor|meme|stream|mexico|argentina|risa|ganga|xyz", re.I)
 PLANTILLAS = {"cine": 0, "cuadro": 0, "noticia": 0, "retrato": 0, "tension": 0,
-              "c_llena": 0, "c_centro": 0, "c_tarjeta": 0, "c_marco": 0, "v_difuso": 0, "v_rostro": 0, "v_vivo": 0, "v_roja": 0}  # todas empiezan iguales: ninguna ha demostrado rendir más
+              "c_llena": 0, "c_centro": 0, "c_tarjeta": 0, "c_marco": 0, "p_trivia": 0, "p_var": 0, "p_marcador": 0, "p_caso": 0, "p_traduce": 0, "p_medidor": 0}  # todas empiezan iguales: ninguna ha demostrado rendir más
 COMPLETO = os.environ.get("COMPLETO") == "true" or not os.path.exists(os.path.join(DATA, "portadas.csv"))  # vuelve a leer todo, no solo lo nuevo
 SD = 1.21  # dispersión medida del logaritmo de las vistas en nuestra cuenta
 
