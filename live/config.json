@@ -23,10 +23,27 @@
   "humor": "- Silencio incómodo: alguien dice algo fuera de lugar, nadie responde, y esa pausa es el chiste.\n- Respuesta absurda o demasiado sincera, dicha en serio, con cara de nada.\n- No sabe algo que todo el mundo sabe y lo dice con seguridad (\"¿qué es una tarjeta de crédito?\").\n- Le tira a los amigos: burla corta y seca que los deja callados; el otro queda mal o no sabe qué decir.\n- Coqueteo que sale mal, rechazo, celos, la ex que aparece en la charla.\n- El oso: alguien se equivoca, se cae, lo pillan mintiendo o intenta disimular.\n- Se enoja por una bobada.\n- Doble sentido y picardía colombiana.",
   "anclas": "EJEMPLOS PARA CALIBRAR \"humor\" (los primeros son de clips reales que salieron aburridos):\n- \"Gracias.\" y 8 segundos sin hablar → 0\n- \"¡Vaya! ¡Hey! Todo súper bien organizado, mira la logística.\" → 2\n- \"Ay que rico, me encanta. Muchas gracias bro, me hacen falta.\" → 5\n- \"Nos vamos a esa estancia. Ok, vamos.\" → 0\n- \"—¿Usted ya la superó? —Sí, claro. [silencio 3 s] —¿Entonces por qué la llama? —Pa' saludar.\" → 30\n- \"—Yo leo mucho. —¿Cuál fue el último libro? [silencio 4 s] —El de... ese grande.\" → 34\n- \"Se me descargó el mouse, ¡marica, no puede ser, me voy de esta casa!\" → 28",
   "risa_visual": 7,
-  "guardia_horas": [
-    17,
-    3
-  ],
   "guardia_cada_s": 60,
-  "rescate_min": 30
+  "rescate_min": 30,
+  "grupos": {
+    "principal": {
+      "canales": [
+        "westcol",
+        "chanty"
+      ],
+      "horas": [
+        17,
+        3
+      ]
+    },
+    "lonche": {
+      "canales": [
+        "lonche"
+      ],
+      "horas": [
+        20,
+        3
+      ]
+    }
+  }
 }

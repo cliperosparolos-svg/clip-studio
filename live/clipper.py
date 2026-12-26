@@ -8,7 +8,7 @@ Uso:
   python -m live.clipper --canal westcol            # solo ese canal
   python -m live.clipper --canal westcol --probar   # solo revisa que todo conecte
 """
-import argparse, asyncio, base64, collections, json, os, re, shutil, statistics, subprocess, sys, threading, time, urllib.error, urllib.request
+import argparse, asyncio, base64, collections, json, math, os, re, shutil, statistics, subprocess, sys, threading, time, urllib.error, urllib.request
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -19,6 +19,8 @@ RAIZ = Path(__file__).resolve().parent
 CFG = json.loads((RAIZ / "config.json").read_text(encoding="utf-8"))
 try: APRENDIDO = json.loads((RAIZ.parent / "docs" / "aprendido.json").read_text(encoding="utf-8"))  # lo escribe studio/aprender.py cada mañana
 except Exception: APRENDIDO = {}
+try: MODELO = json.loads((RAIZ.parent / "docs" / "modelo.json").read_text(encoding="utf-8"))  # studio/modelo.py
+except Exception: MODELO = {}
 # Solo cuenta la risa y la vergüenza ajena. Los aplausos y bailes (HYPERCLAP, vibePls...) son más de la mitad del chat cuando suena música y no dicen nada del momento.
 RISA = re.compile(r"kek|lul|lmao|jaja|jeje|(?:ja){2,}|(?:aj){2,}|jsj|\bxd+\b|\blol\b|clown|payaso|😂|🤣|💀|😭|stare|monkas?\b|awkward|inc[oó]mod|silencio|cringe|\bqu[eé] oso\b|qued[oó] (?:mal|callad)|lo dej[oó] (?:en visto|callad)|\bclip|no+ pues", re.I)
 SEG = 6  # segundos por pedazo de grabación
@@ -201,20 +203,14 @@ def guion(ruta, frases, palabras, total):
 def aprendido_txt():
     if not APRENDIDO: return ""
     return "LO QUE MÁS HA RENDIDO ÚLTIMAMENTE en el nicho:\n" + "\n".join("- " + e for e in APRENDIDO.get("ejemplos", [])[:8]) \
-        + "\nMEDIDO en " + str(APRENDIDO.get("videos")) + " videos (por cuánto se multiplican las vistas): " + "; ".join(APRENDIDO.get("frases", [])[:8]) + ". Úsalo solo para desempatar: nunca alargues, recortes ni cambies la verdad por esto.\n"
+        + (("\nMEDIDO (por cuánto se multiplican las vistas): " + "; ".join(APRENDIDO.get("frases", [])[:8]) + ". Úsalo solo para desempatar: nunca alargues, recortes ni cambies la verdad por esto.") if MODELO.get("sirve") else "") + "\n"
 
 
 def potencial(dur, titular, texto):
-    """Puntos extra o de menos (hasta 6) según lo medido en TikTok: duración y personas que aparecen."""
-    ef = APRENDIDO.get("efectos") or {}; m = 1.0
-    seguro = lambda e: e["x"] if e["lo"] > 1 or e["hi"] < 1 else 1.0  # lo que puede ser azar no cuenta
-    for nombre, e in (ef.get("duracion") or {}).items():
-        n = [int(x) for x in re.findall(r"\d+", nombre)]
-        if (nombre.startswith("hasta") and dur < n[0] + .5) or (nombre.startswith("más") and dur >= n[0] + .5) or (len(n) == 2 and n[0] - .5 <= dur < n[1] + .5): m *= seguro(e)
-    pal = {w for w in re.findall(r"[a-záéíóúñ]{4,}", (titular + " " + texto).lower()) if w not in ("para", "pero", "como", "este", "esta", "todo", "rey")}
-    pers = [seguro(e) for t, e in (ef.get("persona") or {}).items() if any(re.sub(r"^(el|la)(?=\w{4})", "", t).startswith(w) for w in pal)]  # "katy" encuentra #katycardona
-    if pers: m *= max(pers, key=lambda x: abs(x - 1))
-    return round(max(-6, min(6, 6 * (m - 1) if m >= 1 else -6 * (1 / m - 1))))
+    """Puntos extra o de menos (hasta 6) según nuestro modelo, y solo si pasó el examen con videos que nunca vio."""
+    from studio.modelo import aplicar
+    h = datetime.now(ZoneInfo("America/Bogota")); r = aplicar(MODELO, dur, h.hour + h.minute / 60, h.weekday(), titular)
+    return round(max(-6, min(6, 9 * math.log(r[0])))) if r else 0
 
 
 def juzgar(canal, texto, chat_txt, t_reaccion, total):
@@ -453,7 +449,7 @@ def procesar(rec, chat, slug, outdir, p):
         if slug != principal and es_el_mismo_directo(rec, principal):
             log(f"{slug} está pasando el mismo directo que {principal}: ese momento sale de allá, aquí no lo repito"); return False
         nombre = f"{slug}_{datetime.fromtimestamp(p[0], ZoneInfo('America/Bogota')):%Y%m%d_%H%M%S}"
-        canal = {"westcol": "WestCOL", "chanty": "Chanty"}.get(slug, slug)
+        canal = {"westcol": "WestCOL", "chanty": "Chanty", "lonche": "Lonche"}.get(slug, slug)
         v = auditar(ancho, canal, chat.textos(p[0] - 20, p[0] + 5), t_pico - (a // SEG) * SEG - 3, p[1])
         pasa = v["nota"] >= CFG["nota_minima"]
         log(("✅ " if pasa else "🗑️ descartado: ") + linea(nombre, v)); INFORME.append((pasa, nombre, v))
@@ -471,12 +467,12 @@ def en_vivo(slug):
     except Exception as e: log(f"Kick no respondió por {slug}:", type(e).__name__, str(e)[:80]); return False
 
 
-def hora_de_guardia():
-    a, b = CFG["guardia_horas"]; h = datetime.now(ZoneInfo("America/Bogota")).hour
+def hora_de_guardia(grupo="principal"):
+    a, b = CFG["grupos"][grupo]["horas"]; h = datetime.now(ZoneInfo("America/Bogota")).hour
     return a <= h < b if a < b else h >= a or h < b
 
 
-def guardia(canales, horas):
+def guardia(canales, horas, grupo="principal"):
     """Un solo robot: graba al primer canal de la lista que esté en directo; si prende uno más importante, se pasa a ese."""
     fin, hechos, avisado = time.time() + horas * 3600, 0, False
     while time.time() < fin - 60:
@@ -486,7 +482,7 @@ def guardia(canales, horas):
             try: hechos += asyncio.run(trabajar(slug, (fin - time.time()) / 3600, False, canales[:canales.index(slug)]))
             except Exception as e: log("se cayó la grabación, vuelvo a empezar:", type(e).__name__, str(e)[:200]); time.sleep(20)
             continue
-        if not hora_de_guardia(): log("nadie en directo y fuera del horario de guardia; termino"); break
+        if not hora_de_guardia(grupo): log("nadie en directo y fuera del horario de guardia; termino"); break
         if not avisado: log("nadie en directo; espero y reviso cada minuto"); avisado = True
         time.sleep(CFG["guardia_cada_s"])
     return hechos
@@ -561,7 +557,7 @@ def auditar_drive():
     for c in [x for x in lista if not x["name"].startswith("REGISTRO")][:12]:
         try:
             d = creq.get(url, params={"id": c["id"]}, timeout=300).json(); f = Path("aud.mp4"); f.write_bytes(base64.b64decode(d["data"]))
-            canal = "Chanty" if c["name"].startswith("chanty") else "WestCOL"
+            canal = next((n for k, n in (("chanty", "Chanty"), ("lonche", "Lonche")) if c["name"].startswith(k)), "WestCOL")
             v = auditar(f, canal, "(no disponible)", 30); log(linea(c["note"].splitlines()[0] if c["note"] else c["name"], v)); log("   dicen:", v.get("texto", "")[:400])
         except Exception as e: log(c["name"], type(e).__name__, str(e)[:200])
 
@@ -569,15 +565,16 @@ def auditar_drive():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--canal", default="")
+    ap.add_argument("--grupo", default="principal", choices=list(CFG["grupos"]))
     ap.add_argument("--auditar-drive", action="store_true")
     ap.add_argument("--horas", type=float, default=CFG["horas_por_corrida"])
     ap.add_argument("--probar", action="store_true")
     ap.add_argument("--programado", action="store_true", help="arrancó solo: respeta el horario de guardia")
     a = ap.parse_args()
     if a.auditar_drive: return auditar_drive()
-    if a.programado and not hora_de_guardia(): return log("fuera del horario de guardia (5 p. m. a 3 a. m.); no reviso nada")
-    canales = [a.canal] if a.canal else CFG["canales"]
-    n = asyncio.run(trabajar(canales[0], a.horas, True)) if a.probar else guardia(canales, a.horas)
+    if a.programado and not hora_de_guardia(a.grupo): return log(f"fuera del horario de {a.grupo}; no reviso nada")
+    canales = [a.canal] if a.canal else CFG["grupos"][a.grupo]["canales"]
+    n = asyncio.run(trabajar(canales[0], a.horas, True)) if a.probar else guardia(canales, a.horas, a.grupo)
     log("clips hechos:", n)
     with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a") as f:
         f.write(f"### {a.canal or 'guardia'}: {n} clips publicados de {len(INFORME)} momentos revisados\n\n| | Hora | Nota | Titular | Motivo |\n|---|---|---|---|---|\n")
