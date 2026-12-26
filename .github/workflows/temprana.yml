@@ -1,0 +1,33 @@
+name: Señal temprana
+
+# Cada hora mira los últimos videos propios y avisa si alguno va más rápido de lo normal.
+on:
+  schedule:
+    - cron: "23 0-5,12-23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: temprana
+
+jobs:
+  mirar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q yt-dlp
+      - run: python -u -m studio.temprana
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Guardar
+        run: |
+          git config user.name clip-studio-bot && git config user.email bot@users.noreply.github.com
+          git add data/temprana.csv docs/temprana.json
+          git commit -qm "Señal temprana" && git pull -q --rebase && git push || echo "sin cambios"
