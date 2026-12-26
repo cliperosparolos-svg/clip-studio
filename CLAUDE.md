@@ -36,7 +36,9 @@ Antes de publicar, prueba con Playwright usando `/usr/bin/google-chrome` (si exi
 3. Revisa con ffprobe que la duración del video sea igual a la del audio, que sea fluido y que el primer cuadro no salga negro.
 
 ## Clips en vivo de Kick (`live/`, `.github/workflows/en-vivo.yml`)
-Dos robots en paralelo (`grupos` en `live/config.json`): **principal** (West; si no, Chanty; si prende West, se pasa) de 5 p. m. a 3 a. m., y **lonche** (`kick.com/lonche`, Lonche de Huevito) de 8 p. m. a 3 a. m. Revisan Kick cada minuto. Fuera de horario solo a mano. Turnos de 5,6 h con el siguiente en cola; GitHub atrasa el cron unos 30 min. Los dos comparten el cupo de Groq.
+Un solo robot (`canales` en `live/config.json`, en orden de prioridad que pidió el dueño): **West → Lonche → Chanty**. Lonche (`kick.com/lonche`, Lonche de Huevito) solo cuenta desde las 8 p. m. (`desde`). Si prende uno más importante, se pasa solo. Horario 5 p. m. a 3 a. m. (`guardia_horas`), revisa cada minuto; fuera de horario solo a mano. Turnos de 5,6 h con el siguiente en cola; GitHub atrasa el cron unos 30 min.
+- Señales (`Oido` y `senales()`): risas del chat, gritos y golpes de voz (0 a 5, contra el volumen de voz normal del último minuto) y velocidad del chat. La risa vale sola; un grito o un chat rápido necesitan que otra señal los confirme. Los jueces también aceptan emoción fuerte (pelea, susto, rabia) si se entiende qué pasó.
+- `clasicas()`: arranque, palabras en los primeros 3 s, ritmo y cola; mueve la nota entre -8 y +8. No está comprobado en nuestra cuenta.
 - Cupo gratis de Groq (dic 2026): 100 llamadas al día por modelo y 7.200 s de audio por modelo de voz. Por eso el segundo juez usa `qwen/qwen3.8-27b` y la voz pasa a turbo si se acaba.
 - Canciones (`"musica": true`) y frases sin sentido (errores de transcripción) no son chiste: nota 0.
 - Chat: `/api/v2/channels/{id}/messages`, retrocediendo con `cursor`. La primera página va en caché ~10 s: hay que usar la hora de cada mensaje, no contar mensajes nuevos. Pusher ya no sirve.
