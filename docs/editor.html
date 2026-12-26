@@ -6,7 +6,7 @@
 <title>GIGA CLIPS · Sala de edición</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Instrument+Serif:ital@0;1&family=Barlow+Condensed:wght@600;700&family=TikTok+Sans:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#151617;--panel:#1d1f20;--field:#282a2c;--line:#34373a;--ink:#f1eee7;--muted:#a3a29c;--acc:#f1eee7;--warm:#d9a066}
+:root{color-scheme:dark;--bg:#151617;--panel:#1d1f20;--field:#282a2c;--line:#34373a;--ink:#f1eee7;--muted:#a3a29c;--acc:#f1eee7;--warm:#d9a066}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 14px/1.5 "Inter Tight",system-ui,sans-serif}
 #topExp{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 20px}
@@ -35,7 +35,7 @@ input[type=range]{flex:1;accent-color:var(--ink)}input[type=checkbox]{accent-col
 textarea{width:100%;min-height:100px;font-weight:500}
 .drop{border:1px dashed #55595c;border-radius:10px;padding:34px 20px;text-align:center;cursor:pointer;font-size:16px;font-weight:600}.drop small{color:var(--muted);font-weight:500;font-size:13px}.drop:hover{border-color:var(--ink)}
 .note{color:var(--muted);font-size:13px;margin:6px 0}
-.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:18px 14px}
+.tpls{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:18px 14px}
 .tpl{background:none!important;padding:0;text-align:left;border:0;border-radius:8px}
 .tpl canvas{display:block;width:100%;aspect-ratio:9/16;border-radius:8px;background:#000;margin-bottom:8px}
 .tpl.sel canvas{outline:2px solid var(--ink);outline-offset:3px}.tpl b{display:block;font-size:15px}.tpl small{color:var(--muted);font-weight:500;line-height:1.35;display:block}
@@ -341,7 +341,7 @@ async function autoEditRun() {
   if (!split) { const l = mejorEncuadre(TPL[tpl].set.layout); if (l === 'clasico') tpl = rutaB && !meme ? 'lonche' : 'completo'; done.push(tpl === 'lonche' ? 'dos tomas, una por persona' : tpl === 'completo' ? 'plano completo, para que se vean todos' : ruta ? 'encuadre siguiendo la cara' : 'encuadre al centro'); }
   applyTpl(tpl); $('hook').value = h; updRows();
   if (segs.length && segs.reduce((n, k) => n + k.c, 0) / segs.length < -0.95) { $('subStyle').value = 'no'; done.push('sin subtítulos, porque el audio no se entiende bien'); }
-  if (!tit()) $('hook').value = 'Escriba aquí quién hizo qué';
+  if (!tit()) done.push('falta el titular: escríbalo en la pestaña Titular');
   makeCaption(); revisar(); done.unshift('plantilla ' + TPL[tpl].n);
   autoNote('✅ Edición automática: ' + done.join(' · ') + '. Mire la revisión de abajo y dele ▶.' +
     (hasKey && aiError ? '<br>⚠️ La IA no pudo calificar el clip (' + aiError.replace(/[<>&]/g, '') + ').' : '') +
@@ -464,6 +464,8 @@ function toma(im, s, R, cam, acerca, mv, radio) { // dibuja el video en un rect�
 function vineta(s, x, y, w, h) { const v = (GRADO[s.filter] || GRADO.natural).v; if (!v) return; const r = Math.hypot(w, h) / 2, q = g.createRadialGradient(x + w / 2, y + h / 2, r * .5, x + w / 2, y + h / 2, r); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, `rgba(4,5,8,${v})`); g.fillStyle = q; g.fillRect(x, y, w, h); }
 const amb = document.createElement('canvas'); amb.width = 135; amb.height = 240; const ag = amb.getContext('2d');
 function ambiente(im) { ag.filter = 'blur(14px) brightness(.42) saturate(.8)'; const k = 320 / im.height; ag.drawImage(im, (135 - im.width * k) / 2, -40, im.width * k, 320); ag.filter = 'none'; g.imageSmoothingQuality = 'high'; g.drawImage(amb, 0, 0, W, H); g.fillStyle = 'rgba(10,10,12,.42)'; g.fillRect(0, 0, W, H); }
+function banda(c, h, a, R) { // sombra suave detrás de la letra, para que se lea también sobre ropa blanca
+  const q = g.createLinearGradient(0, c - h, 0, c + h); [[0, 0], [.25, .5], [.42, 1], [.58, 1], [.75, .5], [1, 0]].forEach(([p, k]) => q.addColorStop(p, `rgba(6,7,9,${a * k})`)); g.save(); if (R) { g.beginPath(); g.roundRect(...R, 30); g.clip(); } g.fillStyle = q; g.fillRect(0, c - h, W, 2 * h); g.restore(); }
 function velo(y0, y1, a) { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, `rgba(6,7,9,${a})`); q.addColorStop(.45, `rgba(6,7,9,${a * .55})`); q.addColorStop(1, 'rgba(6,7,9,0)'); g.fillStyle = q; g.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0)); }
 function dobles(im, s, t, rel, len, mv) { const h = H / 2, A = s.seguir && ruta ? camara(ruta, t) : null, B = s.seguir && rutaB ? camara(rutaB, t) : null; // dos tomas de verdad, como con dos cámaras
   const cerca = (c, q) => c ? Math.max(1.12, Math.min(2.1, q * W / (c.w * im.width * Math.max(W / im.width, h / im.height)))) : 1.5;
@@ -503,7 +505,7 @@ function titular(s, rel) {
   const C = componer(partes(s.hook), fam, 86, w, 950, 3), alto = (C.L.length - 1) * C.px * 1.06;
   const tapa = (a, b) => ruta.reduce((n, c, k) => { const fin = ruta[k + 1] ? ruta[k + 1].t : dur, d = Math.max(0, Math.min(fin, trimB()) - Math.max(c.t, trimA())), fw = c.w * H * (vid.videoWidth / vid.videoHeight || 16 / 9), y = H * c.y; return n + d * Math.max(0, Math.min(b, y + fw * .75) - Math.max(a, y - fw * .95)); }, 0);
   const bajo = L === 'full' && s.seguir && ruta && tapa(1050 - alto, 1150) < tapa(215, 316 + alto) * .8; // arriba o abajo: donde menos tape la cara en todo el clip
-  const y = bajo ? 1130 - alto : L === 'cuadro' ? MARCO[1] - 52 - alto : L === 'noticia' ? 420 - 56 - alto : L === 'clasico' ? 500 - alto : 296; conSombra(() => escribir(C, L === 'cuadro' ? 54 : 64, y, 'left', CREMA, 1.06), .42);
+  const y = bajo ? 1130 - alto : L === 'cuadro' ? MARCO[1] - 52 - alto : L === 'noticia' ? 420 - 56 - alto : L === 'clasico' ? 500 - alto : 296; if (L === 'full') banda(y + alto / 2 - 28, 230 + alto, .5); conSombra(() => escribir(C, L === 'cuadro' ? 54 : 64, y, 'left', CREMA, 1.06), .42);
 }
 function marca(s) { // firma pequeña, de un solo tono
   if (s.wmPos === 'no') return; const medio = s.layout === 'doble' || s.layout === 'split', y = s.wmPos === 'arriba' ? 176 : s.layout === 'cuadro' ? 1476 : medio ? 1590 : 1500; const [p1, ...r] = s.wm1.trim().split(/\s+/), p2 = r.join(' ').toUpperCase(), k = s.wm2.trim(); if (!p1 && !logoImg && !k) return;
@@ -521,6 +523,7 @@ function subtitulos(s, t) {
   const P = { editorial: [82, 600, 880, 1.06], cine: [54, 500, 860, 1.24], resalte: [76, 700, 900, 1.12], grande: [128, 800, 960, .98] }[s.sub] || [76, 600, 880, 1.1];
   let mayor = -1; if (s.sub === 'editorial') { let q = 4; c.forEach((w, i) => { const l = w.w.replace(/[^\p{L}]/gu, '').length; if (l > q) { q = l; mayor = i; } }); }
   const C = componer(c.map((w, i) => ({ w: s.sub === 'cine' ? w.w : w.w.replace(/[.;:]+$/, ''), it: i === mayor, k: i })), fam, P[0], FW[fam] === 600 ? P[1] : 0, P[2], 2), y0 = s.subY - (C.L.length - 1) * C.px * P[3];
+  if (s.layout !== 'clasico') banda(s.subY - (C.L.length - 1) * C.px * P[3] / 2 - C.px * .3, 150 + C.L.length * C.px * .6, .5, s.layout === 'cuadro' ? MARCO : null);
   C.L.forEach((q, li) => { let x = W / 2 - q.a / 2; for (const p of q.r) { const w = c[p.k], d = t - w.s, u = Math.max(0, Math.min(1, (d + .06) / .2)), e = 1 - (1 - u) ** 3, sig = c[p.k + 1], on = d >= -.03 && (!sig || t < sig.s - .03);
       let a = 1, dy = 0; if (s.sub === 'editorial' || s.sub === 'grande') { a = e; dy = (1 - e) * 20; } else if (s.sub === 'cine') a = Math.min(1, Math.max(0, (t - c[0].s + .06) / .16)); else a = on ? 1 : .5;
       if (a > 0) { g.save(); g.globalAlpha = a; g.font = p.it ? F('Instrument Serif', C.px * 1.14, 400, true) : F(C.fam, C.px, C.w); g.letterSpacing = p.it ? '0px' : (-C.px * .022) + 'px'; g.textAlign = 'left'; g.fillStyle = s.sub === 'cine' ? '#f2e6c8' : CREMA; const yy = y0 + li * C.px * P[3] + dy; conSombra(() => g.fillText(p.w, x, yy), .62, 24); g.restore(); }
