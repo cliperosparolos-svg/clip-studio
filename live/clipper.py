@@ -4,7 +4,7 @@ Graba el directo de un canal, escucha el chat y, cuando el chat explota
 (risas, "clip", emotes), corta el momento y lo manda a Drive.
 
 Uso:
-  python -m live.clipper                            # guardia: West primero, si no Chanty
+  python -m live.clipper                            # guardia: West, si no Lonche (desde las 8 p. m.), si no Chanty
   python -m live.clipper --canal westcol            # solo ese canal
   python -m live.clipper --canal westcol --probar   # solo revisa que todo conecte
 """
@@ -23,6 +23,7 @@ try: MODELO = json.loads((RAIZ.parent / "docs" / "modelo.json").read_text(encodi
 except Exception: MODELO = {}
 # Solo cuenta la risa y la vergüenza ajena. Los aplausos y bailes (HYPERCLAP, vibePls...) son más de la mitad del chat cuando suena música y no dicen nada del momento.
 RISA = re.compile(r"kek|lul|lmao|jaja|jeje|(?:ja){2,}|(?:aj){2,}|jsj|\bxd+\b|\blol\b|clown|payaso|😂|🤣|💀|😭|stare|monkas?\b|awkward|inc[oó]mod|silencio|cringe|\bqu[eé] oso\b|qued[oó] (?:mal|callad)|lo dej[oó] (?:en visto|callad)|\bclip|no+ pues", re.I)
+BAILE = re.compile(r"clap|vibe|dance|dj|jam|catjam|pepeds", re.I)
 SEG = 6  # segundos por pedazo de grabación
 
 
@@ -76,6 +77,41 @@ class Grabador:
         return r.returncode == 0 and Path(salida).exists()
 
 
+# ---------------------------------------------------------------- oído
+class Oido:
+    """Las señales clásicas del sonido: gritos (sube el volumen y la voz se pone chillona) y golpes (del silencio al ruido).
+
+    Todo se compara con el minuto anterior del mismo directo; si lleva rato fuerte es música o bulla, no un grito.
+    """
+    PASO = 0.5
+
+    def __init__(self, rec): self.rec, self.sig, self.v = rec, 0, []  # lo normal = volumen al hablar fuerte (percentil 80), no el silencio. v: (segundo de grabación, dB, agudeza)
+
+    def leer(self):
+        import numpy as np
+        for f in sorted(self.rec.dir.glob("s*.ts"))[:-1]:  # el último todavía se está escribiendo
+            i = int(f.stem[1:])
+            if i < self.sig: continue
+            self.sig = i + 1; x = _pcm(["-i", str(f)]); n = int(8000 * self.PASO); x = x[:len(x) // n * n].reshape(-1, n)
+            if not len(x): continue
+            e = np.abs(np.fft.rfft(x * np.hanning(n), axis=1)) ** 2; hz = np.fft.rfftfreq(n, 1 / 8000)
+            agudo = e[:, hz > 1200].sum(1) / (e[:, hz > 80].sum(1) + 1); db = 20 * np.log10(np.sqrt((x ** 2).mean(1)) + 1)
+            self.v += [(i * SEG + k * self.PASO, float(db[k]), float(agudo[k])) for k in range(len(x))]
+        self.v = self.v[-1200:]
+
+    def fuerza(self, a, b):
+        """De 0 a 5: el grito o golpe más fuerte entre los segundos a y b."""
+        mejor = 0.0
+        for k, (t, d, ag) in enumerate(self.v):
+            if not a <= t <= b or k < 40: continue
+            ant = self.v[max(0, k - 120):k]; base = sorted(x[1] for x in ant)[int(len(ant) * .8)]; ab = statistics.median(x[2] for x in ant)
+            if sum(x[1] > base + 3 for x in ant[-16:]) > 9: continue  # 5 de los últimos 8 s ya venían fuertes
+            f = max(0.0, min(4.0, (d - base - 3) / 2)) * (1 if ag > ab * 1.15 else 0.6)
+            if f and self.v[k - 1][1] < d - 9: f += 1  # golpe: arrancó de una
+            mejor = max(mejor, f)
+        return round(mejor, 1)
+
+
 # ---------------------------------------------------------------- chat
 class Chat:
     """Lee el chat completo por la API pública de Kick y mide su ritmo con la hora exacta de cada mensaje.
@@ -127,18 +163,19 @@ class Chat:
             await asyncio.sleep(espera)
 
     def razones(self):
-        """[(hora, veces más rápido que lo normal)] de los tramos nuevos y completos, y el ritmo normal por segundo."""
-        with self.lock: vals = [(v[0], v[1]) for v in self.msgs.values()]
+        """[(hora, risas sobre lo normal, velocidad del chat sobre lo normal)] de los tramos nuevos y completos, y el ritmo normal por segundo."""
+        with self.lock: vals = [(v[0], v[1], v[2]) for v in self.msgs.values()]
         if not vals: return [], 0
-        b = collections.Counter()
+        b = collections.Counter(); m = collections.Counter()
         vistos = set()
-        for t, quien in vals:
-            k = int(t // self.TRAMO); b[k] += 0
+        for t, quien, txt in vals:
+            k = int(t // self.TRAMO); b[k] += 0; m[k] += not BAILE.search(txt)  # velocidad: todos los mensajes menos los aplausos y bailes de la música
             if quien and (k, quien) not in vistos: vistos.add((k, quien)); b[k] += 1  # una risa por persona: no cuenta el que repite
         ini, fin = min(b), max(b)  # el último tramo puede estar incompleto: no se evalúa
         if fin - ini < 24: return [], 0  # hacen falta 2 minutos para saber qué es normal
         base = max(2.0, statistics.median(b[k] for k in range(ini + 1, fin)))
-        out = [((k + 1) * self.TRAMO, (b[k - 1] + b[k]) / 2 / base) for k in range(max(ini + 2, self.revisado + 1), fin)]
+        bm = max(3.0, statistics.median(m[k] for k in range(ini + 1, fin)))
+        out = [((k + 1) * self.TRAMO, (b[k - 1] + b[k]) / 2 / base, (m[k - 1] + m[k]) / 2 / bm) for k in range(max(ini + 2, self.revisado + 1), fin)]
         self.revisado = max(self.revisado, fin - 1)
         return out, base / self.TRAMO
 
@@ -213,7 +250,7 @@ def potencial(dur, titular, texto):
     return round(max(-6, min(6, 9 * math.log(r[0])))) if r else 0
 
 
-def juzgar(canal, texto, chat_txt, t_reaccion, total):
+def juzgar(canal, texto, chat_txt, t_reaccion, total, det=None):
     """La IA decide si el momento da risa, dónde empieza, dónde termina y cómo se titula."""
     prompt = f"""Eres el editor de una cuenta de TikTok que vive del HUMOR de WestCOL y su combo en Kick. Conoces ese humor y eres muy difícil de hacer reír: de cada 10 momentos publicas 1 o 2.
 Este es el directo de {canal}: el que habla casi siempre es {canal}. Personas que suelen aparecer: {CFG['nombres']}.
@@ -228,17 +265,18 @@ TRANSCRIPCIÓN (segundos; automática, con errores; los silencios y la bulla van
 LO QUE ESCRIBIÓ EL CHAT:
 {chat_txt[:1200]}
 
-El chat se rió por algo que pasó cerca del segundo {t_reaccion:.0f}.
+La gente reaccionó por algo que pasó cerca del segundo {t_reaccion:.0f}.{f" Señales de ese momento: risas del chat x{det['risa']}, gritos o golpes de voz {det['grito']} de 5, velocidad del chat x{det['chat']} (1 es lo normal)." if det else ""}
 
 TITULARES REALES con millones de vistas en cuentas como esta (vistas, duración):
 {CFG['ejemplos']}
 {aprendido_txt()}
-Primero escribe en "chiste" exactamente qué da risa y por qué, citando la frase o el silencio. Si no puedes señalar un chiste, una respuesta absurda, un oso o una tensión incómoda concreta, "humor" vale máximo 8, aunque el chat esté movido.
+TAMBIÉN SIRVE UNA EMOCIÓN FUERTE, aunque no sea chiste: pelea o discusión, susto, sorpresa grande, rabia, celebración, una confesión que deja a todos fríos. Condición: que con lo que se oye se entienda QUÉ pasó y POR QUÉ. Gritos sin contexto no sirven.
+Primero escribe en "chiste" exactamente qué da risa o qué emociona y por qué, citando la frase o el silencio. Si no puedes señalar un chiste, una respuesta absurda, un oso, una tensión incómoda o una emoción fuerte concreta, "humor" vale máximo 8, aunque el chat esté movido.
 Califica con dureza:
 - entiende (0-15): se entiende sin haber visto el directo.
-- gancho (0-15): los primeros 2 segundos ya plantean algo.
-- humor (0-40): 0-8 no hay chiste; 9-18 apenas simpático; 19-28 da risa; 29-40 para mandárselo a un amigo.
-- estilo (0-10): es humor de West, no un comentario cualquiera.
+- gancho (0-15): la primera frase, en los 2 o 3 segundos iniciales, ya crea una pregunta o un conflicto. Si arranca con saludo, relleno o silencio, máximo 5.
+- humor (0-40), la fuerza del momento, sea risa o emoción: 0-8 no hay nada; 9-18 apenas simpático; 19-28 da risa; 29-40 para mandárselo a un amigo.
+- estilo (0-10): es de este combo, no un comentario cualquiera.
 - remate (0-20): termina en el golpe, en la cara o en el silencio después del golpe.
 UN SILENCIO SOLO ES CHISTE si justo antes alguien le dijo algo a otra persona (una pregunta, una pulla, un piropo, una confesión) y el otro se queda sin respuesta de 1,5 a 6 segundos. Un rato sin hablar, música, o alguien que dice "gracias" y se calla NO es chiste: humor 0.
 UNA FRASE SIN SENTIDO NO ES UN CHISTE: la transcripción es automática y, si una frase no se entiende o mezcla palabras raras ("la obleburría", "¡No les maquen!"), es un error de transcripción o la letra de una canción: humor 0. "Absurdo" es algo que SÍ se entiende y es una burrada.
@@ -272,9 +310,9 @@ def escuchar_en_frio(extracto, chiste, risa=0.0):
 
 {extracto}
 
-Un editor entusiasta dice que da risa por esto: "{chiste}"
+Un editor entusiasta dice que da risa o emociona por esto: "{chiste}"
 Ese editor tiene la mala costumbre de inventarse chistes donde solo hay frases sueltas, pausas normales o errores de transcripción. ¿Tiene razón? Si las frases no se entienden o parecen letra de canción, es 0: no es humor absurdo, es que se oyó mal.
-Escala: 0 no hay nada; 2 frases sueltas; 4 toca esforzarse para verle la gracia; 5 simpático pero lo pasas; 7 te ríes y lo ves completo; 9 se lo mandas a un amigo. La mayoría de clips merece entre 1 y 4, pero una frase corta también puede ser buenísima: el humor de este streamer es soltar burradas serias, exageraciones y respuestas absurdas.
+Escala: 0 no hay nada; 2 frases sueltas; 4 toca esforzarse para verle la gracia; 5 simpático pero lo pasas; 7 te ríes, te asustas o te enganchas y lo ves completo; 9 se lo mandas a un amigo. La mayoría de clips merece entre 1 y 4, pero una frase corta también puede ser buenísima: el humor de este streamer es soltar burradas serias, exageraciones y respuestas absurdas.
 Ejemplos: "Todo súper bien organizado, mira la logística" → 1. "Gracias." y silencio → 0. "Pero sí, esa es la vuelta." → 1. "Llegué, papi, que tengo el español perfecto" → 5. "Y aprietan los calzoncillos, porque son los mismos de ayer" → 7. "¿Cuál fue el último libro? [silencio] El de... ese grande" → 8.{f" Dato: en ese momento el chat en vivo se rió {risa:.0f} veces más de lo normal, así que algo gracioso pudo pasar; aun así, júzgalo por lo que se oye." if risa >= 5 else ""}
 Responde SOLO un JSON con dos campos: "razon" (tu explicación en una frase, con tus palabras) y "real" (el número de la escala)."""
     for model in ["qwen/qwen3.8-27b", "openai/gpt-oss-20b", "openai/gpt-oss-120b"]:  # otro modelo distinto al primer juez: opina aparte y reparte el cupo gratis
@@ -305,13 +343,13 @@ def brillo(ruta):
     return statistics.mean(v) if v else 0.0
 
 
-def auditar(ruta, canal, chat_txt, t_reaccion, risa=0.0):
+def auditar(ruta, canal, chat_txt, t_reaccion, risa=0.0, det=None):
     """Nota final de 0 a 100 = juez + revisión técnica. Devuelve el veredicto con el corte recomendado."""
     total = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(ruta)], capture_output=True, text=True).stdout or 0)
     frases, palabras = transcribir(ruta)
     if len(palabras) < 4: return por_risa({"nota": 0, "motivo": "casi no se entiende lo que dicen", "titular": "", "tipo": "otro", "fallas": []}, risa, t_reaccion, palabras, total)
     texto, huecos = guion(ruta, frases, palabras, total)
-    v = juzgar(canal, texto, chat_txt, t_reaccion, total)
+    v = juzgar(canal, texto, chat_txt, t_reaccion, total, det)
     ini, fin = ajustar(v["inicio"], v["fin"], palabras, total)
     if v.get("musica") is True:  # canciones: ni es chiste ni conviene por derechos de autor
         v.update({"nota": 0, "ini": ini, "fin": fin, "real": 0, "razon": "es una canción", "fallas": ["música"]}); return v
@@ -330,10 +368,21 @@ def auditar(ruta, canal, chat_txt, t_reaccion, risa=0.0):
     if len(v["titular"].split()) < 3: fallas.append(("titular malo", 8))
     v.update({"ini": ini, "fin": fin, "fallas": [f[0] for f in fallas], "voz": round(voz, 2), "conf": round(conf, 2), "luz": round(luz),
               "juez": v["nota"], "nota": round(max(0, v["nota"] - sum(f[1] for f in fallas))), "texto": " ".join(w["w"] for w in dentro), "silencios": [f"{b - a:.1f}" for a, b, q in huecos if a >= ini - 0.2 and b <= fin + 0.2 and "BULLA" not in q]})
+    clas, v["clasicas"] = clasicas(dentro, ini, fin, det)
     if v["nota"] >= 40:
+        v["nota"] = max(0, min(100, v["nota"] + clas))
         v["nota"] = min(100, v["nota"] + round(max(0, min(12, 3 * (risa - 3)))))  # si el chat se rió mucho, sube
         v["potencial"] = potencial(fin - ini, v["titular"], v["texto"]); v["nota"] = max(0, min(100, v["nota"] + v["potencial"]))
     return por_risa(v, risa, t_reaccion, palabras, total)
+
+
+def clasicas(dentro, ini, fin, det):
+    """Métricas clásicas de retención, sin IA. Suman o restan poco (de -8 a +8) porque en nuestra cuenta no están comprobadas."""
+    if not dentro: return -8, "sin voz"
+    arranque = dentro[0]["s"] - ini; ritmo = len(dentro) / max(1, fin - ini); en3 = sum(w["s"] < ini + 3 for w in dentro); cola = fin - dentro[-1]["e"]
+    p = (3 if arranque < 0.6 and en3 >= 5 else -4 if arranque > 1.5 or en3 < 2 else 0) + (2 if ritmo >= 2.2 else -2 if ritmo < 1 else 0) - (2 if cola > 5 else 0)
+    if det: p += (2 if det["grito"] >= 2.5 else 0) + (1 if det["chat"] >= 2 else 0)
+    return max(-8, min(8, p)), f"arranca en {max(0, arranque):.1f} s, {en3} palabras en los primeros 3 s, {ritmo:.1f} palabras por segundo"
 
 
 def por_risa(v, risa, t_reaccion, palabras, total):
@@ -349,7 +398,7 @@ def por_risa(v, risa, t_reaccion, palabras, total):
 
 def linea(nombre, v):
     det = "/".join(str(int(float(v.get(k, 0)))) for k in CRITERIOS)
-    return f"{nombre} · nota {v['nota']} ({det}) · {v.get('fin', 0) - v.get('ini', 0):.0f} s · {v.get('tipo')} · {v.get('titular')} · CHISTE: {v.get('motivo')} · TIKTOK {v.get('potencial', 0):+d} · ESCÉPTICO {v.get('real')}: {v.get('razon')}" + (f" · silencios {v['silencios']}" if v.get("silencios") else "") + (f" · fallas: {', '.join(v['fallas'])}" if v["fallas"] else "")
+    return f"{nombre} · nota {v['nota']} ({det}) · {v.get('fin', 0) - v.get('ini', 0):.0f} s · {v.get('tipo')} · {v.get('titular')} · CHISTE: {v.get('motivo')} · RITMO {v.get('clasicas')} · ESCÉPTICO {v.get('real')}: {v.get('razon')}" + (f" · silencios {v['silencios']}" if v.get("silencios") else "") + (f" · fallas: {', '.join(v['fallas'])}" if v["fallas"] else "")
 
 
 def a_drive(ruta, nombre, nota):
@@ -411,7 +460,7 @@ def entregar(rec, slug, outdir, p, v, ancho, dudoso=False):
     nombre = f"{slug}_{datetime.fromtimestamp(p[0], ZoneInfo('America/Bogota')):%Y%m%d_%H%M%S}"; ruta = outdir / f"{nombre}.mp4"
     if not rec.recortar(ancho, v["ini"], v["fin"], ruta): log("no se pudo recortar", nombre); return False
     tit = v["titular"] or "👀 Chiste visual, sin titular"
-    nota = f"{'🟡 Dudoso: ' if dudoso else ''}{tit}\nNota {v['nota']}/100 · tipo {v['tipo']} · chat x{p[1]:.1f} · canal {slug}\n{'Lo mejor de la última media hora, pero no convenció: ' + str(v.get('razon', '')) if dudoso else v['motivo']}\n{v['texto'][:600]}"
+    nota = f"{'🟡 Dudoso: ' if dudoso else ''}{tit}\nNota {v['nota']}/100 · tipo {v['tipo']} · risas x{p[2]['risa']} · gritos {p[2]['grito']}/5 · chat x{p[2]['chat']} · canal {slug}\n{'Lo mejor de la última media hora, pero no convenció: ' + str(v.get('razon', '')) if dudoso else v['motivo']}\n{('Ritmo: ' + v['clasicas'] + chr(10)) if v.get('clasicas') else ''}{v['texto'][:600]}"
     (outdir / f"{nombre}.txt").write_text(nota, encoding="utf-8")
     limpio = re.sub(r"[^\w\s-]", "", v["titular"] or "chiste visual").strip().replace(" ", "_")[:60]
     a_drive(ruta, f"{nombre}_{v['nota']}_{limpio}.mp4", nota); ULTIMO["t"] = time.time()
@@ -450,7 +499,7 @@ def procesar(rec, chat, slug, outdir, p):
             log(f"{slug} está pasando el mismo directo que {principal}: ese momento sale de allá, aquí no lo repito"); return False
         nombre = f"{slug}_{datetime.fromtimestamp(p[0], ZoneInfo('America/Bogota')):%Y%m%d_%H%M%S}"
         canal = {"westcol": "WestCOL", "chanty": "Chanty", "lonche": "Lonche"}.get(slug, slug)
-        v = auditar(ancho, canal, chat.textos(p[0] - 20, p[0] + 5), t_pico - (a // SEG) * SEG - 3, p[1])
+        v = auditar(ancho, canal, chat.textos(p[0] - 20, p[0] + 5), t_pico - (a // SEG) * SEG - 3, p[2]["risa"], p[2])
         pasa = v["nota"] >= CFG["nota_minima"]
         log(("✅ " if pasa else "🗑️ descartado: ") + linea(nombre, v)); INFORME.append((pasa, nombre, v))
         if not pasa: guardar_reserva(slug, p, v, ancho); return False
@@ -462,17 +511,33 @@ def procesar(rec, chat, slug, outdir, p):
         ancho.unlink(missing_ok=True)
 
 
+def senales(oido, t_rel, risa, vel):
+    """Junta las señales. La risa vale sola; un grito o un chat rápido solo cuentan si otra señal los confirma, porque
+    en un directo de calle hay ruido todo el tiempo. Devuelve el puntaje en la misma escala de la risa (veces lo normal)."""
+    g = oido.fuerza(t_rel - CFG["retraso_chat"] - 9, t_rel - CFG["retraso_chat"] + 1)
+    extra = 0.0
+    if g >= 2 and (vel >= 1.5 or risa >= 1.3): extra += 0.5 * g
+    if vel >= 1.8 and (g >= 1.5 or risa >= 1.3): extra += min(2.0, 0.6 * (vel - 1))
+    return risa + extra, {"risa": round(risa, 1), "grito": g, "chat": round(vel, 1)}
+
+
+def disponible(c):
+    d = CFG["desde"].get(c); h = datetime.now(ZoneInfo("America/Bogota")).hour
+    return d is None or h >= d or h < 5
+
+
 def en_vivo(slug):
+    if not disponible(slug): return False
     try: return bool(canal_info(slug).get("livestream"))
     except Exception as e: log(f"Kick no respondió por {slug}:", type(e).__name__, str(e)[:80]); return False
 
 
-def hora_de_guardia(grupo="principal"):
-    a, b = CFG["grupos"][grupo]["horas"]; h = datetime.now(ZoneInfo("America/Bogota")).hour
+def hora_de_guardia():
+    a, b = CFG["guardia_horas"]; h = datetime.now(ZoneInfo("America/Bogota")).hour
     return a <= h < b if a < b else h >= a or h < b
 
 
-def guardia(canales, horas, grupo="principal"):
+def guardia(canales, horas):
     """Un solo robot: graba al primer canal de la lista que esté en directo; si prende uno más importante, se pasa a ese."""
     fin, hechos, avisado = time.time() + horas * 3600, 0, False
     while time.time() < fin - 60:
@@ -482,7 +547,7 @@ def guardia(canales, horas, grupo="principal"):
             try: hechos += asyncio.run(trabajar(slug, (fin - time.time()) / 3600, False, canales[:canales.index(slug)]))
             except Exception as e: log("se cayó la grabación, vuelvo a empezar:", type(e).__name__, str(e)[:200]); time.sleep(20)
             continue
-        if not hora_de_guardia(grupo): log("nadie en directo y fuera del horario de guardia; termino"); break
+        if not hora_de_guardia(): log("nadie en directo y fuera del horario de guardia; termino"); break
         if not avisado: log("nadie en directo; espero y reviso cada minuto"); avisado = True
         time.sleep(CFG["guardia_cada_s"])
     return hechos
@@ -498,7 +563,7 @@ async def trabajar(slug, horas, probar, antes=()):
     outdir = Path("out_live") / slug; outdir.mkdir(parents=True, exist_ok=True)
     rec = Grabador(url, Path("rec") / slug)
     chat = Chat(info["id"]); parar = asyncio.Event()
-    tarea = asyncio.create_task(chat.escuchar(parar))
+    tarea = asyncio.create_task(chat.escuchar(parar)); oido = Oido(rec)
     fin_trabajo = time.time() + (60 if probar else horas * 3600)
     n_clips, pendientes, trabajos, candidato, t_resc = 0, [], [], None, 0.0; ULTIMO["t"] = ULTIMO["t"] or time.time()
     # el umbral sube con cada clip y baja solo con el tiempo: así salen los mejores momentos y no decenas
@@ -514,23 +579,26 @@ async def trabajar(slug, horas, probar, antes=()):
                 try: info = canal_info(slug)
                 except Exception as e: log("Kick no respondió:", e); continue
                 if not info.get("livestream"): break
-                rec = Grabador(info["playback_url"], Path("rec") / f"{slug}_{int(now)}")
+                rec = Grabador(info["playback_url"], Path("rec") / f"{slug}_{int(now)}"); oido = Oido(rec)
                 continue
             if antes and now - t_prio >= CFG["guardia_cada_s"]:
                 t_prio = now
                 if any([await asyncio.to_thread(en_vivo, c) for c in antes]): log(f"prendió un canal más importante; dejo {slug}"); break
             umbral = max(CFG["umbral_min"], umbral - CFG["baja_por_minuto"] * 5 / 60)
+            try: await asyncio.to_thread(oido.leer)
+            except Exception as e: log("oído:", type(e).__name__, str(e)[:80])
             nuevos, base = chat.razones()
-            for t, x in nuevos:
+            for t, risa, vel in nuevos:
+                x, det = senales(oido, t - rec.t0, risa, vel)
                 mayor = max(mayor, x)
-                if candidato and x > candidato[1]: candidato = (t, x)
-                elif not candidato and x >= umbral and t - ultimo_clip > CFG["espera_entre_clips"] and t - rec.t0 > 40: candidato = (t, x)
+                if candidato and x > candidato[1]: candidato = (t, x, det)
+                elif not candidato and x >= umbral and t - ultimo_clip > CFG["espera_entre_clips"] and t - rec.t0 > 40: candidato = (t, x, det)
                 if candidato and t - candidato[0] >= 10:  # ya pasó el punto más alto
-                    log(f"😂 pico de risas: {candidato[1]:.1f} veces lo normal")
+                    log(f"📈 momento: {candidato[1]:.1f} · risas x{candidato[2]['risa']} · gritos {candidato[2]['grito']}/5 · chat x{candidato[2]['chat']}")
                     pendientes.append(candidato); ultimo_clip = candidato[0]; umbral = min(CFG["umbral_max"], umbral + CFG["sube_por_clip"]); candidato = None
             if now - t_log >= (10 if probar else 60):
                 t_log = now
-                log(f"chat {chat.total} mensajes · normal {base:.1f} risas/s · mayor pico x{mayor:.1f} · umbral x{umbral:.1f} · pedazos {len(list(rec.dir.glob('s*.ts')))}"); mayor = 0.0
+                log(f"chat {chat.total} mensajes · normal {base:.1f} risas/s · mayor momento {mayor:.1f} · grito más fuerte {oido.fuerza(now - rec.t0 - 70, now - rec.t0):.1f}/5 ({len(oido.v)} medidas) · umbral x{umbral:.1f} · pedazos {len(list(rec.dir.glob('s*.ts')))}"); mayor = 0.0
             for p in list(pendientes):
                 if now - p[0] >= CFG["segundos_despues"] + 2 * SEG:  # espera a que ese pedazo termine de grabarse
                     pendientes.remove(p)
@@ -565,16 +633,15 @@ def auditar_drive():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--canal", default="")
-    ap.add_argument("--grupo", default="principal", choices=list(CFG["grupos"]))
     ap.add_argument("--auditar-drive", action="store_true")
     ap.add_argument("--horas", type=float, default=CFG["horas_por_corrida"])
     ap.add_argument("--probar", action="store_true")
     ap.add_argument("--programado", action="store_true", help="arrancó solo: respeta el horario de guardia")
     a = ap.parse_args()
     if a.auditar_drive: return auditar_drive()
-    if a.programado and not hora_de_guardia(a.grupo): return log(f"fuera del horario de {a.grupo}; no reviso nada")
-    canales = [a.canal] if a.canal else CFG["grupos"][a.grupo]["canales"]
-    n = asyncio.run(trabajar(canales[0], a.horas, True)) if a.probar else guardia(canales, a.horas, a.grupo)
+    if a.programado and not hora_de_guardia(): return log("fuera del horario; no reviso nada")
+    canales = [a.canal] if a.canal else CFG["canales"]
+    n = asyncio.run(trabajar(canales[0], a.horas, True)) if a.probar else guardia(canales, a.horas)
     log("clips hechos:", n)
     with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a") as f:
         f.write(f"### {a.canal or 'guardia'}: {n} clips publicados de {len(INFORME)} momentos revisados\n\n| | Hora | Nota | Titular | Motivo |\n|---|---|---|---|---|\n")

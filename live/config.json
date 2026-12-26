@@ -1,6 +1,7 @@
 {
   "canales": [
     "westcol",
+    "lonche",
     "chanty"
   ],
   "nombres": "WestCOL, Chanty, Tomás Mazza, La Piquiña, Sami (Samulx), Lonche, Willito, Leandro",
@@ -25,25 +26,11 @@
   "risa_visual": 7,
   "guardia_cada_s": 60,
   "rescate_min": 30,
-  "grupos": {
-    "principal": {
-      "canales": [
-        "westcol",
-        "chanty"
-      ],
-      "horas": [
-        17,
-        3
-      ]
-    },
-    "lonche": {
-      "canales": [
-        "lonche"
-      ],
-      "horas": [
-        20,
-        3
-      ]
-    }
+  "guardia_horas": [
+    17,
+    3
+  ],
+  "desde": {
+    "lonche": 20
   }
 }
