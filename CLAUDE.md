@@ -57,6 +57,15 @@ Un solo robot (`canales` en `live/config.json`, en orden de prioridad que pidió
 - El editor lista los clips en el panel "Clips en vivo". Para subtítulos envía solo el audio.
 - La release pública `en-vivo` guarda copia de los clips; falta que el dueño decida si se quita.
 
+## Cosecha: 30 clips al día (`live/cosecha.py`, `.github/workflows/cosecha.yml`)
+Meta del dueño (26 dic 2026): subir 30 clips diarios: West 10, Lonche 5, Chanty 5, Mazza 5 (`kick.com/mazzatomas`) y AuronPlay 5 (Twitch; su canal de Kick está vacío). Cantidades en `live/config.json` (`cosecha`). Corre a las 4:11 a. m. de Colombia.
+- Kick: lee el chat guardado de los directos (`/api/v2/channels/{id}/messages?start_time=`, unos 25 mensajes por pedido, cada 5 s), busca picos de risa contra los 12 minutos de alrededor, baja solo 80 s del video (`web.kick.com/api/v1/stream/{uuid}/playback`) y usa los mismos jueces. Si no alcanzan los buenos, completa con «🟡 Dudoso».
+- Twitch: clips del público con yt-dlp, del más visto al menos visto.
+- `data/cosecha.json` guarda los momentos ya usados y los picos de cada directo, para no repetir ni releer el chat.
+- El editor separa los clips por streamer (`CANALES`), marca ✓ los descargados (localStorage `hechos`), cuenta «X de 30» y pone TWITCH en la marca de los de Auron.
+- El puente de Drive solo muestra los 60 archivos más nuevos (contando los REGISTRO). A 14 MB por clip, los 15 GB gratis se llenan en más o menos un mes: hay que borrar los ya publicados (con permiso del dueño).
+- Arreglo del 26 dic 2026: el segundo juez recibía el texto vacío cuando una frase larga empezaba antes del corte, y por eso rechazaba casi todo. Ahora usa `pedazo()` (Python) y `guionDe()` (editor).
+
 ## Otras partes
 - `studio/`: fábrica automática en Python que corre en GitHub Actions (`.github/workflows/producir.yml`). Encuadra a quien habla, pone subtítulos y hace auditoría. YouTube bloquea los servidores de GitHub, así que úsala solo con Drive o Kick.
 - `studio/metrics.py` y `docs/index.html`: panel de métricas. `data/metrics/snapshots.csv` tiene 99 videos, pero solo vistas, hora y texto.
