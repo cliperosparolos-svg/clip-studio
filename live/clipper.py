@@ -237,6 +237,15 @@ def guion(ruta, frases, palabras, total):
     return "\n".join(t for _, t in sorted(ev)), huecos
 
 
+def pedazo(frases, palabras, huecos, ini, fin):
+    """Lo que se oye dentro del corte. Una frase larga puede empezar antes: se dejan solo las palabras de adentro (antes se perdía entera y el segundo juez recibía el texto vacío)."""
+    ev = [(a, f"[{a:.1f}-{b:.1f}] *** {q}, {b - a:.1f} s ***") for a, b, q in huecos if b > ini + 0.3 and a < fin - 0.3]
+    for f in frases:
+        ws = [w for w in palabras if f["s"] - 0.05 <= w["s"] < f["e"] + 0.05 and ini - 0.3 <= w["s"] < fin]
+        if ws: ev.append((ws[0]["s"], f"[{ws[0]['s']:.1f}-{ws[-1]['e']:.1f}] " + " ".join(w["w"] for w in ws)))
+    return "\n".join(t for _, t in sorted(ev))
+
+
 def aprendido_txt():
     if not APRENDIDO: return ""
     return "LO QUE MÁS HA RENDIDO ÚLTIMAMENTE en el nicho:\n" + "\n".join("- " + e for e in APRENDIDO.get("ejemplos", [])[:8]) \
@@ -362,7 +371,7 @@ def auditar(ruta, canal, chat_txt, t_reaccion, risa=0.0, det=None):
     muerto = sum(min(b, fin) - max(a, ini) for a, b, _ in huecos if b - a > 7 and min(b, fin) > max(a, ini))
     if muerto > 3: fallas.append(("un rato largo sin que pase nada", 25))
     if len(dentro) < 7: fallas.append(("casi no dicen nada", 25))
-    real, razon = escuchar_en_frio("\n".join(l for l in texto.splitlines() if ini - 0.3 <= float(l[1:].split("-")[0]) < fin), v["motivo"], risa) if v["nota"] - sum(f[1] for f in fallas) >= 50 else (0.0, "no pasó el primer juez")
+    real, razon = escuchar_en_frio(pedazo(frases, palabras, huecos, ini, fin), v["motivo"], risa) if v["nota"] - sum(f[1] for f in fallas) >= 50 else (0.0, "no pasó el primer juez")
     v["previa"] = v["nota"] - sum(f[1] for f in fallas)
     v["nota"], v["real"], v["razon"] = min(v["nota"], real * 10 + 5), real, razon
     if len(v["titular"].split()) < 3: fallas.append(("titular malo", 8))
