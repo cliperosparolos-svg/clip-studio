@@ -23,6 +23,7 @@ Funciona todo en el navegador del usuario:
 - Color: `revelador()` es un shader WebGL (`GRADO`: curva, tintes en sombras y luces, halo, grano, enfoque). "Color que cambia con la escena" lo hace respirar y tensarse en los gritos. Sin WebGL usa `ctx.filter`.
 - `pinta(s, t, revelador, tamaño)` dibuja todo; también hace las miniaturas de plantillas y colores con el clip del usuario.
 - Plantillas (`TPL`): cine, cuadro (Estudio), lonche (Dos tomas), noticia (Titular), meme (Momento), tension, retrato (Blanco y negro), completo, split.
+- Tres secciones de plantillas (`SEC`, pedido del 26 dic 2026): **Clásica** (`c_…`, colores naturales, TikTok Sans, la que abre por defecto), **Viral EE. UU.** (`v_…`, copiada de los más vistos de @dohzedclips, @cenatclips.kai3 e @ishowliu_: video al centro con fondo desenfocado y frase corta con emoji, cara en grande con mayúsculas inclinadas amarillas, color vivo, caja negra en la mitad, etiqueta roja, franjas negras) y **Cine**. La edición automática sortea solo dentro de la sección abierta (localStorage `seccion`). `titularN`, `escribirN` y `perfil` dibujan la letra normal con contorno fino. No usar verde.
 - Dos tomas: `ruta` sigue a la persona principal y `rutaB` a otra. Si no hay otra, abajo va un plano abierto que recorre la escena.
 - Letra: Inter Tight + Instrument Serif cursiva para la palabra clave (*asteriscos* o el final de la frase).
 - Marca: "giga CLIPS | KICK" en marfil, pequeña.
