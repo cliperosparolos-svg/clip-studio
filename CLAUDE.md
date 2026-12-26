@@ -18,18 +18,16 @@ El dueño es colombiano, escribe en español y prefiere respuestas cortas y simp
 https://cliperosparolos-svg.github.io/clip-studio/editor.html
 
 Funciona todo en el navegador del usuario:
-- Lienzo de 1080×1920. Exporta con MediaRecorder a MP4 H.264; selector de peso: 3,5 / 5 (por defecto) / 8 Mbps de video y audio a 128 kbps (antes 12 Mbps, demasiado pesado). La grabación usa su propio reloj de 30 fps (Worker + MediaStreamTrackGenerator) para no trabarse si la ventana queda tapada. Si el navegador no lo soporta, usa `canvas.captureStream`.
-- Al exportar no se descarga solo: aparece el botón «⬇ Descargar video». Chrome bloqueaba las descargas automáticas repetidas.
-- El letrero "Sube un clip para empezar" es HTML encima del lienzo. **Nunca** debe dibujarse en el lienzo, porque se colaba en los videos.
-- Plantillas: **Cuadrado viral** (por defecto) y **Meme**, sacadas el 23 dic 2026 de las portadas de los 30 más vistos de @colclips___ y 30 de @wcol_clipss: clip casi cuadrado (y 476, alto 968) sobre negro, caja blanca montada en el borde de arriba y KICK en el borde de abajo; el meme lleva «Yo cuando…» en letra blanca dentro del clip. También Noticia llena, Doble (Lonche), Dividido (clip arriba e imagen abajo), Viral West, Pelea, Risa y Limpio.
-- Edición automática al subir un clip:
-  - Groq whisper-large-v3-turbo hace la transcripción con tiempos por palabra.
-  - Un modelo de chat de Groq escribe el titular y elige el tipo de clip. Prueba en orden `openai/gpt-oss-120b`, luego `openai/gpt-oss-20b`, luego `qwen/qwen3.8-27b`. Llama 3.3 ya no existe en Groq.
-  - Recorta el silencio del inicio y del final y agrega efectos de sonido.
-- Marca de agua: el logo GIGA real (WebP embebido en base64) y el logo oficial de Kick (SVG verde).
-- Letras: TikTok Sans, Montserrat, Anton, Bangers y Oswald.
-- 14 filtros, con miniaturas del propio clip.
-- Zoom: "golpe" acerca en los picos de volumen; "lento" acerca poco a poco durante todo el clip.
+- Rediseño del 26 dic 2026 (pedido del dueño: elegante, de cine, nada infantil). **No volver** al verde neón, al logo caricatura, a los bordes negros gruesos en las letras ni a la barra verde.
+- Lienzo de 1080×1920. Exporta con MediaRecorder a MP4 H.264 (4 / 6 / 10 Mbps). La grabación usa su propio reloj de 30 fps (Worker + MediaStreamTrackGenerator); el reloj espera a que termine cada cuadro, y `nitidez` baja sola en equipos lentos.
+- Color: `revelador()` es un shader WebGL (`GRADO`: curva, tintes en sombras y luces, halo, grano, enfoque). "Color que cambia con la escena" lo hace respirar y tensarse en los gritos. Sin WebGL usa `ctx.filter`.
+- `pinta(s, t, revelador, tamaño)` dibuja todo; también hace las miniaturas de plantillas y colores con el clip del usuario.
+- Plantillas (`TPL`): cine, cuadro (Estudio), lonche (Dos tomas), noticia (Titular), meme (Momento), tension, retrato (Blanco y negro), completo, split.
+- Dos tomas: `ruta` sigue a la persona principal y `rutaB` a otra. Si no hay otra, abajo va un plano abierto que recorre la escena.
+- Letra: Inter Tight + Instrument Serif cursiva para la palabra clave (*asteriscos* o el final de la frase).
+- Marca: "giga CLIPS | KICK" en marfil, pequeña.
+- Al exportar no se descarga solo: aparece «Descargar video». El letrero "Suba un clip" es HTML; **nunca** va en el lienzo.
+- Edición automática: Groq transcribe y dos jueces califican (`gpt-oss-120b`, `gpt-oss-20b`, `qwen3.8-27b`).
 
 ### Cómo probar
 Antes de publicar, prueba con Playwright usando `/usr/bin/google-chrome` (si existe) o el Chromium de Playwright:
@@ -38,7 +36,7 @@ Antes de publicar, prueba con Playwright usando `/usr/bin/google-chrome` (si exi
 3. Revisa con ffprobe que la duración del video sea igual a la del audio, que sea fluido y que el primer cuadro no salga negro.
 
 ## Clips en vivo de Kick (`live/`, `.github/workflows/en-vivo.yml`)
-Un solo robot ("guardia"): graba a West; si no está, a Chanty; si prende West mientras graba a Chanty, se pasa solo. Trabaja solo de 5 p. m. a 3 a. m. (`guardia_horas` y el cron; lo pidió el dueño): revisa Kick cada minuto. Fuera de ese horario solo arranca a mano. Si un directo sigue después de las 3 a. m., lo graba hasta que termine su turno. GitHub atrasa el cron, por eso hay varios intentos a las 5 p. m. Cada turno dura 5,6 h y el siguiente queda en cola.
+Dos robots en paralelo (`grupos` en `live/config.json`): **principal** (West; si no, Chanty; si prende West, se pasa) de 5 p. m. a 3 a. m., y **lonche** (`kick.com/lonche`, Lonche de Huevito) de 8 p. m. a 3 a. m. Revisan Kick cada minuto. Fuera de horario solo a mano. Turnos de 5,6 h con el siguiente en cola; GitHub atrasa el cron unos 30 min. Los dos comparten el cupo de Groq.
 - Cupo gratis de Groq (dic 2026): 100 llamadas al día por modelo y 7.200 s de audio por modelo de voz. Por eso el segundo juez usa `qwen/qwen3.8-27b` y la voz pasa a turbo si se acaba.
 - Canciones (`"musica": true`) y frases sin sentido (errores de transcripción) no son chiste: nota 0.
 - Chat: `/api/v2/channels/{id}/messages`, retrocediendo con `cursor`. La primera página va en caché ~10 s: hay que usar la hora de cada mensaje, no contar mensajes nuevos. Pusher ya no sirve.
@@ -68,12 +66,18 @@ Un solo robot ("guardia"): graba a West; si no está, a Chanty; si prende West m
 ## Sistema que aprende (`studio/aprender.py`, corre a diario en `metricas.yml`)
 Detectar → filtrar → editar → publicar → medir → aprender.
 - Lee videos de nuestra cuenta y de los competidores (yt-dlp), guarda `data/estudio.csv` y hace una regresión sobre el logaritmo de las vistas, con efecto de cuenta y época, encogimiento y margen del 90 %. Escribe `docs/aprendido.json`.
-- El robot lee ese archivo: ejemplos y efectos van al juez, y `potencial()` suma o resta hasta 6 puntos.
+- El robot lee ese archivo: los ejemplos van al juez. `potencial()` y los efectos medidos solo se usan si el modelo pasa el examen (`docs/modelo.json`, `sirve`).
 - El editor sortea la plantilla con los pesos de Thompson sampling y, al tocar "Descargar", anota en Drive un archivo `REGISTRO_…` (plantilla, titular, duración, nota). `aprender.py` lo une con el video publicado por duración, fecha y palabras.
 - El panel (`docs/index.html`) muestra "Qué está funcionando".
 
 - Primer estudio (23 dic 2026, 914 videos): más de 60 s ×1,65 (54 videos); 22 a 30 s ×0,85; Katy Cardona ×1,58; Párense de Manos ×1,65; La Granja del Borrego ×1,76; Rey de la City ×0,68. Todo eso explica solo el 11 % de la diferencia de vistas: lo demás es el contenido del clip.
 
+## Modelo propio (`studio/modelo.py`, `studio/portadas.py`)
+- Predice antes de publicar cuántas veces lo normal de su cuenta rendirá un clip. Lee portadas (OCR, formato, caras) y 12 cuentas (`config.json`: `competidores` y `cuentas_estudio`). Mismo cálculo en Python y en el editor (`predecir`).
+- Se examina siempre con videos posteriores que no vio. **23 dic 2026: 1.882 videos y NO le gana al azar** (AUC 0,49; orden 0,03; p 0,22). Por eso `sirve` es false y nadie lo usa. Los efectos del primer estudio (Katy ×1,58, etc.) describen el pasado, no predicen.
+- No relajar el examen para que "pase". Decírselo claro al dueño.
+- Experimento a medias: `studio/experimentos/tema_y_racha.py` (tema caliente en otras cuentas y racha de la cuenta).
+
 ## Próximo trabajo
-1. Señal temprana: vistas de la primera hora. Retención: solo si el dueño exporta los CSV de TikTok Studio a `data/studio/`.
+1. Señal temprana (`studio/temprana.py`, `temprana.yml`, cada hora): avisa en el editor y con un issue de GitHub cuando un video propio va al doble de lo normal. La regla **no está validada**: revisar `aciertos` en `docs/temprana.json` cuando haya 20 comprobados.
 2. No usar machine learning pesado hasta tener unos 300 clips etiquetados.
