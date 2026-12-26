@@ -326,12 +326,12 @@ Ejemplos: "Todo súper bien organizado, mira la logística" → 1. "Gracias." y 
 Responde SOLO un JSON con dos campos: "razon" (tu explicación en una frase, con tus palabras) y "real" (el número de la escala)."""
     for model in ["qwen/qwen3.8-27b", "openai/gpt-oss-20b", "openai/gpt-oss-120b"]:  # otro modelo distinto al primer juez: opina aparte y reparte el cupo gratis
         try:
-            j = groq("chat/completions", json.dumps({"model": model, "temperature": 0, "max_tokens": 2000, **({"reasoning_effort": "medium"} if "gpt-oss" in model else {}),
+            j = groq("chat/completions", json.dumps({"model": model, "temperature": 0, "max_tokens": 2000 if "gpt-oss" in model else 900, **({"reasoning_effort": "medium"} if "gpt-oss" in model else {}),
                                                      "response_format": {"type": "json_object"}, "messages": [{"role": "user", "content": prompt}]}).encode(), "application/json")
             r = json.loads(j["choices"][0]["message"]["content"])
             if len(str(r.get("razon", ""))) < 15: raise ValueError("respuesta vacía")
             return max(0.0, min(10.0, float(r["real"]))), str(r.get("razon", ""))[:200]
-        except Exception as e: log("escéptico:", str(e)[:120])
+        except Exception as e: log("escéptico:", str(e)[:420])
     return 5.0, "no se pudo comprobar"
 
 

@@ -143,7 +143,7 @@ def subir(slug, t, v, ancho, encabezado, fuente_txt, probar):
     nombre = f"{slug}_{datetime.fromtimestamp(t, BOG):%Y%m%d_%H%M%S}"; ruta = ancho.with_name(nombre + ".mp4")
     if not K.Grabador.recortar(ancho, v["ini"], v["fin"], ruta): log("no se pudo recortar", nombre); return False
     limpio = re.sub(r"[^\w\s-]", "", v.get("titular") or "sin titular").strip().replace(" ", "_")[:60]
-    nota = f"{encabezado}\nNota {v['nota']}/100 · {fuente_txt} · canal {slug}\n{v.get('motivo', '')}\n{v.get('texto', '')[:600]}"
+    nota = f"{encabezado}\n{'Nota ' + str(v['nota']) + '/100' if v['nota'] >= 40 else 'Sin nota: lo escogió el público'} · {fuente_txt} · canal {slug}\n{v.get('motivo', '')}\n{v.get('texto', '')[:600]}"
     ok = K.a_drive(ruta, f"{'PRUEBA_' if probar else ''}{nombre}_{v['nota']}_{limpio}.mp4", nota); ruta.unlink(missing_ok=True); return ok
 
 
