@@ -23,7 +23,8 @@ DURS = [(0, 9.5, "hasta 9 s"), (9.5, 15.5, "10 a 15 s"), (15.5, 21.5, "16 a 21 s
 HORAS = [(0, 6, "madrugada (12 a 6 a. m.)"), (6, 12, "mañana (6 a. m. a 12 m.)"), (12, 16, "tarde (12 a 4 p. m.)"),
          (16, 20, "final de la tarde (4 a 8 p. m.)"), (20, 24, "noche (8 p. m. a 12)")]
 GENERICO = re.compile(r"west|kick|fyp|viral|parati|foryou|colombia|clips|tiktok|humor|meme|stream|mexico|argentina|risa|ganga|xyz", re.I)
-PLANTILLAS = {"cine": 0, "cuadro": 0, "noticia": 0, "retrato": 0, "tension": 0}  # todas empiezan iguales: ninguna ha demostrado rendir más
+PLANTILLAS = {"cine": 0, "cuadro": 0, "noticia": 0, "retrato": 0, "tension": 0,
+              "c_llena": 0, "c_centro": 0, "c_tarjeta": 0, "c_marco": 0, "v_difuso": 0, "v_rostro": 0, "v_vivo": 0, "v_roja": 0}  # todas empiezan iguales: ninguna ha demostrado rendir más
 COMPLETO = os.environ.get("COMPLETO") == "true" or not os.path.exists(os.path.join(DATA, "portadas.csv"))  # vuelve a leer todo, no solo lo nuevo
 SD = 1.21  # dispersión medida del logaritmo de las vistas en nuestra cuenta
 
@@ -121,7 +122,7 @@ def thompson(pares, mios, rondas=4000):
     rnd = random.Random(7); gana = Counter()
     for _ in range(rondas):
         gana[max(PLANTILLAS, key=lambda p: rnd.gauss((2 * (base + PLANTILLAS[p]) + sum(datos[p])) / (2 + len(datos[p])), SD / math.sqrt(2 + len(datos[p]))))] += 1  # cada una arranca con 2 videos imaginarios
-    return {p: {"peso": round(max(0.1, gana[p] / rondas), 2), "clips": len(datos[p]), "mediana": int(math.exp(st.median(datos[p]))) if datos[p] else None} for p in PLANTILLAS}
+    return {p: {"peso": round(max(0.04, gana[p] / rondas), 2), "clips": len(datos[p]), "mediana": int(math.exp(st.median(datos[p]))) if datos[p] else None} for p in PLANTILLAS}
 
 
 def textos(ef, filas, propia):
