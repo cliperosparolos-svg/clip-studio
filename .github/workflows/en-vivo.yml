@@ -1,6 +1,6 @@
 name: Clips en vivo (Kick)
 
-# Un solo robot: West primero, si no Chanty. Trabaja de 5 p. m. a 3 a. m. de Colombia (live/config.json):
+# Un solo robot: West; si no, Lonche (desde las 8 p. m.); si no, Chanty. Trabaja de 5 p. m. a 3 a. m. de Colombia (live/config.json):
 # se queda esperando y revisa Kick cada minuto. Fuera de ese horario no arranca solo.
 on:
   schedule:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       canal:
-        description: "Canal de Kick (vacío = West y si no Chanty)"
+        description: "Canal de Kick (vacío = West, Lonche o Chanty)"
         default: ""
       probar:
         description: "Solo prueba de 1 minuto"
@@ -25,15 +25,10 @@ permissions:
 
 jobs:
   clipper:
-    # Dos robots a la vez: "principal" (West, si no Chanty) desde las 5 p. m. y "lonche" desde las 8 p. m. (horas en live/config.json)
-    strategy:
-      fail-fast: false
-      matrix:
-        grupo: ${{ fromJSON((inputs.canal || inputs.auditar) && '["principal"]' || '["principal","lonche"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     concurrency:
-      group: en-vivo-${{ inputs.auditar && 'auditar' || inputs.canal || matrix.grupo }}
+      group: en-vivo-${{ inputs.auditar && 'auditar' || inputs.canal || 'guardia' }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +40,7 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           DRIVE_WEBHOOK: ${{ secrets.DRIVE_WEBHOOK }}
           CANAL: ${{ inputs.canal }}
-        run: python -m live.clipper --canal "$CANAL" --grupo ${{ matrix.grupo }} ${{ inputs.probar && '--probar' || '' }} ${{ inputs.auditar && '--auditar-drive' || '' }} ${{ github.event_name == 'schedule' && '--programado' || '' }}
+        run: python -m live.clipper --canal "$CANAL" ${{ inputs.probar && '--probar' || '' }} ${{ inputs.auditar && '--auditar-drive' || '' }} ${{ github.event_name == 'schedule' && '--programado' || '' }}
       - name: Copia de respaldo en GitHub
         if: always()
         env:
