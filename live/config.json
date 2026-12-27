@@ -27,7 +27,7 @@
   "guardia_cada_s": 60,
   "rescate_min": 30,
   "guardia_horas": [
-    17,
+    12,
     3
   ],
   "desde": {
@@ -43,8 +43,9 @@
   "cosecha_mb": 14,
   "directo": {
     "canales": ["westcol", "lonche", "chanty", "mazzatomas"],
-    "clips": 10,
-    "adelantos": 5,
+    "tanda_min": {"westcol": 30, "lonche": 30, "chanty": 60, "mazzatomas": 60},
+    "max": 20,
+    "cierre": 3,
     "horas_atras": 14
   }
 }

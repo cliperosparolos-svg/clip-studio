@@ -1,14 +1,14 @@
-"""Robot de directos: evalúa el directo COMPLETO de cada streamer y entrega solo los mejores 10.
+"""Robot de directos: lo primero son los clips de quien esté en vivo, repartidos por todo el directo.
 
 No graba video. Kick guarda el directo desde el primer segundo aunque siga en vivo, así que basta con leer el chat de
-todos los canales a la vez (texto, casi gratis), ordenar los momentos por cuánta gente se rió y bajar 80 s de los
-mejores. La IA solo revisa esos: unos 20 por directo.
+todos los canales a la vez (texto, casi gratis) y bajar 80 s de los momentos en que más gente se rió.
 
-- Mientras está en vivo adelanta hasta 5 clips, solo si el momento es tan fuerte como los 5 mejores de los directos
-  completos anteriores de ese canal (casi seguro queda en el top 10 final).
-- Cuando el directo termina compara todos los momentos y completa los 10.
+- Avisa al celular (ntfy) y por correo (issue de GitHub) cuando alguien prende.
+- Tandas: cada 30 o 60 minutos de directo entrega el mejor momento de ese tramo, y un segundo si es excepcional.
+  Un tramo flojo no entrega nada. Así los clips cubren todo el directo y no salen todos juntos.
+- Al terminar compara el directo completo y rescata hasta 3 momentos del top 10 que se hayan quedado por fuera.
 """
-import argparse, json, math, os, statistics, time
+import argparse, hashlib, json, os, re, statistics, subprocess, time
 from datetime import datetime
 from pathlib import Path
 
@@ -17,6 +17,26 @@ from live import clipper as K, cosecha as C
 CFG, log, BOG = K.CFG, K.log, C.BOG
 D = CFG["directo"]
 ESTADO = K.RAIZ.parent / "data" / "directo.json"
+EDITOR = "https://cliperosparolos-svg.github.io/clip-studio/editor.html"
+
+
+def tema():
+    """Nombre privado del canal de avisos. Sale del enlace secreto de Drive: el editor calcula el mismo y nadie tiene que pegar claves."""
+    m = re.search(r"/s/([\w-]+)/", os.environ.get("DRIVE_WEBHOOK", "")); return "giga-clips-" + hashlib.sha256(m[1].encode()).hexdigest()[:10] if m else None
+
+
+def avisar(titulo, texto, fuerte=False):
+    if not tema(): return
+    try: log("aviso al celular:", C.creq.post("https://ntfy.sh/", json={"topic": tema(), "title": titulo, "message": texto, "priority": 5 if fuerte else 3, "click": EDITOR}, timeout=20).status_code, "·", titulo)
+    except Exception as e: log("no pude avisar al celular:", type(e).__name__)
+
+
+def correo(*args):
+    """Issue de GitHub: le llega por correo al dueño sin instalar nada."""
+    if not os.environ.get("GH_TOKEN"): return ""
+    r = subprocess.run(["gh", "issue", *args], capture_output=True, text=True, timeout=60)
+    if r.returncode: log("no pude avisar por correo:", r.stderr[-150:])
+    return r.stdout.strip()
 
 
 def leer_json(ruta):
@@ -37,15 +57,17 @@ def videos(slug):
 
 
 class Directo:
-    def __init__(self, slug, v, est, historia, probar=False):
-        self.slug, self.v, self.est, self.probar = slug, v, est, probar; self.r = []; self.juzgados = {}; self.malos = {}; self.fallos = 0; self.t_fallo = self.t_url = 0
-        self.hechos = list(est.get(v["id"], {}).get("clips", [])); self.dir = Path("directo") / v["id"]; self.dir.mkdir(parents=True, exist_ok=True)
-        fuertes = [sorted((p[1] for p in d["picos"]), reverse=True)[D["adelantos"] - 1] for d in historia.values() if d["canal"] == slug and len(d["picos"]) >= 20]
-        self.vara = statistics.median(fuertes) if fuertes else None
-        log(f"{slug}: sigo «{v['titulo'][:50]}», empezó a las {datetime.fromtimestamp(v['t0'], BOG):%H:%M} · para adelantar un clip pide fuerza {self.vara or 'sin historia: solo al final'}")
-
-    @property
-    def meta(self): return min(D["clips"], max(2, round(self.v["largo"] / 3600 * 2.5)))  # un directo cortico no da para 10
+    def __init__(self, slug, v, est, historia):
+        self.slug, self.v, self.est = slug, v, est; self.nombre = C.NOMBRES.get(slug, slug); self.r = []; self.picos = []; self.juzgados = {}; self.fallos = 0; self.t_fallo = self.t_url = 0
+        e = est.get(v["id"], {}); self.hechos = list(e.get("clips", [])); self.tandas = set(e.get("tandas", [])); self.issue = e.get("issue"); self.paso = D["tanda_min"][slug] * 60 // C.TRAMO if slug in D["tanda_min"] else 360; self.dir = Path("directo") / v["id"]; self.dir.mkdir(parents=True, exist_ok=True)
+        orden = [sorted((p[1] for p in d["picos"]), reverse=True) for d in historia.values() if d["canal"] == slug and len(d["picos"]) >= 20]
+        self.vara, self.piso = (statistics.median(o[4] for o in orden), statistics.median(o[19] for o in orden)) if orden else (1e9, None)  # 5.º y 20.º mejor momento de sus directos anteriores
+        log(f"{slug}: sigo «{v['titulo'][:50]}», empezó a las {datetime.fromtimestamp(v['t0'], BOG):%H:%M} · tandas de {self.paso * C.TRAMO // 60} min · piso {self.piso} · excepcional {self.vara}")
+        if v["vivo"] and self.issue is None:
+            min_ = int(v["largo"] // 60); hace = f"lleva {min_} min" if min_ < 90 else f"lleva {min_ / 60:.1f} h"
+            avisar(f"🔴 {self.nombre} prendió directo", f"{v['titulo']} ({hace}). El robot ya está sacando clips.", True)
+            self.issue = correo("create", "--title", f"🔴 {self.nombre} prendió directo: {v['titulo'][:80]}", "--assignee", "@me" if not os.environ.get("GITHUB_REPOSITORY_OWNER") else os.environ["GITHUB_REPOSITORY_OWNER"],
+                                "--body", f"Empezó a las {datetime.fromtimestamp(v['t0'], BOG):%H:%M} ({hace}).\n\n- Ver el directo: https://kick.com/{slug}\n- Clips a medida que salen: {EDITOR}"); self.guardar()
 
     def leer(self):
         n = int(self.v["largo"] // C.TRAMO)
@@ -63,7 +85,10 @@ class Directo:
         C.bajar_pedazo(C.fuente(self.v), ini, 80, ancho)
         if self.repetido(t, ini, ancho, activos): self.juzgados[t] = None; ancho.unlink(missing_ok=True); return None
         det = {"risa": p[2], "grito": C.grito(ancho, rel - ini), "chat": p[3]}
-        x = K.auditar(ancho, C.NOMBRES.get(self.slug, self.slug), p[4], rel - ini, p[2], det)
+        try: x = K.auditar(ancho, self.nombre, p[4], rel - ini, p[2], det)
+        except RuntimeError as e:
+            if "Groq" not in str(e) or p[2] < 5: raise
+            x = {"nota": CFG["nota_minima"], "ini": max(0, rel - ini - 13), "fin": rel - ini + 7, "tipo": "visual", "titular": "", "texto": "", "fallas": [], "motivo": f"Se acabó el cupo gratis de la IA. El chat se rió {p[2]:.0f} veces más de lo normal: mírelo y póngale usted el titular"}
         log(f"{self.slug} {datetime.fromtimestamp(t, BOG):%H:%M} puesto {p[5]} de {len(self.picos)} · fuerza {p[1]} · " + K.linea(f"risas x{p[2]}", x))
         self.juzgados[t] = (p, x, det, ancho); return t
 
@@ -89,43 +114,60 @@ class Directo:
     def entregar(self, t):
         p, x, det, ancho = self.juzgados.pop(t); p = min(self.picos, key=lambda q: abs(q[0] - p[0])); pasa = x["nota"] >= CFG["nota_minima"]
         ok = C.subir(self.slug, t, x, ancho, ("" if pasa else "🟡 Dudoso: ") + (x.get("titular") or "👀 Chiste visual, sin titular"),
-                     f"del directo del {datetime.fromtimestamp(t, BOG):%d/%m} · {C.PUESTO} {p[5]} de {len(self.picos)} momentos · risas x{det['risa']} · gritos {det['grito']}/5 · chat x{det['chat']}", self.probar)
+                     f"{'' if not self.v['vivo'] else 'EN VIVO · '}del directo del {datetime.fromtimestamp(t, BOG):%d/%m} · {C.PUESTO} {p[5]} de {len(self.picos)} momentos · risas x{det['risa']} · gritos {det['grito']}/5 · chat x{det['chat']}", False)
         ancho.unlink(missing_ok=True)
         if ok: self.hechos.append(t); self.guardar()
         return ok
 
     def guardar(self, fin=False):
-        self.est[self.v["id"]] = {"canal": self.slug, "t0": self.v["t0"], "clips": [int(t) for t in self.hechos], "fin": fin, "picos": [p[:5] for p in self.picos[:40]] if fin else []}
-        if not self.probar: ESTADO.write_text(json.dumps(self.est, ensure_ascii=False), encoding="utf-8")
+        self.est[self.v["id"]] = {"canal": self.slug, "t0": self.v["t0"], "clips": [int(t) for t in self.hechos], "tandas": sorted(self.tandas), "issue": self.issue, "fin": fin, "picos": [p[:5] for p in self.picos[:40]] if fin else []}
+        ESTADO.write_text(json.dumps(self.est, ensure_ascii=False), encoding="utf-8")
 
-    def en_vivo(self, activos):
-        if not self.vara: return
-        for p in self.picos:
-            t = self.v["t0"] + p[0] * C.TRAMO
-            if p[1] < self.vara or len(self.hechos) >= min(D["adelantos"], self.meta): break
-            if p[0] > len(self.r) - 24 or not self.libre(t): continue  # espera 2 minutos para saber si de verdad fue el punto más alto
-            if self.malos.get(p[0], 0) >= 2: continue
-            try: j = self.juzgar(p, activos)
-            except Exception: self.malos[p[0]] = self.malos.get(p[0], 0) + 1; raise
-            if j and self.juzgados[j][1]["nota"] >= CFG["nota_minima"]: self.entregar(j)
+    def intentar(self, p, activos):
+        """Juzga un momento y lo entrega si pasa. Si no pasa y es lo mejor que hay, `tanda` lo puede usar como dudoso."""
+        t = self.juzgar(p, activos)
+        if t is None: return None
+        if self.juzgados[t][1]["nota"] >= CFG["nota_minima"]: return self.entregar(t)
+        return t
+
+    def soltar(self):
+        for t, j in self.juzgados.items():
+            if j: j[3].unlink(missing_ok=True); self.juzgados[t] = None
+
+    def tanda(self, b, activos):
+        """El mejor momento de un tramo del directo; el segundo solo si es excepcional."""
+        n = 0; hora = lambda k: f"{datetime.fromtimestamp(self.v['t0'] + k * C.TRAMO, BOG):%H:%M}"; quienes = f"{hora(b * self.paso)} a {hora(min(len(self.r), (b + 1) * self.paso))}"
+        cola = [p for p in self.picos if b * self.paso <= p[0] < (b + 1) * self.paso and (p[1] >= self.piso if self.piso else p[2] >= 4) and self.libre(self.v["t0"] + p[0] * C.TRAMO)]
+        for p in cola[:3]:
+            if n >= 2 or n == 1 and p[1] < self.vara: break
+            n += self.intentar(p, activos) is True
+        if not n:
+            duda = max((t for t, j in self.juzgados.items() if j), key=self.valor, default=None)
+            if duda is not None and self.valor(duda) > 0: n += bool(self.entregar(duda))
+        self.soltar(); self.tandas.add(b); self.guardar(); log(f"TANDA {self.slug} {quienes}: {n} clips ({len(cola)} momentos fuertes) · van {len(self.hechos)}")
+        if n and self.v["vivo"]: avisar(f"🎬 {n} clip{'s' * (n > 1)} de {self.nombre}", f"Tramo de {quienes}. Van {len(self.hechos)} de este directo.")
+
+    def repartir(self, activos, cerrado=False):
+        """Hace las tandas que ya se completaron. Si el robot llega tarde, se pone al día desde el primer minuto."""
+        n = len(self.r)
+        for b in range(n // self.paso + 1):
+            ini, fin = b * self.paso, (b + 1) * self.paso
+            if b in self.tandas or len(self.hechos) >= D["max"]: continue
+            if any(ini <= (t - self.v["t0"]) / C.TRAMO < fin for t in self.hechos): self.tandas.add(b); continue
+            if n >= fin + 12 or cerrado and n - ini >= 120: self.tanda(b, activos)
 
     def cierre(self, activos):
-        """El directo terminó: revisa los mejores momentos de principio a fin y completa los clips."""
-        faltan = self.meta - len(self.hechos); tope = math.ceil(faltan * 2)
-        log(f"{self.slug}: terminó ({self.v['largo'] / 3600:.1f} h, {len(self.picos)} momentos). Ya hay {len(self.hechos)} clips; busco los {max(0, faltan)} que faltan")
-        for p in self.picos:
-            if faltan <= 0 or sum(j is not None for j in self.juzgados.values()) >= tope: break
-            if list(self.juzgados.values()).count(None) >= 8: log(f"{self.slug}: casi todo es repetido o no se puede bajar; paro"); break
-            t = self.v["t0"] + p[0] * C.TRAMO
-            if not self.libre(t): continue
-            try: self.juzgar(p, activos)
-            except Exception as e: self.juzgados[t] = None; log(f"{self.slug}: momento perdido:", type(e).__name__, str(e)[:160])
-        for t in sorted((t for t, j in self.juzgados.items() if j), key=self.valor, reverse=True):
-            if faltan <= 0 or self.valor(t) <= 0: break
-            faltan -= bool(self.entregar(t))
-        for j in self.juzgados.values():
-            if j: j[3].unlink(missing_ok=True)
-        self.guardar(fin=True); log(f"DIRECTO LISTO: {self.slug} {len(self.hechos)}/{self.meta} clips")
+        """El directo terminó: mira todo de principio a fin y rescata lo mejor que se haya quedado por fuera."""
+        self.repartir(activos, True); n = 0
+        for p in self.picos[:10]:
+            if n >= D["cierre"] or len(self.hechos) >= D["max"]: break
+            if self.libre(self.v["t0"] + p[0] * C.TRAMO):
+                try: n += self.intentar(p, activos) is True
+                except Exception as e: log(f"{self.slug}: momento perdido:", type(e).__name__, str(e)[:160])
+        self.soltar(); self.guardar(fin=True); log(f"DIRECTO LISTO: {self.slug} {len(self.hechos)} clips de {len(self.picos)} momentos en {self.v['largo'] / 3600:.1f} h")
+        if self.issue is not None:
+            avisar(f"✅ Terminó el directo de {self.nombre}", f"{len(self.hechos)} clips listos en la plataforma.")
+            if self.issue: correo("close", self.issue, "--comment", f"Terminó el directo. Quedaron {len(self.hechos)} clips listos: {EDITOR}")
 
 
 def main():
@@ -148,16 +190,16 @@ def main():
                 if d.fallos and time.time() - d.t_fallo < 300: continue
                 try:
                     d.leer()
-                    if v["vivo"]: d.en_vivo(list(hoy.values()))
+                    if v["vivo"]: d.repartir(list(hoy.values()))
                     elif time.time() - v["t0"] - v["largo"] > 180: d.cierre(list(hoy.values()))  # Kick tarda un momento en cerrar el video
                     d.fallos = 0
                 except Exception as e:
                     d.fallos += 1; d.t_fallo = time.time(); log(f"{slug}: falló ({d.fallos}):", type(e).__name__, str(e)[:200])
-                    if d.fallos >= 6 and not v["vivo"]: d.picos = getattr(d, "picos", []); d.guardar(fin=True)
+                    if d.fallos >= 6 and not v["vivo"]: d.guardar(fin=True)
         if time.time() - t_log > 600:
             t_log = time.time()
             for d in hoy.values():
-                if d.v["vivo"] and getattr(d, "picos", None): log(f"{d.slug}: {d.v['largo'] / 3600:.1f} h leídas · {len(d.picos)} momentos · los más fuertes {[p[1] for p in d.picos[:6]]} · clips {len(d.hechos)}")
+                if d.v["vivo"] and d.picos: log(f"{d.slug}: {d.v['largo'] / 3600:.1f} h leídas · {len(d.picos)} momentos · los más fuertes {[p[1] for p in d.picos[:6]]} · clips {len(d.hechos)}")
         if not vivos:
             if not K.hora_de_guardia(): log("nadie en directo y fuera del horario; termino"); break
             if not avisado: log("nadie en directo; espero y reviso cada minuto"); avisado = True
