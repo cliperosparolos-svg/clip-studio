@@ -39,7 +39,13 @@ Antes de publicar, prueba con Playwright usando `/usr/bin/google-chrome` (si exi
 3. Revisa con ffprobe que la duración del video sea igual a la del audio, que sea fluido y que el primer cuadro no salga negro.
 
 ## Clips en vivo de Kick (`live/`, `.github/workflows/en-vivo.yml`)
-Un solo robot (`canales` en `live/config.json`, en orden de prioridad que pidió el dueño): **West → Lonche → Chanty**. Lonche (`kick.com/lonche`, Lonche de Huevito) solo cuenta desde las 8 p. m. (`desde`). Si prende uno más importante, se pasa solo. Horario 5 p. m. a 3 a. m. (`guardia_horas`), revisa cada minuto; fuera de horario solo a mano. Turnos de 5,6 h con el siguiente en cola; GitHub atrasa el cron unos 30 min.
+**Desde el 27 dic 2026 manda `live/directo.py`** (pedido del dueño: 10 clips por directo, evaluando el directo completo, para todos, lo más eficiente posible y sin gastar tokens de Claude). No graba video: Kick guarda el directo desde el primer segundo aunque siga en vivo (`playback_url.vod`, lista HLS tipo EVENT), así que lee el chat completo de West, Lonche, Chanty y Mazza a la vez y baja 80 s solo de los mejores momentos (~20 revisiones de IA por directo).
+- Durante el directo adelanta hasta 5 clips (`adelantos`) si la fuerza del momento iguala la mediana del 5.º mejor momento de los directos anteriores de ese canal; al terminar compara todo y completa los 10 (menos si el directo dura menos de 4 h: 2,5 por hora). Orden: primero lo que los jueces entienden, luego lo visual, al final lo dudoso.
+- Guardia de 5 p. m. a 3 a. m., pero evalúa desde el primer minuto aunque el directo empiece antes, y también los que terminaron hace menos de 14 h. Estado en `data/directo.json`. Si dos canales pasan la misma señal, el clip sale del más importante.
+- La cosecha de la madrugada descuenta los clips que ya entregó este robot (los reconoce por «· puesto N de M» en la nota) y reutiliza los picos ya leídos. AuronPlay (Twitch) no entra: solo clips del público.
+- Prueba sin red: simular `C.pedir`, `C.leer_chat`, `C.bajar_pedazo`, `K.auditar` y el reloj `directo.time`.
+- `live/clipper.py` aporta jueces, corte y Drive; su grabador en vivo (`guardia`, `trabajar`) quedó sin uso. Lo que sigue describe sus jueces y señales.
+
 - Señales (`Oido` y `senales()`): risas del chat, gritos y golpes de voz (0 a 5, contra el volumen de voz normal del último minuto) y velocidad del chat. La risa vale sola; un grito o un chat rápido necesitan que otra señal los confirme. Los jueces también aceptan emoción fuerte (pelea, susto, rabia) si se entiende qué pasó.
 - `clasicas()`: arranque, palabras en los primeros 3 s, ritmo y cola; mueve la nota entre -8 y +8. No está comprobado en nuestra cuenta.
 - Cupo gratis de Groq (dic 2026): 100 llamadas al día por modelo y 7.200 s de audio por modelo de voz. Por eso el segundo juez usa `qwen/qwen3.8-27b` y la voz pasa a turbo si se acaba.
