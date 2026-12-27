@@ -21,6 +21,8 @@ CFG, log, BOG = K.CFG, K.log, ZoneInfo("America/Bogota")
 ESTADO = K.RAIZ.parent / "data" / "cosecha.json"
 NOMBRES = {"westcol": "WestCOL", "lonche": "Lonche", "chanty": "Chanty", "mazzatomas": "Tomás Mazza", "auronplay": "AuronPlay"}
 TRAMO = 5
+PUESTO = "puesto"  # marca en la nota los clips que entregó el robot de directos (live/directo.py)
+EN_VIVO = {}
 local = threading.local()
 
 
@@ -56,7 +58,7 @@ def directos(slug, dias=45):
     return sorted(out, key=lambda v: -v["t0"])
 
 
-def leer_chat(v):
+def leer_chat(v, desde=0):
     """Una muestra del chat cada 5 segundos de todo el directo. Kick entrega hasta unos 25 mensajes por pedido, así que se mide el ritmo, no la cantidad."""
     def uno(k):
         t = v["t0"] + k * TRAMO
@@ -69,9 +71,9 @@ def leer_chat(v):
         dura = TRAMO if len(ms) < 22 else max(1.0, max(x[0] for x in ms) + 1)  # si se llenó la página, el tramo medido es más corto
         rie = len({q for _, q, t2 in ms if K.RISA.search(t2)}) * TRAMO / dura; habla = sum(not K.BAILE.search(t2) for _, _, t2 in ms) * TRAMO / dura
         return k, (rie, habla, [t2[:80] for _, _, t2 in ms if t2][:12])
-    n = int(v["largo"] // TRAMO); r = [None] * n; malos = 0
+    n = int(v["largo"] // TRAMO) - desde; r = [None] * n; malos = 0
     with cf.ThreadPoolExecutor(8) as ex:
-        for k, x in ex.map(uno, range(n)): r[k] = x; malos += x is None
+        for k, x in ex.map(uno, range(desde, desde + n)): r[k - desde] = x; malos += x is None
     if malos > n * .3: raise RuntimeError(f"el chat no respondió ({malos} de {n})")
     return r
 
@@ -101,7 +103,7 @@ def fuente(v):
 
 
 def bajar_pedazo(url, ini, largo, salida):
-    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{max(0, ini):.1f}", "-i", url, "-t", f"{largo:.1f}", "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy", "-bsf:a", "aac_adtstoasc", "-movflags", "+faststart", str(salida)],
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-live_start_index", "0", "-ss", f"{max(0, ini):.1f}", "-i", url, "-t", f"{largo:.1f}", "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy", "-bsf:a", "aac_adtstoasc", "-movflags", "+faststart", str(salida)],
                        capture_output=True, text=True, timeout=300)
     if r.returncode or not Path(salida).exists() or Path(salida).stat().st_size < 100_000: raise RuntimeError("no se pudo bajar el pedazo: " + r.stderr[-160:])
 
@@ -135,6 +137,7 @@ def ya_en_drive():
         for c in creq.get(os.environ["DRIVE_WEBHOOK"], timeout=90).json()["clips"]:
             m = re.match(r"(\w+?)_(\d{8}_\d{6})_", c["name"])
             if m: out[m[1]].append(datetime.strptime(m[2], "%Y%m%d_%H%M%S").replace(tzinfo=BOG).timestamp())
+            if m and f"· {PUESTO} " in (c.get("note") or "") and time.time() - c["t"] / 1000 < 20 * 3600: EN_VIVO[m[1]] = EN_VIVO.get(m[1], 0) + 1
     except Exception as e: log("no pude leer el Drive:", type(e).__name__)
     return out
 
@@ -260,7 +263,11 @@ def main():
     CFG["mb_max"] = CFG.get("cosecha_mb", 14)
     try: est = json.loads(ESTADO.read_text(encoding="utf-8"))
     except Exception: est = {"usados": {}, "directos": {}}
-    drive = ya_en_drive(); canales = [(Twitch if s == "auronplay" else Kick)(s, n, est, a.probar) for s, n in cuota.items()]
+    drive = ya_en_drive()
+    try: est["directos"].update({k: {"t0": v["t0"], "canal": v["canal"], "picos": v["picos"]} for k, v in json.loads((ESTADO.parent / "directo.json").read_text(encoding="utf-8")).items() if v.get("fin") and v.get("picos") and k not in est["directos"]})  # el robot de directos ya leyó ese chat
+    except Exception: pass
+    if EN_VIVO and not a.cuota and not a.probar: cuota = {k: max(0, n - EN_VIVO.get(k, 0)) for k, n in cuota.items()}; log("ya entregados por el robot de directos:", EN_VIVO, "→ faltan", cuota)
+    canales = [(Twitch if s == "auronplay" else Kick)(s, n, est, a.probar) for s, n in cuota.items()]
     if not a.probar: limpiar_drive()
     for c in canales:
         try: c.preparar(drive)

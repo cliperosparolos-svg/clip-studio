@@ -40,5 +40,11 @@
     "mazzatomas": 5,
     "auronplay": 5
   },
-  "cosecha_mb": 14
+  "cosecha_mb": 14,
+  "directo": {
+    "canales": ["westcol", "lonche", "chanty", "mazzatomas"],
+    "clips": 10,
+    "adelantos": 5,
+    "horas_atras": 14
+  }
 }
