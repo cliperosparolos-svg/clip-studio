@@ -13,6 +13,9 @@ on:
         description: "Esperar 10 minutos antes de revisar"
         type: boolean
         default: false
+      horas:
+        description: "Duración del turno en horas (vacío = 5,6)"
+        default: ""
       canal:
         description: "Un solo canal de Kick (vacío = todos)"
         default: ""
@@ -59,8 +62,9 @@ jobs:
           DRIVE_WEBHOOK: ${{ secrets.DRIVE_WEBHOOK }}
           GH_TOKEN: ${{ github.token }}
           CANAL: ${{ inputs.canal }}
+          HORAS: ${{ inputs.horas }}
         run: |
-          if [ "${{ inputs.auditar }}" = true ]; then python -m live.clipper --auditar-drive; else python -u -m live.directo --canal "$CANAL"; fi
+          if [ "${{ inputs.auditar }}" = true ]; then python -m live.clipper --auditar-drive; else python -u -m live.directo --canal "$CANAL" ${HORAS:+--horas "$HORAS"}; fi
       - name: Guardar lo ya revisado
         if: always()
         run: |
