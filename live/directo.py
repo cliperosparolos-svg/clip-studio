@@ -61,7 +61,7 @@ class Directo:
         self.slug, self.v, self.est = slug, v, est; self.nombre = C.NOMBRES.get(slug, slug); self.r = []; self.picos = []; self.juzgados = {}; self.fallos = 0; self.t_fallo = self.t_url = 0
         e = est.get(v["id"], {}); self.hechos = list(e.get("clips", [])); self.tandas = set(e.get("tandas", [])); self.issue = e.get("issue"); self.paso = D["tanda_min"][slug] * 60 // C.TRAMO if slug in D["tanda_min"] else 360; self.dir = Path("directo") / v["id"]; self.dir.mkdir(parents=True, exist_ok=True)
         orden = [sorted((p[1] for p in d["picos"]), reverse=True) for d in historia.values() if d["canal"] == slug and len(d["picos"]) >= 20]
-        self.vara, self.piso = (statistics.median(o[4] for o in orden), statistics.median(o[19] for o in orden)) if orden else (1e9, None)  # 5.º y 20.º mejor momento de sus directos anteriores
+        self.vara, self.piso = (statistics.median(o[4] for o in orden), round(.6 * statistics.median(o[19] for o in orden), 1)) if orden else (1e9, None)  # excepcional = 5.º mejor momento de sus directos anteriores; piso = 60 % del 20.º, para que casi todo tramo entregue algo
         log(f"{slug}: sigo «{v['titulo'][:50]}», empezó a las {datetime.fromtimestamp(v['t0'], BOG):%H:%M} · tandas de {self.paso * C.TRAMO // 60} min · piso {self.piso} · excepcional {self.vara}")
         if v["vivo"] and self.issue is None:
             min_ = int(v["largo"] // 60); hace = f"lleva {min_} min" if min_ < 90 else f"lleva {min_ / 60:.1f} h"
