@@ -528,7 +528,7 @@ function dobles(im, s, t, rel, len, mv) { const h = H / 2, A = s.seguir && ruta 
   else { const u = len ? Math.max(0, Math.min(1, rel / len)) : 0, e = u * u * (3 - 2 * u), dir = A && A.x > .5 ? 1 : -1; toma(im, s, [0, h, W, h], { x: .5 + dir * (e - .5) * .36, y: .5 }, 1.0, { z: 1.02 + .02 * Math.sin(rel * .4), x: 0, y: 0 }, 0); } // plano abierto que recorre la escena
 }
 function pinta(s, t, R, max) {
-  g.save(); g.fillStyle = '#0b0b0d'; g.fillRect(0, 0, W, H); const real = hay(), src = real ? vid : muestra, vw = real ? vid.videoWidth : 1280, vh = real ? vid.videoHeight : 720;
+  g.save(); g.fillStyle = '#0b0b0d'; g.fillRect(0, 0, W, H); const real = hay(), src = real ? cuadroEx || vid : muestra, vw = real ? vid.videoWidth : 1280, vh = real ? vid.videoHeight : 720;
   const rel = Math.max(0, t - trimA()), len = trimB() - trimA(), gp = golpeEn(t), G = GRADO[s.filter] || GRADO.natural; let im;
   if (R) im = R(src, vw, vh, G, rel, gp, s.viva, subirLuz, max); else { im = R0; im.width = vw; im.height = vh; const c = im.getContext('2d'); c.filter = `brightness(${G.e * subirLuz}) contrast(${1 + G.c * .4}) saturate(${G.s})`; c.drawImage(src, 0, 0); }
   const mv = { z: 1, x: 0, y: 0 };
@@ -680,7 +680,7 @@ const HOJA = [0, 420, W, 760];
 let cara = null; // dónde quedó la cara en la pantalla
 function papel(col) { g.fillStyle = col; g.fillRect(0, 0, W, H); const q = g.createRadialGradient(W / 2, H * .4, 300, W / 2, H * .4, 1300); q.addColorStop(0, 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(90,70,40,.22)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
 function formato(s, t, im) {
-  const P = s.mini ? DEMO[s.fmt] : plan && plan[s.fmt]; if (!P) return; const h = s.mini ? DEMOFASE[s.fmt] : dir.h ? { k: dir.h.p.k, i: dir.h.p.i, f: dir.h.f, e: actx.currentTime - dir.h.t0, d: dir.h.p.d } : null, rel = s.mini ? 9 : Math.max(0, t - trimA()); g.save(); g.textBaseline = 'alphabetic';
+  const P = s.mini ? DEMO[s.fmt] : plan && plan[s.fmt]; if (!P) return; const h = s.mini ? DEMOFASE[s.fmt] : dir.h ? { k: dir.h.p.k, i: dir.h.p.i, f: dir.h.f, e: dir.h.e ?? actx.currentTime - dir.h.t0, d: dir.h.p.d } : null, rel = s.mini ? 9 : Math.max(0, t - trimA()); g.save(); g.textBaseline = 'alphabetic';
   ({ trivia: fTrivia, var: fVar, marcador: fMarcador, caso: fCaso, traduce: fTraduce, medidor: fMedidor })[s.fmt](P, s.mini ? (s.fmt === 'marcador' ? 1.4 : s.fmt === 'trivia' ? 1 : 2) : t, h, rel, im, s); g.restore(); g.letterSpacing = '0px';
 }
 function fTrivia(P, t, h, rel, im, s) {
@@ -858,6 +858,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 function seekTo(t) { return Promise.race([new Promise(r => { vid.addEventListener('seeked', r, { once: true }); vid.currentTime = t; }), wait(5000)]); }
 async function frameReady() { for (let i = 0; i < 200 && vid.readyState < 3; i++) await wait(50); return vid.readyState >= 2; }
 let tick = null;
+async function enMovimiento() { const t0 = performance.now(), ini = vid.currentTime; while (performance.now() - t0 < 2500 && vid.currentTime <= ini + .02) await wait(4); }
 // Graba con su propio reloj (30 cuadros por segundo) para que no se trabe si la ventana queda tapada: ahí Chrome frena la pantalla a 1 cuadro por segundo
 function capture() {
   if (!window.MediaStreamTrackGenerator || !window.VideoFrame) { const t = cv.captureStream(30).getVideoTracks()[0]; return { track: t, push() { }, start() { draw(); }, stop() { t.stop(); } }; }
@@ -870,13 +871,89 @@ function capture() {
 function endUI() { exporting = false; clearInterval(tick); document.body.classList.remove('grabando'); $('export').disabled = false; }
 try { const q = localStorage.getItem('calidad'); if (q && [...$('calidad').options].some(o => o.value === q)) $('calidad').value = q; } catch (e) { }
 $('calidad').onchange = () => { try { localStorage.setItem('calidad', $('calidad').value); } catch (e) { } };
+// ---------- exportar cuadro por cuadro
+// No graba la pantalla: abre el clip, saca cada cuadro, lo dibuja y lo codifica con su tiempo exacto, y mezcla el sonido aparte.
+// Así no hay trabas ni cuadros perdidos, ni al comienzo ni en equipos lentos. Si el navegador o el archivo no lo permiten, se usa la grabación en vivo.
+const FPS = 30, respiro = (() => { const c = new MessageChannel(), q = []; c.port1.onmessage = () => { const f = q.shift(); f && f(); }; return () => new Promise(r => { q.push(r); c.port2.postMessage(0); }); })();
+let cuadroEx = null, mp4lib = null;
+class Fuente { // entrega el cuadro que se ve en el segundo t
+  static async abrir(file) {
+    const L = mp4lib, f = L.createFile(), ab = await file.arrayBuffer(); ab.fileStart = 0; const o = new Fuente(); o.mu = []; let info = null, mal = null;
+    f.onError = e => { mal = e; }; f.onReady = i => { info = i; const v = i.videoTracks[0]; if (v) { f.setExtractionOptions(v.id, null, { nbSamples: 1e9 }); f.start(); } }; f.onSamples = (id, u, s) => { for (const x of s) o.mu.push(x); };
+    f.appendBuffer(ab); f.flush(); if (mal || !info || !info.videoTracks[0] || !o.mu.length) throw new Error('archivo no compatible');
+    const v = info.videoTracks[0], m = v.matrix; if (m && (m[0] <= 0 || m[1] || m[3])) throw new Error('video girado');
+    const trak = f.getTrackById(v.id); let desc = null; for (const e of trak.mdia.minf.stbl.stsd.entries) { const c = e.avcC || e.hvcC || e.vpcC || e.av1C; if (c) { const d = new L.DataStream(undefined, 0, L.Endianness.BIG_ENDIAN); c.write(d); desc = new Uint8Array(d.buffer, 8, d.getPosition() - 8); break; } }
+    let corre = 0; const el = trak.edts && trak.edts.elst; if (el) for (const e of el.entries) { if (e.media_time < 0) corre -= e.segment_duration / info.timescale; else { corre += e.media_time / v.timescale; break; } }
+    for (const x of o.mu) x.t = x.cts / x.timescale - corre;
+    o.cfg = { codec: v.codec.startsWith('vp08') ? 'vp8' : v.codec, codedWidth: v.track_width || v.video.width, codedHeight: v.track_height || v.video.height, description: desc || undefined }; if (desc && /^av01|^vp/.test(o.cfg.codec)) delete o.cfg.description;
+    if (!(await VideoDecoder.isConfigSupported(o.cfg)).supported) throw new Error('códec no compatible'); return o;
+  }
+  desde(t) { this.cerrar(); let k = 0; for (let i = 0; i < this.mu.length; i++) if (this.mu[i].is_sync && this.mu[i].t <= t + .001) k = i; this.i = k; this.fin = false; this.cola = []; this.cur = null; this.avisa = null; this.err = null; const cola = this.cola;
+    this.dec = new VideoDecoder({ output: fr => { cola.push(fr); this.avisa && this.avisa(); }, error: e => { this.err = e; this.avisa && this.avisa(); } }); this.dec.ondequeue = () => this.avisa && this.avisa(); this.dec.configure(this.cfg); }
+  async mas() { const n = this.cola.length;
+    while (this.cola.length === n) { if (this.err) throw this.err;
+      if (this.i < this.mu.length && this.dec.decodeQueueSize < 4) { const x = this.mu[this.i++]; this.dec.decode(new EncodedVideoChunk({ type: x.is_sync ? 'key' : 'delta', timestamp: Math.round(x.t * 1e6), duration: Math.round(x.duration / x.timescale * 1e6), data: x.data })); await respiro(); }
+      else if (this.i >= this.mu.length) { await this.dec.flush(); this.fin = true; return; }
+      else await new Promise(r => { this.avisa = r; setTimeout(r, 250); }); } }
+  async en(t) { if (!this.dec || (this.cur && this.cur.timestamp / 1e6 > t + .004)) this.desde(t);
+    for (;;) { if (this.cola.length && (!this.cur || this.cola[0].timestamp / 1e6 <= t + .004)) { if (this.cur) this.cur.close(); this.cur = this.cola.shift(); continue; } if (this.cola.length || this.fin) return this.cur; await this.mas(); } }
+  cerrar() { if (this.dec && this.dec.state !== 'closed') this.dec.close(); if (this.cur) this.cur.close(); (this.cola || []).forEach(f => f.close()); this.dec = this.cur = null; this.cola = []; }
+}
+function lineaTiempo(s) { // qué se ve en cada momento del video final: tramos normales, pausas y repeticiones
+  const a = trimA(), b = trimB(), L = []; let x = a, o = 0, fin = false; const pone = (k, d, e) => { if (d > .001) { L.push({ k, o, d, ...e }); o += d; } };
+  for (const p of pausas(s)) { if (p.t > x) { pone('va', p.t - x, { a: x }); x = p.t; } pone('pausa', p.d, { p, f: 'ini' }); if (p.rep) { pone('rep', (p.rep[1] - p.rep[0]) / .5, { p, f: 'rep' }); pone('pausa', p.d2, { p, f: 'fin' }); } if (p.fin) fin = true; }
+  if (!fin) pone('va', b - x, { a: x }); return { L, total: o };
+}
+async function sonidoFinal(T, s) { // mezcla completa: voz, efectos y música, con los mismos tiempos del video
+  const oc = new OfflineAudioContext(2, Math.ceil(T.total * 48000), 48000), de = master, m = oc.createGain(); m.connect(oc.destination); master = m;
+  try {
+    if (!audioBuf) try { audioBuf = await actx.decodeAudioData(await fileRef.arrayBuffer()); } catch (e) { }
+    const donde = t => { const z = T.L.find(z => z.k === 'va' && t >= z.a - .02 && t <= z.a + z.d + .001); return z ? z.o + Math.max(0, t - z.a) : -1; };
+    if (audioBuf) for (const z of T.L) if (z.k === 'va') { const n = oc.createBufferSource(), v = oc.createGain(); n.buffer = audioBuf; n.connect(v); v.connect(m); const f = .004; v.gain.setValueAtTime(0, z.o); v.gain.linearRampToValueAtTime(1, z.o + f); v.gain.setValueAtTime(1, Math.max(z.o + f, z.o + z.d - f)); v.gain.linearRampToValueAtTime(0, z.o + z.d); n.start(z.o, z.a, z.d); }
+    for (const q of [...sfx, ...sonidosFmt(s)]) { const t = donde(trimA() + q.at); if (t >= 0) SFX[q.type](oc, t); }
+    for (const z of T.L) if (z.k === 'pausa') for (const [n, d] of (z.f === 'ini' ? z.p.son : z.p.son2) || []) SFX[n](oc, z.o + d);
+    if (s.music !== 'no') { const n = oc.createBufferSource(), v = oc.createGain(); n.buffer = musicBuffer(s.music, Math.max(4, T.total + 1)); v.gain.value = s.musicVol; n.connect(v); v.connect(m); n.start(0); }
+    return await oc.startRendering();
+  } finally { master = de; }
+}
+async function exportarExacto() {
+  if (!window.VideoEncoder || !window.VideoDecoder || !window.AudioEncoder) throw new Error('navegador sin WebCodecs'); mp4lib = mp4lib || await import('./mp4.js');
+  const br = Math.round(+$('calidad').value * 1e6), ac = { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 }; let vc = null;
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) { const c = { codec, width: W, height: H, bitrate: br, framerate: FPS, latencyMode: 'quality', avc: { format: 'avc' } }; if ((await VideoEncoder.isConfigSupported(c)).supported) { vc = c; break; } }
+  if (window.PRUEBA_OPUS) ac.codec = 'opus'; // Chrome de Linux no trae AAC; solo para las pruebas
+  if (!vc) throw new Error('sin codificador de video'); if (!(await AudioEncoder.isConfigSupported(ac)).supported) throw new Error('sin codificador de audio');
+  const s = S(), T = lineaTiempo(s), N = Math.max(1, Math.round(T.total * FPS)), src = await Fuente.abrir(fileRef), son = await sonidoFinal(T, s); let mal = null;
+  const L = mp4lib, mux = new L.Muxer({ target: new L.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FPS }, audio: { codec: ac.codec === 'opus' ? 'opus' : 'aac', sampleRate: 48000, numberOfChannels: 2 }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+  const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: e => { mal = e; } }), ae = new AudioEncoder({ output: (c, m) => mux.addAudioChunk(c, m), error: e => { mal = e; } });
+  try {
+    ve.configure(vc); ae.configure(ac); const c0 = son.getChannelData(0), c1 = son.getChannelData(1);
+    for (let i = ADELANTO; i < son.length; i += 4800) { const n = Math.min(4800, son.length - i), d = new Float32Array(n * 2); d.set(c0.subarray(i, i + n)); d.set(c1.subarray(i, i + n), n); const q = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((i - ADELANTO) / .048), data: d }); ae.encode(q); q.close(); }
+    capturing = true; dir.on = false; let z = 0;
+    for (let k = 0; k < N; k++) {
+      if (mal) throw mal; const t = k / FPS; while (z < T.L.length - 1 && t >= T.L[z].o + T.L[z].d - 1e-6) z++; const q = T.L[z], e = t - q.o, vt = q.k === 'va' ? q.a + e : q.k === 'rep' ? q.p.rep[0] + e * .5 : q.p.t;
+      dir.h = q.p ? { p: q.p, f: q.f, e } : null; cuadroEx = await src.en(vt); if (!cuadroEx) throw new Error('faltan cuadros'); pinta(s, vt, rev, 1920);
+      const fr = new VideoFrame(cv, { timestamp: Math.round(k * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(fr, { keyFrame: k % 60 === 0 }); fr.close();
+      while (ve.encodeQueueSize > 5 && !mal) await new Promise(r => { ve.addEventListener('dequeue', r, { once: true }); setTimeout(r, 300); });
+      if (k % 4 === 0) { $('bar').firstElementChild.style.width = 100 * k / N + '%'; await respiro(); }
+      if (k % 30 === 0) $('expInfo').textContent = `Armando el video, cuadro por cuadro: ${Math.round(100 * k / N)} %`;
+    }
+    await ve.flush(); await ae.flush(); if (mal) throw mal; mux.finalize(); return new Blob([mux.target.buffer], { type: 'video/mp4' });
+  } finally { cuadroEx = null; dir.h = null; capturing = false; src.cerrar(); for (const x of [ve, ae]) if (x.state !== 'closed') x.close(); }
+}
+const ADELANTO = 0;
+function entregar(blob, ext) {
+  const dl = $('dl'); if (dl.href && dl.href.startsWith('blob:')) URL.revokeObjectURL(dl.href);
+  dl.href = URL.createObjectURL(blob); dl.download = `gigaclips_${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}.${ext}`; dl.style.display = '';
+  $('bar').firstElementChild.style.width = '100%'; $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${ext.toUpperCase()}). Toca «Descargar video».`; }
 $('export').onclick = async () => {
   if (exporting) return; if (!dur) { $('expInfo').textContent = 'Primero sube un clip.'; return; }
   if (autoBusy) { $('expInfo').textContent = 'Espera a que termine la edición automática.'; return; }
   exporting = true; document.body.classList.add('grabando'); $('export').disabled = true; $('dl').style.display = 'none'; $('bar').firstElementChild.style.width = '0'; $('expInfo').textContent = 'Preparando…';
   try {
     ensureAudio(); await Promise.race([actx.resume(), wait(3000)]); if (actx.state !== 'running') throw new Error('Chrome no activó el audio'); vid.pause(); stopMusic(); $('play').textContent = '▶ Reproducir';
-    await seekTo(trimA()); if (!await frameReady()) throw new Error('el video no cargó'); draw(); // el primer cuadro ya es el clip
+    await seekTo(trimA()); if (!await frameReady()) throw new Error('el video no cargó'); pararDir(); draw(); // el primer cuadro ya es el clip
+    try { const blob = await exportarExacto(); if (blob.size < 20000) throw new Error('salió vacío'); endUI(); entregar(blob, 'mp4'); return; }
+    catch (e) { console.warn('Exportación cuadro por cuadro:', e && e.message); $('expInfo').textContent = 'Preparando…'; $('bar').firstElementChild.style.width = '0'; }
     recDest = recDest || actx.createMediaStreamDestination(); master.connect(recDest);
     const cap = capture(), vtracks = [cap.track], stream = new MediaStream([...vtracks, ...recDest.stream.getAudioTracks()]);
     const types = ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4;codecs="avc1.4d0028,mp4a.40.2"', 'video/mp4;codecs="avc1.42E028,mp4a.40.2"', 'video/mp4;codecs="avc1.640028,opus"', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
@@ -886,17 +963,15 @@ $('export').onclick = async () => {
     rec.onerror = () => { cap.stop(); stopMusic(); vid.pause(); pararDir(); endUI(); $('expInfo').textContent = '❌ Falló la grabación. Toca Exportar otra vez.'; };
     rec.onstop = () => { const blob = new Blob(parts, { type: mime || 'video/webm' }); const ext = mime.includes('mp4') ? 'mp4' : 'webm'; master.disconnect(recDest); cap.stop(); pararDir(); endUI(); vid.currentTime = trimA();
       if (blob.size < 20000) { $('expInfo').textContent = '❌ El video salió vacío. Toca Exportar otra vez.'; return; }
-      const dl = $('dl'); if (dl.href && dl.href.startsWith('blob:')) URL.revokeObjectURL(dl.href);
-      dl.href = URL.createObjectURL(blob); dl.download = `gigaclips_${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}.${ext}`; dl.style.display = '';
-      $('bar').firstElementChild.style.width = '100%'; $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${ext.toUpperCase()}). Toca «Descargar video».`; };
-    rec.start(500); cap.start(); empezarDir(); await vid.play(); cap.push(); const rel = Math.max(0, vid.currentTime - trimA()); startMusic(rel); scheduleSfx(rel);
+      entregar(blob, ext); };
+    empezarDir(); await vid.play(); await enMovimiento(); rec.start(500); cap.start(); const rel = Math.max(0, vid.currentTime - trimA()); startMusic(rel); scheduleSfx(rel);
     $('expInfo').textContent = 'Grabando… tarda lo mismo que dura el video.';
     tick = setInterval(() => { $('bar').firstElementChild.style.width = (100 * (vid.currentTime - trimA()) / (trimB() - trimA())) + '%'; }, 200);
     if (document.hidden) pauseRec();
   } catch (e) { capturing = false; vid.pause(); stopMusic(); pararDir(); endUI(); $('expInfo').textContent = '❌ No se pudo exportar: ' + e.message + '. Toca Exportar otra vez.'; }
 };
 // si cambias de pestaña, la grabación se pausa y sigue al volver (antes salía congelada)
-function pauseRec() { if (exporting && rec && rec.state === 'recording') { rec.pause(); vid.pause(); actx.suspend(); } }
+function pauseRec() { if (exporting && !cuadroEx && rec && rec.state === 'recording') { rec.pause(); vid.pause(); actx.suspend(); } }
 async function resumeRec() { if (exporting && rec && rec.state === 'paused') { await actx.resume(); if (!dir.h || dir.h.f === 'rep') await vid.play(); rec.resume(); } }
 document.addEventListener('visibilitychange', () => document.hidden ? pauseRec() : resumeRec());
 vid.addEventListener('ended', () => { if (enPausa()) dirigir(); else finishExport(); });
