@@ -60,6 +60,7 @@ Un solo robot (`canales` en `live/config.json`, en orden de prioridad que pidió
 ## Cosecha: 30 clips al día (`live/cosecha.py`, `.github/workflows/cosecha.yml`)
 Meta del dueño (26 dic 2026): subir 30 clips diarios: West 10, Lonche 5, Chanty 5, Mazza 5 (`kick.com/mazzatomas`) y AuronPlay 5 (Twitch; su canal de Kick está vacío). Cantidades en `live/config.json` (`cosecha`). Arranca sola cuando termina el robot en vivo (3 a. m.) y tiene intentos de reloj desde las 3:11 a. m. (el 27 dic 2026 GitHub atrasó el reloj 7 horas); `dia` en `data/cosecha.json` evita hacerla dos veces.
 - Kick: lee el chat guardado de los directos (`/api/v2/channels/{id}/messages?start_time=`, unos 25 mensajes por pedido, cada 5 s), busca picos de risa contra los 12 minutos de alrededor, baja solo 80 s del video (`web.kick.com/api/v1/stream/{uuid}/playback`) y usa los mismos jueces. Si no alcanzan los buenos, completa con «🟡 Dudoso».
+- Kick deja en la lista directos cuyo video ya borró (404): `preparar()` los salta. Lonche no transmite desde el 11 dic 2026. Si a un canal no le alcanza, `repuesto()` usa los clips del público en Kick y, si aún falta, los demás canales completan los 30.
 - Twitch: clips del público con yt-dlp, del más visto al menos visto.
 - `data/cosecha.json` guarda los momentos ya usados y los picos de cada directo, para no repetir ni releer el chat.
 - El editor separa los clips por streamer (`CANALES`), marca ✓ los descargados (localStorage `hechos`), cuenta «X de 30» y pone TWITCH en la marca de los de Auron.
