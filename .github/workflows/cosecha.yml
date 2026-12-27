@@ -4,15 +4,16 @@ name: Cosecha de clips (30 al día)
 # Las cantidades están en live/config.json ("cosecha").
 on:
   schedule:
-    - cron: "11,41 8-14 * * *"   # desde las 3:11 a. m. en Colombia; varios intentos porque GitHub se atrasa horas (solo el primero trabaja)
-  workflow_run:
-    workflows: ["Clips en vivo (Kick)"]   # arranca apenas termina el robot en vivo, sin depender del reloj de GitHub
-    types: [completed]
+    - cron: "11,41 8-14 * * *"   # desde las 3:11 a. m. en Colombia; respaldo: normalmente la enciende el robot de directos (en-vivo.yml)
   workflow_dispatch:
     inputs:
       cuota:
         description: "Otra cantidad, por ejemplo westcol=3,chanty=2 (vacío = la de siempre)"
         default: ""
+      auto:
+        description: "La encendió el robot: solo trabaja si hoy no se ha hecho"
+        type: boolean
+        default: false
       probar:
         description: "Solo prueba: un clip por canal"
         type: boolean
@@ -34,7 +35,7 @@ jobs:
         with: { ref: main }
       - name: ¿Falta la cosecha de hoy?
         id: toca
-        env: { TZ: America/Bogota, EVENTO: "${{ github.event_name }}" }
+        env: { TZ: America/Bogota, EVENTO: "${{ inputs.auto && 'auto' || github.event_name }}" }
         run: |
           hecho=$(jq -r '.dia // ""' data/cosecha.json 2>/dev/null || true); hoy=$(date +%F); hora=$(date +%-H); si=true
           if [ "$EVENTO" != workflow_dispatch ] && { [ "$hecho" = "$hoy" ] || [ "$hora" -lt 3 ] || [ "$hora" -ge 16 ]; }; then si=false; fi

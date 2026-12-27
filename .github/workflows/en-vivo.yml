@@ -1,13 +1,18 @@
 name: Clips en vivo (Kick)
 
-# Lee el chat completo de West, Lonche, Chanty y Mazza a la vez y entrega los 10 mejores momentos de cada directo (live/directo.py).
-# Hace guardia de 5 p. m. a 3 a. m. de Colombia; si el directo empezó antes, igual lo evalúa desde el primer minuto.
+# Vigila los canales las 24 horas y saca clips mientras están en directo (live/directo.py).
+# De 12 m. a 3 a. m. de Colombia revisa cada minuto. El resto del día, si no hay nadie, revisa cada 10 minutos:
+# el entorno «espera» (Settings → Environments) tiene un temporizador de 10 minutos que no gasta máquina.
+# Cada turno enciende al siguiente, porque el reloj de GitHub se atrasa horas; el reloj solo revive la cadena si se corta.
 on:
   schedule:
-    - cron: "2,12,22,42 22 * * *"      # 5 p. m. en Colombia (UTC-5); varios intentos porque GitHub se atrasa
-    - cron: "2,22,42 23,0-7 * * *"     # lo vuelve a levantar si terminó su turno de 5,6 horas
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
+      espera:
+        description: "Esperar 10 minutos antes de revisar"
+        type: boolean
+        default: false
       canal:
         description: "Un solo canal de Kick (vacío = todos)"
         default: ""
@@ -18,14 +23,31 @@ on:
 
 permissions:
   contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: en-vivo-${{ inputs.auditar && 'auditar' || inputs.canal || 'guardia' }}
+  cancel-in-progress: false
 
 jobs:
+  espera:
+    if: ${{ inputs.espera }}
+    runs-on: ubuntu-latest
+    environment: espera
+    timeout-minutes: 15
+    steps:
+      - name: Seguro por si el temporizador no está puesto
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          van=$(( $(date +%s) - $(date -d "$(gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }} --jq .run_started_at)" +%s) ))
+          echo "esperó $van s"; if [ "$van" -lt 300 ]; then sleep $(( 600 - van )); fi
+
   clipper:
+    needs: espera
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
-    concurrency:
-      group: en-vivo-${{ inputs.auditar && 'auditar' || inputs.canal || 'guardia' }}
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }   # siempre la última versión, aunque la corrida haya esperado en cola
@@ -35,6 +57,7 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           DRIVE_WEBHOOK: ${{ secrets.DRIVE_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
           CANAL: ${{ inputs.canal }}
         run: |
           if [ "${{ inputs.auditar }}" = true ]; then python -m live.clipper --auditar-drive; else python -u -m live.directo --canal "$CANAL"; fi
@@ -44,3 +67,14 @@ jobs:
           [ -f data/directo.json ] || exit 0
           git config user.name clip-studio-bot && git config user.email bot@users.noreply.github.com
           git add data/directo.json && git commit -qm "Directos $(date -u +%F)" && git pull -q --rebase && git push || echo "sin cambios"
+      - name: Encender el siguiente turno
+        if: ${{ !cancelled() && !inputs.auditar && !inputs.canal }}
+        env: { GH_TOKEN: "${{ github.token }}", TZ: America/Bogota, ESTADO: "${{ job.status }}" }
+        run: |
+          hora=$(date +%-H); espera=true
+          if [ "$ESTADO" = success ] && { [ "$hora" -ge 12 ] || [ "$hora" -lt 3 ]; }; then espera=false; fi
+          git fetch -q origin main; hecho=$(git show origin/main:data/cosecha.json | jq -r '.dia // ""')
+          if [ "$hora" -ge 3 ] && [ "$hora" -lt 12 ] && [ "$hecho" != "$(date +%F)" ] && [ "$(gh run list --workflow cosecha.yml --limit 5 --json status --jq '[.[]|select(.status!="completed")]|length')" = 0 ]; then
+            echo "falta el contenido de hoy de los que no estuvieron en directo"; gh workflow run cosecha.yml -f auto=true
+          fi
+          gh workflow run en-vivo.yml -f espera=$espera; echo "siguiente turno: espera=$espera"
