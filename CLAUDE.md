@@ -58,12 +58,12 @@ Un solo robot (`canales` en `live/config.json`, en orden de prioridad que pidió
 - La release pública `en-vivo` guarda copia de los clips; falta que el dueño decida si se quita.
 
 ## Cosecha: 30 clips al día (`live/cosecha.py`, `.github/workflows/cosecha.yml`)
-Meta del dueño (26 dic 2026): subir 30 clips diarios: West 10, Lonche 5, Chanty 5, Mazza 5 (`kick.com/mazzatomas`) y AuronPlay 5 (Twitch; su canal de Kick está vacío). Cantidades en `live/config.json` (`cosecha`). Corre a las 4:11 a. m. de Colombia.
+Meta del dueño (26 dic 2026): subir 30 clips diarios: West 10, Lonche 5, Chanty 5, Mazza 5 (`kick.com/mazzatomas`) y AuronPlay 5 (Twitch; su canal de Kick está vacío). Cantidades en `live/config.json` (`cosecha`). Arranca sola cuando termina el robot en vivo (3 a. m.) y tiene intentos de reloj desde las 3:11 a. m. (el 27 dic 2026 GitHub atrasó el reloj 7 horas); `dia` en `data/cosecha.json` evita hacerla dos veces.
 - Kick: lee el chat guardado de los directos (`/api/v2/channels/{id}/messages?start_time=`, unos 25 mensajes por pedido, cada 5 s), busca picos de risa contra los 12 minutos de alrededor, baja solo 80 s del video (`web.kick.com/api/v1/stream/{uuid}/playback`) y usa los mismos jueces. Si no alcanzan los buenos, completa con «🟡 Dudoso».
 - Twitch: clips del público con yt-dlp, del más visto al menos visto.
 - `data/cosecha.json` guarda los momentos ya usados y los picos de cada directo, para no repetir ni releer el chat.
 - El editor separa los clips por streamer (`CANALES`), marca ✓ los descargados (localStorage `hechos`), cuenta «X de 30» y pone TWITCH en la marca de los de Auron.
-- El puente de Drive solo muestra los 60 archivos más nuevos (contando los REGISTRO). A 14 MB por clip, los 15 GB gratis se llenan en más o menos un mes: hay que borrar los ya publicados (con permiso del dueño).
+- El Drive gratis es de **5 GB** (la papelera también cuenta) y entran unos 360 MB al día. Limpieza automática (pedida por el dueño el 26 dic 2026): al empezar cada cosecha, `limpiar_drive()` le pide al puente que borre para siempre los `.mp4` de más de 2 días de «GIGA CLIPS en vivo»; los REGISTRO se quedan. Los días están fijos en `live/drive_apps_script.js` (`DIAS`), no en el pedido. El puente muestra hasta 120 clips. No tocar la carpeta «Clipping IA». Si cambia el puente: Implementar → Gestionar implementaciones → editar → Versión nueva (así la URL no cambia).
 - Arreglo del 26 dic 2026: el segundo juez recibía el texto vacío cuando una frase larga empezaba antes del corte, y por eso rechazaba casi todo. Ahora usa `pedazo()` (Python) y `guionDe()` (editor).
 
 ## Otras partes
