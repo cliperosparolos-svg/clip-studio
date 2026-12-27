@@ -70,8 +70,10 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
     <div id="audit"></div>
     <div id="despega"></div>
     <h2>Sus clips</h2>
-    <p class="note">Lo que el robot cortó solo: 30 cada mañana de West, Lonche, Chanty, Mazza y Auron, más lo que salga en vivo cada noche.</p>
-    <div class="row"><button id="liveLoad">Ver clips nuevos</button><button id="liveCfg">Enlace del Drive</button><a id="liveFolder" class="note" target="_blank" style="display:none">Abrir carpeta en Drive</a></div>
+    <p class="note">Lo primero son los directos: mientras alguien está en vivo llegan clips cada media hora o cada hora. En la madrugada llega contenido grabado de los que no prendieron.</p>
+    <div class="row"><button id="liveLoad">Ver clips nuevos</button><button id="liveCfg">Enlace del Drive</button><button id="avisosBtn">Avisos en el celular</button><a id="liveFolder" class="note" target="_blank" style="display:none">Abrir carpeta en Drive</a></div>
+    <div id="avisos" style="display:none;gap:18px;align-items:center;flex-wrap:wrap;margin:14px 0"><div id="avisosQR" style="width:150px;height:150px;border-radius:10px;overflow:hidden;background:#fff"></div>
+      <div style="flex:1;min-width:240px"><p class="note" style="margin-top:0">Le llega un aviso cuando alguien prende directo y cada vez que salen clips.</p><p class="note">1. Instale la app gratis <b>ntfy</b> (<a target="_blank" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a> · <a target="_blank" href="https://apps.apple.com/co/app/ntfy/id1625396347">iPhone</a>). No pide cuenta.<br>2. En la app toque <b>+</b> y escriba este nombre: <b id="avisosTema" style="user-select:all"></b><br>En Android también puede escanear el código con la cámara.</p><button id="avisosProbar">Enviar aviso de prueba</button> <span class="note" id="avisosMsg"></span></div></div>
     <div id="liveCanales" class="secs" style="display:none;flex-wrap:wrap"></div><p class="note" id="liveHoy"></p><div id="liveList" class="note"></div>
     <h2>Descripción para TikTok</h2><textarea id="caption"></textarea><button id="copyCap">Copiar</button>
   </section>
@@ -1005,12 +1007,25 @@ let liveCanal = '', liveClips = [], hechos = {}; try { hechos = JSON.parse(local
 const marcarHecho = () => { if (!fileRef || !canalHoy()) return; hechos[fileRef.name] = hechos[fileRef.name] || Date.now(); try { localStorage.setItem('hechos', JSON.stringify(hechos)); } catch (e) { } if (liveClips.length) pintarLista(); };
 const liveUrl = () => { try { return localStorage.getItem('driveWebhook') || ''; } catch (e) { return ''; } };
 $('liveCfg').onclick = () => { const u = prompt('Pegue el enlace de la aplicación web de Drive (termina en /exec):', liveUrl()); if (u !== null) { try { localStorage.setItem('driveWebhook', u.trim()); } catch (e) { } if (u.trim()) $('liveLoad').click(); } };
+// Avisos: el nombre del canal sale del enlace secreto del Drive, igual que en live/directo.py (tema()).
+const temaAvisos = async () => { const m = liveUrl().match(/\/s\/([\w-]+)\//); if (!m) return ''; const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m[1])); return 'giga-clips-' + [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 10); };
+$('avisosBtn').onclick = async () => {
+  const p = $('avisos'); if (p.style.display !== 'none') { p.style.display = 'none'; return; }
+  const t = await temaAvisos(); if (!t) { $('liveList').textContent = 'Primero toque «Enlace del Drive» y pegue el enlace.'; return; }
+  p.style.display = 'flex'; $('avisosTema').textContent = t;
+  try { if (!window.QR) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'qr.js'; s.onload = ok; s.onerror = mal; document.head.append(s); }); $('avisosQR').innerHTML = QR('https://ntfy.sh/' + t); } catch (e) { $('avisosQR').style.display = 'none'; }
+};
+$('avisosProbar').onclick = async () => {
+  $('avisosMsg').textContent = 'Enviando…';
+  try { const r = await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: await temaAvisos(), title: '✅ Avisos de GIGA CLIPS', message: 'Funciona. Aquí le aviso cuando prendan directo.', priority: 5, click: location.href }) }); $('avisosMsg').textContent = r.ok ? 'Enviado. Debe sonar en su celular.' : 'No se pudo enviar. Intente en un minuto.'; }
+  catch (e) { $('avisosMsg').textContent = 'No se pudo enviar. Revise la conexión.'; }
+};
 $('liveLoad').onclick = async () => {
   const u = liveUrl(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) { $('liveList').textContent = 'Primero toque «Enlace del Drive» y pegue el enlace.'; return; }
   $('liveList').textContent = 'Buscando clips…';
   try { const j = await (await fetch(u + (u.includes('?') ? '&' : '?') + 'list=1')).json(); if (!j.ok) throw new Error(j.error);
     if (j.carpeta) { $('liveFolder').href = j.carpeta; $('liveFolder').style.display = ''; }
-    liveClips = j.clips.filter(c => !/^(REGISTRO|PRUEBA)/.test(c.name)); if (!liveClips.length) { $('liveList').textContent = 'Todavía no hay clips. Cada mañana llegan 30 y en la noche los que salgan en vivo.'; return; } pintarLista();
+    liveClips = j.clips.filter(c => !/^(REGISTRO|PRUEBA)/.test(c.name)); if (!liveClips.length) { $('liveList').textContent = 'Todavía no hay clips. Llegan solos cuando alguien prende directo.'; return; } pintarLista();
   } catch (e) { $('liveList').textContent = 'No pude leer el Drive: ' + e.message; }
 };
 function pintarLista() { // separada por streamer; lo ya descargado queda al final
