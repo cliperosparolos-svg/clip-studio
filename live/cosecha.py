@@ -139,6 +139,14 @@ def ya_en_drive():
     return out
 
 
+def limpiar_drive():
+    """Pide al puente de Drive que borre los clips de más de 2 días (los días están fijos en live/drive_apps_script.js)."""
+    try:
+        r = creq.post(os.environ["DRIVE_WEBHOOK"], data=json.dumps({"limpiar": True}).encode(), headers={"Content-Type": "application/json"}, timeout=340, allow_redirects=True).json()
+        log(f"limpieza de Drive: {r.get('borrados')} clips viejos borrados, {r.get('mb')} MB libres" + (f", {r['fallaron']} fallaron" if r.get("fallaron") else "") if r.get("ok") and "borrados" in r else f"limpieza de Drive: respuesta rara {str(r)[:120]}")
+    except Exception as e: log("limpieza de Drive:", type(e).__name__, str(e)[:120])
+
+
 def subir(slug, t, v, ancho, encabezado, fuente_txt, probar):
     nombre = f"{slug}_{datetime.fromtimestamp(t, BOG):%Y%m%d_%H%M%S}"; ruta = ancho.with_name(nombre + ".mp4")
     if not K.Grabador.recortar(ancho, v["ini"], v["fin"], ruta): log("no se pudo recortar", nombre); return False
@@ -156,6 +164,7 @@ class Kick:
 
     def preparar(self, drive):
         usados = self.est["usados"].setdefault(self.slug, []); listos = 0
+        usados += [int(t) for t in drive.get(self.slug, []) if not any(abs(t - u) < 5 for u in usados)]  # el Drive se vacía a los 2 días: se anotan los del robot en vivo para no repetirlos
         for v in directos(self.slug):
             if listos >= self.meta * 5: break  # ya hay momentos de sobra
             if v["id"] not in self.est["directos"]:
@@ -222,6 +231,7 @@ def main():
     try: est = json.loads(ESTADO.read_text(encoding="utf-8"))
     except Exception: est = {"usados": {}, "directos": {}}
     drive = ya_en_drive(); canales = [(Twitch if s == "auronplay" else Kick)(s, n, est, a.probar) for s, n in cuota.items()]
+    if not a.probar: limpiar_drive()
     for c in canales:
         try: c.preparar(drive)
         except Exception as e: log(f"{c.slug}: no pude preparar:", type(e).__name__, str(e)[:200])
@@ -231,6 +241,7 @@ def main():
     corte = time.time() - 50 * 86400
     est["directos"] = {k: v for k, v in est["directos"].items() if v["t0"] > corte}
     est["usados"] = {k: v[-400:] for k, v in est["usados"].items()}
+    if not a.cuota: est["dia"] = f"{datetime.now(BOG):%F}"  # el workflow lo mira para no repetir la cosecha del día
     if not a.probar: ESTADO.write_text(json.dumps(est, ensure_ascii=False), encoding="utf-8")
     resumen = " · ".join(f"{NOMBRES.get(c.slug, c.slug)} {c.n}/{c.meta}" for c in canales); log("COSECHA:", resumen)
     with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a") as f: f.write(f"### Cosecha: {resumen}\n")
