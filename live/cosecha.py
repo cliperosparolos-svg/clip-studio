@@ -167,6 +167,8 @@ class Kick:
         usados += [int(t) for t in drive.get(self.slug, []) if not any(abs(t - u) < 5 for u in usados)]  # el Drive se vacía a los 2 días: se anotan los del robot en vivo para no repetirlos
         for v in directos(self.slug):
             if listos >= self.meta * 5: break  # ya hay momentos de sobra
+            try: fuente(v)  # Kick borra las grabaciones viejas pero las sigue mostrando en la lista
+            except Exception as e: log(f"{self.slug}: Kick ya no tiene el directo del {datetime.fromtimestamp(v['t0'], BOG):%d/%m} ({str(e)[:40]}); lo salto"); continue
             if v["id"] not in self.est["directos"]:
                 try: r = leer_chat(v); p = buscar_picos(r)
                 except Exception as e: log(f"{self.slug}: no pude leer el chat de «{v['titulo'][:40]}»:", str(e)[:120]); continue
@@ -200,9 +202,12 @@ class Kick:
         for _, t, x, ancho, det in sorted(self.reserva, key=lambda r: -r[0]):
             if self.n < self.meta: self.n += bool(self.entregar(t, x, ancho, det, True))
             ancho.unlink(missing_ok=True)
+        self.reserva = []
 
 
 class Twitch(Kick):
+    donde = "Twitch"
+
     def preparar(self, drive):
         usados = set(self.est["usados"].setdefault(self.slug, [])); self.cola = [c for c in clips_twitch(self.slug) if c["id"] not in usados and 7 <= c["dur"] <= 62]
         log(f"{self.slug}: {len(self.cola)} clips del público sin usar" + (f", el más visto con {self.cola[0]['vistas']} vistas" if self.cola else ""))
@@ -218,9 +223,34 @@ class Twitch(Kick):
             else:
                 if x["nota"] < CFG["nota_minima"]: x.update(ini=0.0, fin=float(c["dur"]))  # el público ya lo escogió: va completo
                 tit = x.get("titular") or c["titulo"]; log(f"✅ {self.slug} {c['vistas']} vistas · juez {x['nota']} · {tit}")
-                self.n += bool(subir(self.slug, c["t"], x, ancho, tit, f"clip del público en Twitch con {c['vistas']} vistas («{c['titulo'][:60]}»)", self.probar))
+                self.n += bool(subir(self.slug, c["t"], x, ancho, tit, f"clip del público en {self.donde} con {c['vistas']} vistas («{c['titulo'][:60]}»)", self.probar))
         except Exception as e: log(f"{self.slug}: clip perdido:", type(e).__name__, str(e)[:200])
         ancho.unlink(missing_ok=True); return True
+
+
+def clips_kick(canal):
+    """Clips que cortó el público en Kick durante el último mes, del más visto al menos visto."""
+    d = pedir("GET", f"https://kick.com/api/v2/channels/{canal}/clips", params={"cursor": 0, "sort": "view", "time": "month"}).get("clips") or []
+    return [{"id": c["id"], "url": c["clip_url"], "titulo": c.get("title") or "", "vistas": c.get("views") or 0, "dur": c.get("duration") or 30, "t": hora(c["created_at"])} for c in d if c.get("clip_url") and c.get("privacy") == "public"]
+
+
+class PublicoKick(Twitch):
+    """Repuesto para cuando a un canal de Kick no le alcanzan sus grabaciones (Lonche pasa semanas sin transmitir)."""
+    donde = "Kick"
+
+    def preparar(self, drive):
+        usados = self.est["usados"].setdefault(self.slug, []); self.cola = [c for c in clips_kick(self.slug) if c["id"] not in usados and 7 <= c["dur"] <= 75]
+        log(f"{self.slug}: completo con clips del público en Kick, {len(self.cola)} sin usar")
+
+
+def repuesto(c, est, probar):
+    """Pide los que le faltan a un canal de Kick a los clips del público. Se anotan aparte: los de Kick se anotan por hora y estos por nombre."""
+    otro = {"usados": {c.slug: est["usados"].setdefault(c.slug + " público", [])}}
+    try:
+        p = PublicoKick(c.slug, c.meta - c.n, otro, probar); p.preparar({})
+        while p.paso(): pass
+        c.n += p.n
+    except Exception as e: log(f"{c.slug}: sin clips del público:", type(e).__name__, str(e)[:160])
 
 
 def main():
@@ -237,13 +267,21 @@ def main():
         except Exception as e: log(f"{c.slug}: no pude preparar:", type(e).__name__, str(e)[:200])
     vivos = list(canales); fin = time.time() + 4.6 * 3600
     while vivos and time.time() < fin: vivos = [c for c in vivos if c.paso()]  # un turno por canal: si algo se corta, hay clips de todos
-    for c in canales: c.cerrar()
+    for c in canales:
+        if type(c) is Kick and c.n < c.meta: repuesto(c, est, a.probar)
+        c.cerrar()
+    faltan = sum(c.meta - c.n for c in canales); metas = {c.slug: c.meta for c in canales}
+    for c in canales:  # si a uno no le alcanzó, los demás completan el total del día, en orden de prioridad
+        if faltan <= 0 or c.n < c.meta or not c.cola: continue
+        log(f"faltan {faltan}: los completo con {c.slug}"); antes = c.n; c.meta += faltan; c.tope = c.intentos + math.ceil(faltan * 2.4)
+        while time.time() < fin and c.paso(): pass
+        c.cerrar(); faltan -= c.n - antes
     corte = time.time() - 50 * 86400
     est["directos"] = {k: v for k, v in est["directos"].items() if v["t0"] > corte}
     est["usados"] = {k: v[-400:] for k, v in est["usados"].items()}
     if not a.cuota: est["dia"] = f"{datetime.now(BOG):%F}"  # el workflow lo mira para no repetir la cosecha del día
     if not a.probar: ESTADO.write_text(json.dumps(est, ensure_ascii=False), encoding="utf-8")
-    resumen = " · ".join(f"{NOMBRES.get(c.slug, c.slug)} {c.n}/{c.meta}" for c in canales); log("COSECHA:", resumen)
+    resumen = " · ".join(f"{NOMBRES.get(c.slug, c.slug)} {c.n}/{metas[c.slug]}" for c in canales); log("COSECHA:", resumen)
     with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a") as f: f.write(f"### Cosecha: {resumen}\n")
 
 
