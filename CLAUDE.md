@@ -19,7 +19,7 @@ https://cliperosparolos-svg.github.io/clip-studio/editor.html
 
 Funciona todo en el navegador del usuario:
 - Rediseño del 26 dic 2026 (pedido del dueño: elegante, de cine, nada infantil). **No volver** al verde neón, al logo caricatura, a los bordes negros gruesos en las letras ni a la barra verde.
-- Lienzo de 1080×1920. Exporta con MediaRecorder a MP4 H.264 (4 / 6 / 10 Mbps). La grabación usa su propio reloj de 30 fps (Worker + MediaStreamTrackGenerator); el reloj espera a que termine cada cuadro, y `nitidez` baja sola en equipos lentos.
+- Lienzo de 1080×1920. **Exporta cuadro por cuadro** (`exportarExacto()`, 26 dic 2026): `docs/mp4.js` (mp4box + mp4-muxer) abre el clip, `Fuente` saca cada cuadro con WebCodecs, `lineaTiempo()` ordena tramos, pausas y repeticiones, `sonidoFinal()` mezcla el sonido aparte. Siempre 30 fps exactos, sin trabas ni desfase. Antes se grababa la pantalla con MediaRecorder y todos los videos salían con 0,3 a 0,4 s congelados al comienzo. Ese método queda solo como respaldo (archivos girados, WebM o navegadores sin WebCodecs). Para medir: comparar cuadros seguidos y tiempos con ffprobe; en Chrome de Linux no hay AAC, así que las pruebas usan `window.PRUEBA_OPUS = 1`.
 - Color: `revelador()` es un shader WebGL (`GRADO`: curva, tintes en sombras y luces, halo, grano, enfoque). "Color que cambia con la escena" lo hace respirar y tensarse en los gritos. Sin WebGL usa `ctx.filter`.
 - `pinta(s, t, revelador, tamaño)` dibuja todo; también hace las miniaturas de plantillas y colores con el clip del usuario.
 - Plantillas (`TPL`): cine, cuadro (Estudio), lonche (Dos tomas), noticia (Titular), meme (Momento), tension, retrato (Blanco y negro), completo, split.
