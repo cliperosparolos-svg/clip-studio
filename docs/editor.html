@@ -77,7 +77,7 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
     <div id="audit"></div>
     <div id="despega"></div>
     <h2>Sus clips</h2>
-    <p class="note">Solo directos: el robot vigila las 24 horas y, cuando alguien prende, reparte los mejores momentos de principio a fin. West 15, Lonche 7, Chanty 5 y Mazza 5; si el directo se alarga, siguen saliendo. Cuando llega el primer clip de un directo nuevo, los del directo anterior de ese streamer se quitan: descárguelos antes.</p>
+    <p class="note">Solo directos: el robot vigila las 24 horas y, cuando alguien prende, reparte los mejores momentos de principio a fin. West 13, Mazza 10, Chanty 7 y Lonche 5; si el directo se alarga, siguen saliendo. Cuando llega el primer clip de un directo nuevo, los del directo anterior de ese streamer se quitan: descárguelos antes.</p>
     <div class="row"><button id="liveLoad">Ver clips nuevos</button><button id="liveCfg">Enlace del Drive</button><button id="avisosBtn">Avisos en el celular</button><a id="liveFolder" class="note" target="_blank" style="display:none">Abrir carpeta en Drive</a></div>
     <div id="avisos" style="display:none;gap:18px;align-items:center;flex-wrap:wrap;margin:14px 0"><div id="avisosQR" style="width:150px;height:150px;border-radius:10px;overflow:hidden;background:#fff"></div>
       <div style="flex:1;min-width:240px"><p class="note" style="margin-top:0">Le llega un aviso cuando alguien prende directo y cada vez que salen clips.</p><p class="note">1. Instale la app gratis <b>ntfy</b> (<a target="_blank" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a> · <a target="_blank" href="https://apps.apple.com/co/app/ntfy/id1625396347">iPhone</a>). No pide cuenta.<br>2. En la app toque <b>+</b> y escriba este nombre: <b id="avisosTema" style="user-select:all"></b><br>En Android también puede escanear el código con la cámara.</p><button id="avisosProbar">Enviar aviso de prueba</button> <span class="note" id="avisosMsg"></span></div></div>
@@ -1235,7 +1235,7 @@ $('liveLoad').onclick = async () => {
 };
 function pintarLista() { // separada por streamer; lo ya descargado queda al final
   const nota = c => +(((c.note || '').match(/Nota (\d+)\/100/) || [])[1] || 0), listo = c => !!hechos[c.name], hoy = Object.values(hechos).filter(t => new Date(t).toDateString() === new Date().toDateString()).length;
-  $('liveHoy').textContent = `Hoy ha descargado ${hoy} de 32.`; const box = $('liveCanales'); box.style.display = ''; box.innerHTML = '';
+  $('liveHoy').textContent = `Hoy ha descargado ${hoy} de 35.`; const box = $('liveCanales'); box.style.display = ''; box.innerHTML = '';
   for (const k of ['', ...Object.keys(CANALES)]) { const n = liveClips.filter(c => (!k || canalDe(c.name) === k) && !listo(c)).length; if (k && !n && !liveClips.some(c => canalDe(c.name) === k)) continue; const b = document.createElement('button'); b.textContent = `${k ? CANALES[k][0] : 'Todos'} ${n}`; b.className = liveCanal === k ? 'sel' : ''; b.onclick = () => { liveCanal = k; pintarLista(); }; box.append(b); }
   const L = liveClips.filter(c => !liveCanal || canalDe(c.name) === liveCanal), mejores = new Set(L.filter(c => !listo(c) && Date.now() - c.t < 36 * 3600e3 && nota(c) >= 65 && !/^👀/.test(c.note)).sort((a, b) => nota(b) - nota(a)).slice(0, 3).map(c => c.id));
   L.sort((a, b) => listo(a) - listo(b) || mejores.has(b.id) - mejores.has(a.id) || (mejores.has(a.id) ? nota(b) - nota(a) : b.t - a.t)); $('liveList').innerHTML = '';
