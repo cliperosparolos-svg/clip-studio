@@ -1,6 +1,6 @@
-name: Cosecha de grabados (solo a mano)
+name: Completar con directos pasados
 
-# Saca clips de directos ya grabados. Apagada desde el 28 dic 2026: el dueño solo quiere clips de directos en vivo (en-vivo.yml).
+# La enciende el robot de directos (en-vivo.yml) de madrugada, solo si a un creador le faltaron clips para su meta, y con la cantidad exacta.
 on:
   workflow_dispatch:
     inputs:
