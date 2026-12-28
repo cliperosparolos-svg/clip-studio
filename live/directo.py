@@ -8,6 +8,7 @@ todos los canales a la vez (texto, casi gratis) y bajar 80 s de los momentos en 
   la duración típica de sus directos repartida entre esos clips. En cada tanda compara los momentos más fuertes de ese
   tramo y entrega el mejor; un segundo solo si es excepcional.
 - Si el directo dura más de lo normal, sigue sacando un clip por tramo hasta el final, aunque pase de la cantidad del día.
+- De madrugada, si a alguien le faltaron clips para su meta (o no prendió), se completa con directos pasados, sin pasarse.
 - Lo que falta sale al terminar, comparando el directo completo; primero van los tramos que quedaron sin clip.
 - Con el primer clip nuevo de un canal, los de sus directos anteriores van a la papelera de Drive (a los 2 días se borran del todo).
 """
@@ -98,8 +99,7 @@ class Directo:
         det = {"risa": p[2], "grito": C.grito(ancho, rel - ini), "chat": p[3]}
         try: x = K.auditar(ancho, self.nombre, p[4], rel - ini, p[2], det)
         except RuntimeError as e:
-            if "Groq" not in str(e): raise  # sin cupo de IA el directo se sigue cubriendo: manda la risa del chat
-            x = {"nota": CFG["nota_minima"], "ini": max(0, rel - ini - 13), "fin": rel - ini + 7, "tipo": "visual", "titular": "", "texto": "", "fallas": [], "motivo": f"Se acabó el cupo gratis de la IA. El chat se rió {p[2]:.0f} veces más de lo normal: mírelo y póngale usted el titular"}
+            x = C.sin_ia(e, p[2], rel - ini)  # sin cupo de IA el directo se sigue cubriendo: manda la risa del chat
         log(f"{self.slug} {datetime.fromtimestamp(t, BOG):%H:%M} puesto {p[5]} de {len(self.picos)} · fuerza {p[1]} · " + K.linea(f"risas x{p[2]}", x))
         self.juzgados[t] = (p, x, det, ancho); return t
 
@@ -205,6 +205,19 @@ class Directo:
             if self.issue: correo("close", self.issue, "--comment", f"Terminó el directo. Quedaron {len(self.hechos)} clips listos: {EDITOR}")
 
 
+def completar(est, vivos):
+    """Una vez al día, de madrugada: si a un creador le faltaron clips en vivo para su meta, pide solo esos de directos pasados (cosecha.yml, aparte)."""
+    h = datetime.now(BOG); dia = f"{h:%F}"
+    if not 3 <= h.hour < 12 or est.get("relleno", {}).get("dia") == dia or vivos and h.hour < 9: return
+    fin = h.replace(hour=3, minute=0, second=0, microsecond=0).timestamp()
+    van = {s: sum(len(x.get("clips", [])) for x in est.values() if x["canal"] == s and fin - 86400 <= x["t0"] < fin) for s in D["canales"]}
+    faltan = {s: D["clips"][s] - n for s, n in van.items() if s not in vivos and n < D["clips"][s]}; log("clips en vivo del día:", van, "→ completo con directos pasados:", faltan or "nada")
+    if faltan:
+        r = subprocess.run(["gh", "workflow", "run", "cosecha.yml", "-f", "cuota=" + ",".join(f"{s}={n}" for s, n in faltan.items())], capture_output=True, text=True, timeout=60)
+        if r.returncode: log("no pude pedir el relleno:", r.stderr[-150:]); return
+    est["relleno"] = {"canal": "", "t0": time.time(), "dia": dia, "fin": True, "clips": [], "pedidos": faltan}; ESTADO.write_text(json.dumps(est, ensure_ascii=False), encoding="utf-8")
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--horas", type=float, default=CFG["horas_por_corrida"]); ap.add_argument("--canal", default=""); a = ap.parse_args()
     canales = [a.canal] if a.canal else D["canales"]; fin = time.time() + a.horas * 3600; hoy, t_log, avisado = {}, 0, False
@@ -215,17 +228,17 @@ def main():
         C.limpiar_drive(); est["limpieza"] = {"canal": "", "t0": time.time(), "dia": dia, "fin": True, "clips": []}; ESTADO.write_text(json.dumps(est, ensure_ascii=False), encoding="utf-8")
     if not a.canal: encargos.en_segundo_plano()
     while time.time() < fin:
-        vivos = 0
+        vivos = 0; ocupados = set()
         for slug in canales:
             try: lista = videos(slug)
-            except Exception as e: log(f"Kick no respondió por {slug}:", type(e).__name__, str(e)[:80]); vivos += any(d.slug == slug for d in hoy.values()); continue
+            except Exception as e: log(f"Kick no respondió por {slug}:", type(e).__name__, str(e)[:80]); ocupados.add(slug); vivos += any(d.slug == slug for d in hoy.values()); continue
             for v in lista:
                 if est.get(v["id"], {}).get("fin"): continue
                 d = hoy.get(v["id"])
                 if not d:
                     d = hoy[v["id"]] = Directo(slug, v, est, historia)
                     d.hechos += [t for t in drive.get(slug, []) if v["t0"] <= t <= v["t0"] + v["largo"] and all(abs(t - u) > 5 for u in d.hechos)]
-                d.v.update({k: v[k] for k in ("largo", "vivo")}); vivos += 1
+                d.v.update({k: v[k] for k in ("largo", "vivo")}); vivos += 1; ocupados.add(slug)
                 if d.fallos and time.time() - d.t_fallo < 300: continue
                 try:
                     d.leer()
@@ -239,6 +252,7 @@ def main():
             t_log = time.time()
             for d in hoy.values():
                 if d.v["vivo"] and d.picos: log(f"{d.slug}: {d.v['largo'] / 3600:.1f} h leídas · {len(d.picos)} momentos · los más fuertes {[p[1] for p in d.picos[:6]]} · clips {len(d.hechos)}")
+        if not a.canal: completar(est, ocupados)
         if not vivos:
             if not K.hora_de_guardia(): log("nadie en directo y fuera del horario; termino"); break
             if not avisado: log("nadie en directo; espero y reviso cada minuto"); avisado = True

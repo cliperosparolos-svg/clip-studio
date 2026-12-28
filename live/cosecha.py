@@ -1,4 +1,6 @@
-"""Cosecha diaria: 30 clips de directos ya grabados, para no depender de quién prenda hoy.
+"""Relleno: clips de directos ya grabados. Desde el 28 dic 2026 solo corre cuando el robot de directos (directo.completar) ve que a un
+creador le faltaron clips para su meta del día, y saca exactamente esos. Antes era una cosecha diaria de 30.
+
 
 - Kick (West, Lonche, Chanty, Mazza): lee el chat guardado de los últimos directos, busca dónde se rió más la gente,
   baja solo ese pedazo del video y lo pasa por los mismos jueces del robot en vivo.
@@ -22,6 +24,7 @@ ESTADO = K.RAIZ.parent / "data" / "cosecha.json"
 NOMBRES = {"westcol": "WestCOL", "lonche": "Lonche", "chanty": "Chanty", "mazzatomas": "Tomás Mazza", "auronplay": "AuronPlay"}
 TRAMO = 5
 PUESTO = "puesto"  # marca en la nota los clips que entregó el robot de directos (live/directo.py)
+RELLENO = "para completar la meta"  # el puente de Drive no los trata como pasados durante su primer día
 EN_VIVO = {}
 local = threading.local()
 
@@ -118,6 +121,12 @@ def grito(ruta, t):
 
 
 # ---------------------------------------------------------------- Twitch
+def sin_ia(e, risa, t):
+    """Se acabó el cupo gratis de Groq: el momento sale igual, sin titular, si el chat se rió de verdad."""
+    if "Groq" not in str(e): raise e
+    return {"nota": CFG["nota_minima"], "ini": max(0, t - 13), "fin": t + 7, "tipo": "visual", "titular": "", "texto": "", "fallas": [], "motivo": f"Se acabó el cupo gratis de la IA. El chat se rió {risa:.0f} veces más de lo normal: mírelo y póngale usted el titular"}
+
+
 def clips_twitch(canal):
     """Clips del público: primero los de la semana y, si no alcanzan, los del mes. Ya vienen del más visto al menos visto."""
     vistos, out = set(), []
@@ -189,7 +198,9 @@ class Kick:
         try:
             rel = p[0] * TRAMO - CFG["retraso_chat"]; ini = max(0, rel - 62); bajar_pedazo(fuente(v), ini, 80, ancho); tr = rel - ini
             det = {"risa": p[2], "grito": grito(ancho, tr), "chat": p[3]}
-            x = K.auditar(ancho, NOMBRES[self.slug], p[4], tr, p[2], det); pasa = x["nota"] >= CFG["nota_minima"]
+            try: x = K.auditar(ancho, NOMBRES[self.slug], p[4], tr, p[2], det)
+            except RuntimeError as e: x = sin_ia(e, p[2], tr)
+            pasa = x["nota"] >= CFG["nota_minima"]
             log(("✅ " if pasa else "· reserva: ") + K.linea(f"{self.slug} {datetime.fromtimestamp(t, BOG):%d/%m %H:%M} risas x{p[2]}", x))
             if pasa: self.n += bool(self.entregar(t, x, ancho, det))
             elif x.get("musica") is not True and len(x.get("texto", "").split()) >= 7 and x.get("ini") is not None: self.reserva.append((x.get("previa", 0) + 6 * x.get("real", 0) + 4 * min(p[2], 8), t, x, ancho, det)); return True
@@ -198,7 +209,7 @@ class Kick:
 
     def entregar(self, t, x, ancho, det, dudoso=False):
         tit = x.get("titular") or "👀 Chiste visual, sin titular"
-        return subir(self.slug, t, x, ancho, ("🟡 Dudoso: " if dudoso else "") + tit, f"del directo del {datetime.fromtimestamp(t, BOG):%d/%m} · risas x{det['risa']} · gritos {det['grito']}/5 · chat x{det['chat']}", self.probar)
+        return subir(self.slug, t, x, ancho, ("🟡 Dudoso: " if dudoso else "") + tit, f"{RELLENO} · del directo del {datetime.fromtimestamp(t, BOG):%d/%m} · risas x{det['risa']} · gritos {det['grito']}/5 · chat x{det['chat']}", self.probar)
 
     def cerrar(self):
         """Completa la cuota con lo mejor de lo que no convenció, marcado como dudoso."""
@@ -226,7 +237,7 @@ class Twitch(Kick):
             else:
                 if x["nota"] < CFG["nota_minima"]: x.update(ini=0.0, fin=float(c["dur"]))  # el público ya lo escogió: va completo
                 tit = x.get("titular") or c["titulo"]; log(f"✅ {self.slug} {c['vistas']} vistas · juez {x['nota']} · {tit}")
-                self.n += bool(subir(self.slug, c["t"], x, ancho, tit, f"clip del público en {self.donde} con {c['vistas']} vistas («{c['titulo'][:60]}»)", self.probar))
+                self.n += bool(subir(self.slug, c["t"], x, ancho, tit, f"{RELLENO} · clip del público en {self.donde} con {c['vistas']} vistas («{c['titulo'][:60]}»)", self.probar))
         except Exception as e: log(f"{self.slug}: clip perdido:", type(e).__name__, str(e)[:200])
         ancho.unlink(missing_ok=True); return True
 
@@ -264,8 +275,11 @@ def main():
     try: est = json.loads(ESTADO.read_text(encoding="utf-8"))
     except Exception: est = {"usados": {}, "directos": {}}
     drive = ya_en_drive()
-    try: est["directos"].update({k: {"t0": v["t0"], "canal": v["canal"], "picos": v["picos"]} for k, v in json.loads((ESTADO.parent / "directo.json").read_text(encoding="utf-8")).items() if v.get("fin") and v.get("picos") and k not in est["directos"]})  # el robot de directos ya leyó ese chat
-    except Exception: pass
+    try:
+        for k, v in json.loads((ESTADO.parent / "directo.json").read_text(encoding="utf-8")).items():
+            if v.get("fin") and v.get("picos") and k not in est["directos"]: est["directos"][k] = {"t0": v["t0"], "canal": v["canal"], "picos": v["picos"]}  # el robot de directos ya leyó ese chat
+            u = est["usados"].setdefault(v["canal"], []) if v.get("canal") else []; u += [int(t) for t in v.get("clips", []) if v.get("canal") and not any(isinstance(q, int) and abs(t - q) < 5 for q in u)]  # no repetir lo que ya salió en vivo
+    except Exception as e: log("no pude leer el estado de los directos:", type(e).__name__)
     if EN_VIVO and not a.cuota and not a.probar: cuota = {k: max(0, n - EN_VIVO.get(k, 0)) for k, n in cuota.items()}; log("ya entregados por el robot de directos:", EN_VIVO, "→ faltan", cuota)
     canales = [(Twitch if s == "auronplay" else Kick)(s, n, est, a.probar) for s, n in cuota.items()]
     if not a.probar: limpiar_drive()
@@ -279,7 +293,7 @@ def main():
         c.cerrar()
     faltan = sum(c.meta - c.n for c in canales); metas = {c.slug: c.meta for c in canales}
     for c in canales:  # si a uno no le alcanzó, los demás completan el total del día, en orden de prioridad
-        if faltan <= 0 or c.n < c.meta or not c.cola: continue
+        if a.cuota or faltan <= 0 or c.n < c.meta or not c.cola: continue  # con cantidades pedidas, a nadie se le pasa de la suya
         log(f"faltan {faltan}: los completo con {c.slug}"); antes = c.n; c.meta += faltan; c.tope = c.intentos + math.ceil(faltan * 2.4)
         while time.time() < fin and c.paso(): pass
         c.cerrar(); faltan -= c.n - antes

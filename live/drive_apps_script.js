@@ -36,10 +36,10 @@ function papelera_() {
 }
 
 // Lo pidió el dueño el 28 dic 2026: cuando salen clips de un directo nuevo, los de directos anteriores de ese canal salen de la carpeta.
-// Van a la papelera y se borran del todo a los DIAS días, o antes si queda menos de RESERVA libre.
+// Los que se sacaron para completar la meta duran al menos un día. Van a la papelera y se borran del todo a los DIAS días, o antes si queda menos de RESERVA libre.
 function pasados_(canal, antes) {
   if (!/^\d{8}_\d{6}$/.test(antes) || antes > Utilities.formatDate(new Date(), 'America/Bogota', 'yyyyMMdd_HHmmss')) throw new Error('fecha rara');
-  const it = carpeta_().getFilesByType('video/mp4'), fs = []; while (it.hasNext()) { const f = it.next(), m = f.getName().match(CLIP_); if (m && m[1] === canal && m[2] < antes && !f.isTrashed()) fs.push(f); }
+  const it = carpeta_().getFilesByType('video/mp4'), fs = []; while (it.hasNext()) { const f = it.next(), m = f.getName().match(CLIP_); if (m && m[1] === canal && m[2] < antes && !f.isTrashed() && !(/para completar la meta/.test(f.getDescription() || '') && Date.now() - f.getDateCreated().getTime() < 864e5)) fs.push(f); }
   fs.forEach(f => f.setTrashed(true)); const l = limpiar_(); return { ok: true, quitados: fs.length, borrados: l.borrados };
 }
 
