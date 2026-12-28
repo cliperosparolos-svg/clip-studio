@@ -43,7 +43,7 @@
   "cosecha_mb": 14,
   "directo": {
     "canales": ["westcol", "lonche", "chanty", "mazzatomas"],
-    "clips": {"westcol": 15, "lonche": 7, "chanty": 5, "mazzatomas": 5},
+    "clips": {"westcol": 13, "mazzatomas": 10, "chanty": 7, "lonche": 5},
     "horas_tipicas": {"westcol": 8, "lonche": 8, "chanty": 5, "mazzatomas": 9},
     "horas_atras": 6
   }

@@ -4,6 +4,8 @@
 const CARPETA = 'GIGA CLIPS en vivo';
 const DIAS = 2; // los clips con más de estos días se borran para siempre (lo pidió el dueño el 26 dic 2026)
 
+const RESERVA = 1e9; // espacio libre que siempre debe quedar
+
 function carpeta_() {
   const it = DriveApp.getFoldersByName(CARPETA);
   return it.hasNext() ? it.next() : DriveApp.createFolder(CARPETA);
@@ -16,8 +18,9 @@ function json_(o) {
 // Borra para siempre los clips viejos de la carpeta. Solo videos .mp4 que estén directamente en ella: los REGISTRO se quedan.
 // Los días van fijos aquí, no en el pedido. Usa el servicio avanzado "Drive" (v3), porque la papelera también ocupa espacio.
 function limpiar_() {
+  const tope = DriveApp.getStorageLimit(), apuro = tope > 0 && tope - DriveApp.getStorageUsed() < RESERVA; // si el Drive se está llenando, los pasados no esperan los DIAS
   const lim = Date.now() - DIAS * 864e5, it = carpeta_().getFilesByType('video/mp4'), viejos = [];
-  papelera_().forEach(f => { if (new Date(f.createdTime).getTime() < lim) viejos.push([f.id, +f.size || 0]); });
+  papelera_().forEach(f => { if (apuro || new Date(f.createdTime).getTime() < lim) viejos.push([f.id, +f.size || 0]); });
   while (it.hasNext()) { const f = it.next(); if (!f.isTrashed() && f.getDateCreated().getTime() < lim && f.getName().indexOf('REGISTRO') !== 0) viejos.push([f.getId(), f.getSize()]); }
   let n = 0, mb = 0;
   viejos.forEach(v => { try { Drive.Files.remove(v[0]); n++; mb += v[1] / 1e6; } catch (err) { console.warn(String(err)); } });
@@ -33,11 +36,11 @@ function papelera_() {
 }
 
 // Lo pidió el dueño el 28 dic 2026: cuando salen clips de un directo nuevo, los de directos anteriores de ese canal salen de la carpeta.
-// Van a la papelera, no se borran: se pueden recuperar mientras no cumplan DIAS días.
+// Van a la papelera y se borran del todo a los DIAS días, o antes si queda menos de RESERVA libre.
 function pasados_(canal, antes) {
   if (!/^\d{8}_\d{6}$/.test(antes) || antes > Utilities.formatDate(new Date(), 'America/Bogota', 'yyyyMMdd_HHmmss')) throw new Error('fecha rara');
   const it = carpeta_().getFilesByType('video/mp4'), fs = []; while (it.hasNext()) { const f = it.next(), m = f.getName().match(CLIP_); if (m && m[1] === canal && m[2] < antes && !f.isTrashed()) fs.push(f); }
-  fs.forEach(f => f.setTrashed(true)); return { ok: true, quitados: fs.length };
+  fs.forEach(f => f.setTrashed(true)); const l = limpiar_(); return { ok: true, quitados: fs.length, borrados: l.borrados };
 }
 
 // Encargos del editor: enlaces por bajar (PEDIDO_), videos por publicar (PROG_) y sus partes (PROGV_). Los atiende live/encargos.py.

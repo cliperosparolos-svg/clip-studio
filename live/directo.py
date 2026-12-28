@@ -124,8 +124,10 @@ class Directo:
 
     def entregar(self, t):
         p, x, det, ancho = self.juzgados.pop(t); p = min(self.picos, key=lambda q: abs(q[0] - p[0])); pasa = x["nota"] >= CFG["nota_minima"]
-        ok = C.subir(self.slug, t, x, ancho, ("" if pasa else "🟡 Dudoso: ") + (x.get("titular") or "👀 Chiste visual, sin titular"),
+        manda = lambda: C.subir(self.slug, t, x, ancho, ("" if pasa else "🟡 Dudoso: ") + (x.get("titular") or "👀 Chiste visual, sin titular"),
                      f"{'' if not self.v['vivo'] else 'EN VIVO · '}del directo del {datetime.fromtimestamp(t, BOG):%d/%m} · {C.PUESTO} {p[5]} de {len(self.picos)} momentos · risas x{det['risa']} · gritos {det['grito']}/5 · chat x{det['chat']}", False)
+        ok = manda()
+        if not ok: C.limpiar_drive(); ok = manda()  # casi siempre es el Drive lleno
         ancho.unlink(missing_ok=True)
         if ok: self.hechos.append(t); self.guardar(); self.quitar_pasados()
         return ok
