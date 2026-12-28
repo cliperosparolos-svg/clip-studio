@@ -33,6 +33,12 @@ Funciona todo en el navegador del usuario:
 - Al exportar no se descarga solo: aparece «Descargar video». El letrero "Suba un clip" es HTML; **nunca** va en el lienzo.
 - Edición automática: Groq transcribe y dos jueces califican (`gpt-oss-120b`, `gpt-oss-20b`, `qwen3.8-27b`).
 
+### Pegar, publicar y analizar (28 dic 2026)
+- **Pegar**: Ctrl+V o «Pegar» acepta un video copiado, una imagen (va a clip e imagen) o un enlace. `redDe()` reconoce la red; el enlace viaja como `PEDIDO_…` por el puente de Drive y `live/encargos.py` lo baja con yt-dlp y deja `pegado_…mp4`. YouTube, Instagram y Facebook casi nunca dejan bajar desde la nube.
+- **Publicar en TikTok**: por **Buffer** (gratis, auditado por TikTok). TikTok obliga a los programas sin auditar a publicar en privado y no aprueba programas de uso propio: no intentar la API directa ni automatizar la página con cookies. El editor deja el video en partes (`PROGV_…`) y la ficha `PROG_…` (hora, texto, estado, plantilla); `encargos.publicar()` los entrega a Buffer (`api.buffer.com` GraphQL, `uploads.buffer.com` tus). Límites: 10 en espera en Buffer gratis (nuestra cola es más larga), unos 15 al día por cuenta de TikTok, 5 hashtags. Clave: secreto `BUFFER_KEY`, la pega el dueño. Cada video solo sale si él toca «Programar».
+- **Análisis**: `docs/analisis.html` lee `docs/patrones.json`, que escribe `studio/patrones.py` cada mañana (`metricas.yml`). Todo sobre el logaritmo de las vistas contra 30 vecinos de la misma cuenta; barajadas dentro de cada cuenta y corrección de Benjamini-Hochberg; «comprobado» exige q < 0,05 y repetirse en 2 de cada 3 cuentas. Validado: 2 falsos de 492 con datos al azar y 8 de 8 con un efecto puesto de ×1,7. No relajar los umbrales para que «salga» algo. `data/buffer.csv` (cuando haya clave) trae el tiempo promedio visto y une cada video con su plantilla sin adivinar.
+- Resultado del 28 dic (1.491 videos, 41 pruebas): solo la duración de más de 60 s pasó (×2,07; 1,6 a 2,7). Subir más al día no baja las vistas por video (relación +0,03, 7 cuentas). La hora no muestra diferencia. Tras un video que pega, los de las 24 h siguientes rinden ×1,16. A las 24 h ya llegó el 83 % de las vistas. Nuestra cuenta bajó de nivel el 8 dic (mediana de 1.242 a 683).
+
 ### Cómo probar
 Antes de publicar, prueba con Playwright usando `/usr/bin/google-chrome` (si existe) o el Chromium de Playwright:
 1. Sube un clip MP4 al input `#file`.
@@ -46,6 +52,7 @@ Antes de publicar, prueba con Playwright usando `/usr/bin/google-chrome` (si exi
 - **Avisos**: `avisar()` manda a ntfy.sh (tema = `giga-clips-` + hash del id del enlace secreto de Drive; el editor calcula el mismo en «Avisos en el celular») y `correo()` abre un issue asignado al dueño, que se cierra al terminar. Nunca escribir el tema en el repositorio.
 - **Turnos**: cada turno enciende al siguiente (`gh workflow run`), porque el reloj de GitHub se atrasa horas (el 26 dic el de las 5 p. m. arrancó a las 8:13). De 12 m. a 3 a. m. revisa cada minuto; el resto, cada 10 minutos con el entorno `espera` (temporizador de 10 min en Settings → Environments, no gasta máquina). Para apagar todo: desactivar el workflow «Clips en vivo (Kick)».
 - Estado en `data/directo.json`. Evalúa también directos que terminaron hace menos de 6 h. Si dos canales pasan la misma señal, el clip sale del más importante.
+- En segundo plano atiende los encargos del editor (`live/encargos.py`: enlaces y TikTok) cada 75 s.
 - La limpieza de Drive (más de 2 días) la hace este robot una vez al día después de las 3 a. m.
 - Prueba sin red: simular `C.pedir`, `C.leer_chat`, `C.bajar_pedazo`, `K.auditar` y el reloj `directo.time`.
 - `live/clipper.py` aporta jueces, corte y Drive; su grabador en vivo (`guardia`, `trabajar`) quedó sin uso. Lo que sigue describe sus jueces y señales.
