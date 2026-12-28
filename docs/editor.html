@@ -34,6 +34,9 @@ button{cursor:pointer}button:hover{background:#323538}button:disabled{opacity:.5
 input[type=range]{flex:1;accent-color:var(--ink)}input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
 textarea{width:100%;min-height:100px;font-weight:500}
 .drop{border:1px dashed #55595c;border-radius:10px;padding:34px 20px;text-align:center;cursor:pointer;font-size:16px;font-weight:600}.drop small{color:var(--muted);font-weight:500;font-size:13px}.drop:hover{border-color:var(--ink)}
+.irA{color:var(--muted);text-decoration:none;font-weight:600;font-size:15px;margin-left:12px}.irA:hover{color:var(--ink)}
+.cola{border-top:1px solid var(--line);padding:11px 0;display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:4px 14px;align-items:center}.cola b{font-variant-numeric:tabular-nums}.cola small{color:var(--muted);display:block;font-weight:500}.cola button{min-height:34px;padding:5px 11px;font-size:13px}.cola .mal{color:#e8a08f}
+details summary{cursor:pointer;font-weight:700;padding:8px 0}details ol{margin:4px 0 10px;padding-left:20px}details li{margin:7px 0}
 .note{color:var(--muted);font-size:13px;margin:6px 0}
 .tpls{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:18px 14px}
 .secs{display:flex;gap:4px;background:var(--field);border-radius:9px;padding:4px;margin:0 0 10px}.secs button{flex:1;background:none;padding:8px 6px}.secs button.sel{background:var(--acc);color:#151617}
@@ -52,7 +55,7 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
 </style>
 </head>
 <body>
-<div id="topExp"><div class="row"><h1 class="logo">giga<small>CLIPS</small></h1><span id="expInfo" class="note"></span><select id="calidad" title="Peso del video"><option value="4">Ligero · 30 MB/min</option><option value="6" selected>Equilibrado · 45 MB/min</option><option value="10">Máxima calidad · 75 MB/min</option></select><button id="export">Exportar video</button><a class="btnlink" id="dl" style="display:none">Descargar video</a></div><div id="bar"><i></i></div></div>
+<div id="topExp"><div class="row"><h1 class="logo">giga<small>CLIPS</small></h1><a class="irA" href="analisis.html">Análisis</a><span id="expInfo" class="note"></span><select id="calidad" title="Peso del video"><option value="4">Ligero · 30 MB/min</option><option value="6" selected>Equilibrado · 45 MB/min</option><option value="10">Máxima calidad · 75 MB/min</option></select><button id="export">Exportar video</button><a class="btnlink" id="dl" style="display:none">Descargar video</a></div><div id="bar"><i></i></div></div>
 <main>
 <div class="stage">
   <div id="viewBox"><canvas id="view" width="1080" height="1920"></canvas><div id="empty">Suba un clip para empezar</div></div>
@@ -61,10 +64,12 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
   <div class="row"><label>Fin <b id="tB">0.0</b> s</label><input id="trimB" type="range" min="0" max="1000" value="1000"></div>
 </div>
 <div>
-  <nav id="tabs"><button data-p="clip" class="sel">Clip</button><button data-p="estilo">Plantilla</button><button data-p="texto">Titular</button><button data-p="sub">Subtítulos</button><button data-p="imagen">Color y cámara</button><button data-p="marca">Marca</button><button data-p="sonido">Sonido</button></nav>
+  <nav id="tabs"><button data-p="clip" class="sel">Clip</button><button data-p="estilo">Plantilla</button><button data-p="texto">Titular</button><button data-p="sub">Subtítulos</button><button data-p="imagen">Color y cámara</button><button data-p="marca">Marca</button><button data-p="sonido">Sonido</button><button data-p="publicar">Publicar</button></nav>
 
   <section class="p on" data-p="clip">
-    <div class="drop" id="drop">Arrastre su clip aquí o haga clic para elegirlo<br><small>MP4 o MOV</small></div><input type="file" id="file" accept="video/*" hidden>
+    <div class="drop" id="drop">Arrastre su clip aquí o haga clic para elegirlo<br><small>MP4 o MOV. También puede copiar un video o un enlace y pegarlo aquí con Ctrl+V</small></div><input type="file" id="file" accept="video/*" hidden>
+    <div class="row"><input type="text" id="enlace" placeholder="Pegue un enlace de Kick, TikTok, Twitch o X" style="flex:1;min-width:220px" autocomplete="off"><button id="pegar">Pegar</button><button id="traer">Traer video</button></div>
+    <p class="note" id="enlaceInfo" aria-live="polite"></p>
     <div class="row"><label><input type="checkbox" id="autoOn" checked> Edición automática al subir</label><button id="autoRedo">Rehacer edición</button></div>
     <p class="note" id="autoStatus">Al subirlo, sigo las caras, dejo la mejor parte, pongo titular y subtítulos, y le digo si vale la pena publicarlo.</p>
     <div id="audit"></div>
@@ -80,6 +85,22 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
 
   <section class="p" data-p="estilo"><div class="secs" id="secs"></div><p class="note" id="secInfo"></p><div id="imgRow" style="display:none"><div class="row"><button id="imgBtn">Subir la imagen</button><input type="file" id="imgFile" accept="image/*" hidden><button id="imgDel" style="display:none">Quitar</button><span class="note" id="imgInfo">JPG o PNG.</span></div>
     <div class="row"><label>Va</label><select id="lado"><option value="abajo">Abajo</option><option value="arriba">Arriba</option></select><select id="imgFit"><option value="cover">Llenar la mitad</option><option value="contain">Mostrarla completa</option></select><label>Moverla</label><input type="range" id="imgPos" min="0" max="100" value="50"></div></div><div class="tpls" id="tpls"></div><div id="dirPanel" style="display:none"><h2>Lo que escribió la IA</h2><p class="note" id="dirNota"></p><button id="dirBtn">Armar otra vez</button><div id="dirCampos"></div></div><select id="fmt" hidden><option value="no"></option><option value="trivia"></option><option value="var"></option><option value="marcador"></option><option value="caso"></option><option value="traduce"></option><option value="medidor"></option></select></section>
+
+  <section class="p" data-p="publicar">
+    <h2>Programar en TikTok</h2>
+    <p class="note" id="progInfo" aria-live="polite">Exporte un video y prográmelo aquí.</p>
+    <div class="row"><label>Sale el</label><input type="datetime-local" id="progHora" style="font:inherit;font-weight:600;background:var(--field);color:var(--ink);border:0;border-radius:7px;padding:9px 13px;min-height:40px"><button id="progLibre">Próximo espacio libre</button></div>
+    <textarea id="progTexto" maxlength="2200" placeholder="Descripción y hashtags"></textarea>
+    <p class="note" id="progTags"></p>
+    <div class="row"><button id="progBtn" class="btnlink" style="border:0">Programar este video</button></div>
+    <h2>En cola</h2>
+    <div class="row"><label>Un video cada</label><select id="progCada"><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hora</option><option value="90">1 hora y media</option></select><label>desde las</label><select id="progDesde"></select><label>hasta las</label><select id="progHasta"></select><button id="progVer">Actualizar</button></div>
+    <div id="progLista" class="note">Toque «Actualizar» para ver lo programado.</div>
+    <details id="progConectar"><summary>Conectar mi TikTok (una sola vez, unos 5 minutos)</summary>
+      <p class="note">TikTok solo deja publicar en público a programas que él mismo revisó. Buffer es uno de ellos y es gratis. Nuestro robot le entrega sus videos.</p>
+      <ol><li>Cree su cuenta gratis en <a target="_blank" href="https://buffer.com/signup">buffer.com</a>.</li><li>Ahí toque <b>Connect channel</b>, elija <b>TikTok</b> y autorice @giga_clips_.</li><li>Abra <a target="_blank" href="https://publish.buffer.com/settings/api">la página de claves de Buffer</a>, cree una clave y cópiela.</li><li>Abra <a target="_blank" href="https://github.com/cliperosparolos-svg/clip-studio/settings/secrets/actions/new">la caja fuerte de GitHub</a>. En <b>Name</b> escriba <b style="user-select:all">BUFFER_KEY</b>, en <b>Secret</b> pegue la clave y toque <b>Add secret</b>.</li></ol>
+      <p class="note">No pegue esa clave aquí ni en un chat. TikTok acepta unos 15 videos al día por esta vía; los demás súbalos usted desde la app.</p></details>
+  </section>
 
   <section class="p" data-p="texto">
     <input type="text" id="hook" placeholder="Mazza opaca a *Chanty*" style="width:100%;font-size:18px">
@@ -1043,7 +1064,7 @@ const ADELANTO = 0;
 function entregar(blob, ext) {
   const dl = $('dl'); if (dl.href && dl.href.startsWith('blob:')) URL.revokeObjectURL(dl.href);
   dl.href = URL.createObjectURL(blob); dl.download = `gigaclips_${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}.${ext}`; dl.style.display = '';
-  $('bar').firstElementChild.style.width = '100%'; $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${ext.toUpperCase()}). Toca «Descargar video».`; }
+  $('bar').firstElementChild.style.width = '100%'; $('expInfo').textContent = `Listo (${(blob.size / 1e6).toFixed(1)} MB, ${ext.toUpperCase()}). Toca «Descargar video» o prográmelo en la pestaña Publicar.`; alExportar(blob, ext); }
 $('export').onclick = async () => {
   if (exporting) return; if (!dur) { $('expInfo').textContent = 'Primero sube un clip.'; return; }
   if (autoBusy) { $('expInfo').textContent = 'Espera a que termine la edición automática.'; return; }
@@ -1092,12 +1113,12 @@ fetch('temprana.json?' + Date.now()).then(r => r.ok ? r.json() : null).then(j =>
 function makeCaption() { const h = tit();
   const topic = /mazza/i.test(h + $('subs').value) ? '#tomasmazza' : '#westcolclips';
   const names = ['mazza:#tomasmazza', 'chanty:#elchanty', 'piquiña:#lapiquiña', 'lonche:#lonchedehuevito', 'willito:#willito', 'sami:#samulx'].filter(x => new RegExp(x.split(':')[0], 'i').test(h + ' ' + $('subs').value)).map(x => x.split(':')[1]);
-  $('caption').value = `${h || 'Lo de ' + ((CANALES[canalHoy()] || ['West'])[0]) + ' no tiene nombre'} | Sigue a GIGA CLIPS para más 🔥 ${[...new Set([...(CANALES[canalHoy()] || CANALES.westcol)[2].split(' '), ...names])].join(' ')} #fyp`.replace(/\s+/g, ' '); }
+  $('caption').value = `${h || (canalHoy() === 'pegado' ? 'Mire esto' : 'Lo de ' + ((CANALES[canalHoy()] || ['West'])[0]) + ' no tiene nombre')} | Sigue a GIGA CLIPS para más 🔥 ${[...new Set([...(CANALES[canalHoy()] || CANALES.westcol)[2].split(' '), ...names])].join(' ')} #fyp`.replace(/\s+/g, ' '); }
 $('hook').addEventListener('input', () => { makeCaption(); minis(); });
 $('copyCap').onclick = () => navigator.clipboard.writeText($('caption').value).then(() => $('copyCap').textContent = 'Copiado ✓').catch(() => { });
 
 // ---------- clips en vivo desde Drive
-const CANALES = { westcol: ['West', 'WestCOL', '#westcol #kick'], lonche: ['Lonche', 'Lonche', '#lonchedehuevito #kick'], chanty: ['Chanty', 'Chanty', '#elchanty #westcol #kick'], mazzatomas: ['Mazza', 'Tomás Mazza', '#tomasmazza #kick'], auronplay: ['Auron', 'AuronPlay', '#auronplay #twitch'] };
+const CANALES = { westcol: ['West', 'WestCOL', '#westcol #kick'], lonche: ['Lonche', 'Lonche', '#lonchedehuevito #kick'], chanty: ['Chanty', 'Chanty', '#elchanty #westcol #kick'], mazzatomas: ['Mazza', 'Tomás Mazza', '#tomasmazza #kick'], pegado: ['Enlaces', '', '#viral'], auronplay: ['Auron', 'AuronPlay', '#auronplay #twitch'] };
 const canalDe = n => CANALES[(String(n || '').match(/^(?:PRUEBA_)?([a-z]+)_\d{8}/) || [])[1]] ? RegExp.$1 : '';
 const canalHoy = () => fileRef ? canalDe(fileRef.name) : '', dueno = () => (CANALES[canalHoy()] || [])[1] || 'WestCOL';
 let liveCanal = '', liveClips = [], hechos = {}; try { hechos = JSON.parse(localStorage.getItem('hechos') || '{}'); for (const k in hechos) if (Date.now() - hechos[k] > 40 * 864e5) delete hechos[k]; } catch (e) { }
@@ -1143,6 +1164,71 @@ async function abrirLive(c, tit) {
   } catch (e) { autoNote('❌ No pude abrir el clip: ' + e.message); }
   $('liveList').querySelectorAll('button').forEach(b => b.disabled = false);
 }
+
+// ---------- encargos al robot: viajan por el mismo puente de Drive (live/encargos.py los atiende)
+const aPuente = async o => { const j = await (await fetch(liveUrl(), { method: 'POST', body: JSON.stringify(o) })).json(); if (!j.ok) throw new Error(j.error || 'el Drive no respondió'); return j; };
+const verCola = async () => { const j = await (await fetch(liveUrl() + '?list=1&t=' + Date.now())).json(); if (!j.ok) throw new Error(j.error); if (!j.cola) throw new Error('falta actualizar el puente de Drive'); return { clips: j.clips, cola: j.cola.map(c => { let d = {}; try { d = JSON.parse(c.note || '{}'); } catch (e) { } return { ...c, d }; }) }; };
+const conPuente = () => /^https:\/\/script\.google(usercontent)?\.com\//.test(liveUrl());
+
+// ---------- pegar: un video copiado, una imagen o un enlace de redes
+const REDES = [[/(^|\.)kick\.com$/, 'Kick'], [/(^|\.)twitch\.tv$/, 'Twitch'], [/(^|\.)tiktok\.com$/, 'TikTok'], [/(^|\.)(x|twitter)\.com$/, 'X'], [/(^|\.)instagram\.com$/, 'Instagram'], [/(^|\.)(facebook\.com|fb\.watch)$/, 'Facebook'], [/(^|\.)(youtube\.com|youtu\.be)$/, 'YouTube'], [/(^|\.)reddit\.com$/, 'Reddit'], [/(^|\.)streamable\.com$/, 'Streamable']];
+const redDe = t => { const m = String(t || '').match(/https?:\/\/[^\s<>"']+/); if (!m) return null; try { const u = new URL(m[0].replace(/^http:/, 'https:')), q = REDES.find(z => z[0].test(u.hostname)); return { url: u.href, red: q ? q[1] : '' }; } catch (e) { return null; } };
+const MANUAL = /^(YouTube|Instagram|Facebook)$/, eInfo = t => { $('enlaceInfo').textContent = t; };
+function mirarEnlace() { const e = redDe($('enlace').value); if (!$('enlace').value.trim()) return eInfo(''); eInfo(!e ? 'Eso no es un enlace.' : !e.red ? 'No reconozco esa página. Sirven Kick, TikTok, Twitch, X, Reddit y Streamable.' : MANUAL.test(e.red) ? `Enlace de ${e.red}. Esta red casi nunca deja bajar videos desde la nube: si falla, descárguelo usted y péguelo con Ctrl+V.` : `Enlace de ${e.red} reconocido. Toque «Traer video».`); }
+$('enlace').oninput = mirarEnlace; $('enlace').onkeydown = e => { if (e.key === 'Enter') $('traer').click(); };
+let esperando = null;
+$('traer').onclick = async () => {
+  const e = redDe($('enlace').value); if (!e || !e.red) return mirarEnlace(); if (!conPuente()) return eInfo('Primero toque «Enlace del Drive» y pegue el enlace.');
+  $('traer').disabled = true; eInfo(`Pidiéndole el video de ${e.red} al robot…`);
+  try { const j = await aPuente({ name: 'PEDIDO_' + Date.now(), mime: 'text/plain', data: btoa('x'), note: JSON.stringify({ url: e.url, estado: 'pendiente' }) }); $('enlace').value = ''; eInfo(`El robot ya tiene el enlace de ${e.red}. Tarda de 1 a 3 minutos si está de turno (12 m. a 3 a. m.) y hasta 15 el resto del día. Puede seguir trabajando: se abre solo.`); clearInterval(esperando); const t0 = Date.now(); let ocupado = false;
+    esperando = setInterval(async () => { if (ocupado) return; ocupado = true; try { if (Date.now() - t0 > 40 * 60e3) { clearInterval(esperando); return eInfo('El robot se demoró más de lo normal. Cuando llegue, aparece en «Ver clips nuevos».'); }
+      const v = await verCola(), p = v.cola.find(c => c.id === j.id); if (!p) return; if (p.d.estado === 'error') { clearInterval(esperando); eInfo('No se pudo: ' + p.d.error); aPuente({ borrar: p.id }).catch(() => { }); }
+      if (p.d.estado === 'listo') { clearInterval(esperando); aPuente({ borrar: p.id }).catch(() => { }); const c = v.clips.find(c => c.name === p.d.archivo); if (!c) return eInfo('Listo. Está en «Ver clips nuevos».'); if (exporting || autoBusy || dur) { eInfo('Su video ya llegó. '); const b = document.createElement('button'); b.textContent = 'Abrirlo'; b.onclick = () => { eInfo(''); abrirLive(c, (c.note || '').split('\n')[0]); }; $('enlaceInfo').append(b); } else { eInfo(''); abrirLive(c, (c.note || '').split('\n')[0]); } } } catch (x) { } finally { ocupado = false; } }, 20000);
+  } catch (x) { eInfo('No pude pedirlo: ' + x.message); } $('traer').disabled = false;
+};
+function recibir(archivos, texto) { // devuelve true si había algo útil
+  const f = [...archivos].find(f => /^video\//.test(f.type) || /\.(mp4|mov|webm|m4v|mkv)$/i.test(f.name)); if (f) { eInfo('Video pegado.'); load(f); return true; }
+  const im = [...archivos].find(f => /^image\//.test(f.type)); if (im) { const dt = new DataTransfer(); dt.items.add(im); $('imgFile').files = dt.files; $('imgFile').onchange({ target: $('imgFile') }); if ($('layout').value !== 'split') applyTpl(sec === 'cine' ? 'split' : 'c_imagen'); eInfo('Imagen pegada: quedó en la plantilla de clip e imagen.'); return true; }
+  const e = redDe(texto); if (!e) return false; $('enlace').value = e.url; mirarEnlace(); if (e.red && !MANUAL.test(e.red)) $('traer').click(); return true;
+}
+document.addEventListener('paste', e => { if (exporting) return; const d = e.clipboardData, campo = /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.id !== 'enlace'; if (campo && !d.files.length) return; if (recibir(d.files, d.getData('text'))) e.preventDefault(); });
+$('pegar').onclick = async () => { try { const it = navigator.clipboard.read ? await navigator.clipboard.read() : [], fs = []; let tx = ''; for (const c of it) for (const t of c.types) { if (/^(image|video)\//.test(t)) fs.push(new File([await c.getType(t)], 'pegado.' + t.split('/')[1], { type: t })); else if (t === 'text/plain') tx = await (await c.getType(t)).text(); } if (!recibir(fs, tx)) eInfo('No encontré un enlace ni un video en el portapapeles. Si copió un archivo, haga clic en la página y use Ctrl+V.'); } catch (x) { eInfo('Chrome no me dejó leer el portapapeles. Haga clic en la página y use Ctrl+V.'); } };
+
+// ---------- publicar: la cola de TikTok (Buffer publica a la hora puesta)
+let exportado = null, colaT = []; const TOPE = 15, PARTE = 20e6, pInfo = t => { $('progInfo').textContent = t; }, dos = n => String(n).padStart(2, '0'), local = t => { const d = new Date(t); return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}`; };
+for (let h = 0; h < 24; h++) for (const id of ['progDesde', 'progHasta']) $(id).append(new Option(`${h % 12 || 12} ${h < 12 ? 'a. m.' : 'p. m.'}`, h));
+const ajP = { progCada: '45', progDesde: '11', progHasta: '23' }; for (const k in ajP) { try { $(k).value = localStorage.getItem(k) || ajP[k]; } catch (e) { $(k).value = ajP[k]; } $(k).onchange = () => { try { localStorage.setItem(k, $(k).value); } catch (e) { } $('progHora').value = local(libre()); }; }
+const vivos = () => colaT.filter(c => /^(pendiente|en_buffer|publicado)$/.test(c.d.estado)).map(c => c.d.sale || c.d.hora);
+const llenos = t => vivos().filter(h => Math.abs(h - t) < 864e5).sort((a, b) => a - b), pasaTope = t => { const h = [...llenos(t), t].sort((a, b) => a - b); return h.some((x, i) => h[i + TOPE] !== undefined && h[i + TOPE] - x < 864e5); };
+function libre() { const cada = +$('progCada').value * 60e3, a = +$('progDesde').value, b = +$('progHasta').value, d = new Date(Date.now() + 20 * 60e3); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0); let t = d.getTime(); const V = vivos();
+  for (let i = 0; i < 4000; i++, t += 5 * 60e3) { const h = new Date(t).getHours() + new Date(t).getMinutes() / 60; if (a <= b ? h < a || h > b : h > b && h < a) continue; if (V.every(x => Math.abs(x - t) >= cada) && !pasaTope(t)) return t; } return t; }
+function tagsP() { const n = ($('progTexto').value.match(/#[\p{L}\p{N}_]+/gu) || []).length; $('progTags').textContent = n > 5 ? `Tiene ${n} hashtags y TikTok por esta vía acepta 5: borre ${n - 5}.` : `${$('progTexto').value.length} de 2.200 letras · ${n} de 5 hashtags`; return n; }
+const cincoTags = t => { let n = 0; return t.replace(/#[\p{L}\p{N}_]+/gu, h => ++n > 5 ? '' : h).replace(/\s+/g, ' ').trim(); };
+function alExportar(blob, ext) { const sel = document.querySelector('.tpl.sel'); exportado = { blob, ext, plantilla: sel ? sel.dataset.k : '', titular: tit().slice(0, 120), dur: +durFinal().toFixed(1), nota: juicio ? juicio.nota : '', origen: (fileRef && fileRef.name || '').slice(0, 80), puesto: false }; $('progTexto').value = cincoTags($('caption').value); $('progHora').value = local(libre()); tagsP(); pInfo(`Listo para programar: «${exportado.titular || 'sin titular'}», ${exportado.dur} s, ${(blob.size / 1e6).toFixed(1)} MB.`); }
+$('progTexto').oninput = tagsP; $('progLibre').onclick = () => { $('progHora').value = local(libre()); };
+$('progBtn').onclick = async () => {
+  const x = exportado; if (!x) return pInfo('Primero exporte el video con el botón de arriba.'); if (x.puesto) return pInfo('Ese video ya está programado. Exporte otro.'); if (x.ext !== 'mp4') return pInfo('Este video no salió en MP4 y TikTok no lo recibe por esta vía. Descárguelo y súbalo usted.');
+  if (!conPuente()) return pInfo('Primero pegue el enlace del Drive en la pestaña Clip.'); const hora = new Date($('progHora').value).getTime(); if (!(hora > Date.now() + 10 * 60e3)) return pInfo('Escoja una hora con al menos 10 minutos de anticipación.'); if (!$('progTexto').value.trim()) return pInfo('Escriba la descripción.'); if (tagsP() > 5) return pInfo('Deje máximo 5 hashtags.');
+  $('progBtn').disabled = true; const partes = Math.ceil(x.blob.size / PARTE), clave = String(Date.now());
+  try { try { colaT = (await verCola()).cola.filter(c => /^PROG_/.test(c.name)); } catch (e) { if (/puente/.test(e.message)) throw e; } if (pasaTope(hora)) throw new Error('ese día ya tiene 15 videos, el máximo de TikTok por esta vía. Escoja otro día');
+    const ficha = { clave, hora, creado: Date.now(), texto: $('progTexto').value.trim(), partes, estado: 'pendiente', plantilla: x.plantilla, titular: x.titular, dur: x.dur, nota: x.nota, origen: x.origen };
+    for (let i = 0; i < partes; i++) { pInfo(`Guardando el video… ${Math.round(100 * i / partes)} %`); const b = new Uint8Array(await x.blob.slice(i * PARTE, (i + 1) * PARTE).arrayBuffer()); let t = ''; for (let k = 0; k < b.length; k += 32768) t += String.fromCharCode.apply(null, b.subarray(k, k + 32768)); await aPuente({ name: `PROGV_${clave}_${i}`, mime: 'application/octet-stream', data: btoa(t), note: '' }); }
+    await aPuente({ name: 'PROG_' + clave, mime: 'text/plain', data: btoa('x'), note: JSON.stringify(ficha) }); x.puesto = true; marcarHecho(); pInfo(`Programado para el ${new Date(hora).toLocaleString('es-CO', { weekday: 'long', hour: 'numeric', minute: '2-digit' })}`); await pintarCola();
+  } catch (e) { pInfo('No se pudo programar: ' + e.message + '.'); } $('progBtn').disabled = false;
+};
+const ESTADO = { pendiente: 'En espera', en_buffer: 'Programado', publicado: 'Publicado', error: 'Con problema', cancelar: 'Cancelando' };
+async function pintarCola() {
+  if (!conPuente()) { $('progLista').textContent = 'Primero pegue el enlace del Drive en la pestaña Clip.'; return; } $('progVer').disabled = true;
+  try { colaT = (await verCola()).cola.filter(c => /^PROG_/.test(c.name)); const box = $('progLista'); box.innerHTML = ''; const o = c => /publicado/.test(c.d.estado) ? 1 : 0, L = colaT.sort((a, b) => o(a) - o(b) || (o(a) ? b.d.hora - a.d.hora : a.d.hora - b.d.hora)).slice(0, 60); if (!L.length) box.textContent = 'No hay nada programado.';
+    for (const c of L) { const f = document.createElement('div'), h = document.createElement('div'), m = document.createElement('div'), t = new Date(c.d.sale || c.d.hora); f.className = 'cola'; const b = document.createElement('b'); b.textContent = t.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }); const dd = document.createElement('small'); dd.textContent = t.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }); h.append(b, dd);
+      const tt = document.createElement('div'); tt.style.color = 'var(--ink)'; tt.textContent = c.d.titular || (c.d.texto || '').slice(0, 80); const e = document.createElement('small'); e.textContent = (ESTADO[c.d.estado] || c.d.estado) + (c.d.error ? ': ' + c.d.error : ''); if (c.d.error) e.className = 'mal'; m.append(tt, e); f.append(h, m);
+      if (c.d.estado === 'publicado') { if (/^https:\/\/(www\.)?tiktok\.com\//.test(c.d.url || '')) { const a = document.createElement('a'); a.href = c.d.url; a.target = '_blank'; a.textContent = 'Ver'; f.append(a); } }
+      else if (c.d.estado !== 'cancelar') { const q = document.createElement('button'); q.textContent = c.d.estado === 'error' ? 'Quitar' : 'Cancelar'; q.onclick = async () => { q.disabled = true; try { await aPuente({ anotar: c.id, note: JSON.stringify({ ...c.d, estado: 'cancelar' }) }); await pintarCola(); } catch (x) { q.disabled = false; pInfo('No se pudo cancelar: ' + x.message); } }; f.append(q); }
+      box.append(f); }
+    if (!exportado) $('progHora').value = local(libre()); $('progConectar').open = L.some(c => /Falta conectar|Buffer no/.test(c.d.error || ''));
+  } catch (e) { $('progLista').textContent = 'No pude leer la cola: ' + e.message; } $('progVer').disabled = false;
+}
+$('progVer').onclick = pintarCola; let colaVista = false; $('tabs').querySelector('[data-p=publicar]').addEventListener('click', () => { if (!colaVista && conPuente()) { colaVista = true; pintarCola(); } }); $('progHora').value = local(libre());
 renderSfx(); updRows(); minis();
 }
 </script>
