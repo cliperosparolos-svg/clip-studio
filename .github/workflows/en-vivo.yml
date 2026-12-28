@@ -55,12 +55,13 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: main }   # siempre la última versión, aunque la corrida haya esperado en cola
       - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
-      - run: pip install -q curl_cffi numpy
+      - run: pip install -q curl_cffi numpy yt-dlp
       - name: Evaluar los directos
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           DRIVE_WEBHOOK: ${{ secrets.DRIVE_WEBHOOK }}
           GH_TOKEN: ${{ github.token }}
+          BUFFER_KEY: ${{ secrets.BUFFER_KEY }}   # la pega el dueño; sin ella, la programación a TikTok queda en espera
           CANAL: ${{ inputs.canal }}
           HORAS: ${{ inputs.horas }}
         run: |
