@@ -1,12 +1,13 @@
-"""Robot de directos: lo primero son los clips de quien esté en vivo, repartidos por todo el directo.
+"""Robot de directos: el Drive solo recibe clips de quien está en vivo, repartidos por todo el directo.
 
 No graba video. Kick guarda el directo desde el primer segundo aunque siga en vivo, así que basta con leer el chat de
 todos los canales a la vez (texto, casi gratis) y bajar 80 s de los momentos en que más gente se rió.
 
 - Avisa al celular (ntfy) y por correo (issue de GitHub) cuando alguien prende.
-- Tandas: cada 30 o 60 minutos de directo entrega el mejor momento de ese tramo, y un segundo si es excepcional.
-  Un tramo flojo no entrega nada. Así los clips cubren todo el directo y no salen todos juntos.
-- Al terminar compara el directo completo y rescata hasta 3 momentos del top 10 que se hayan quedado por fuera.
+- Cada canal tiene su cantidad por día (`clips`). El 80 % sale durante el directo, en tandas: el tiempo entre tandas es
+  la duración típica de sus directos repartida entre esos clips. En cada tanda compara los momentos más fuertes de ese
+  tramo y entrega el mejor; un segundo solo si es excepcional.
+- Lo que falta sale al terminar, comparando el directo completo.
 """
 import argparse, hashlib, json, os, re, statistics, subprocess, time
 from datetime import datetime
@@ -46,23 +47,28 @@ def leer_json(ruta):
 
 def videos(slug):
     """El directo de ahora y los que terminaron hace poco."""
-    out, ahora = [], time.time()
-    for v in C.pedir("GET", f"https://kick.com/api/v2/channels/{slug}/videos"):
+    out, ahora = [], time.time(); lista = C.pedir("GET", f"https://kick.com/api/v2/channels/{slug}/videos")
+    largos = [v["duration"] / 1000 for v in lista[:12] if (v.get("duration") or 0) > 3.6e6]; tipico = statistics.median(largos) if len(largos) > 3 else D["horas_tipicas"][slug] * 3600
+    for v in lista:
         x = v.get("video") or {}
         if x.get("is_private") or x.get("is_pruned") or x.get("deleted_at") or not x.get("uuid"): continue
         t0 = C.hora(v["start_time"]); vivo = bool(v.get("is_live")); largo = ahora - t0 - 45 if vivo else (v.get("duration") or 0) / 1000
         if largo > 1200 and (vivo or ahora - t0 - largo < D["horas_atras"] * 3600):
-            out.append({"id": x["uuid"], "canal": v["channel_id"], "t0": t0, "largo": largo, "titulo": v.get("session_title") or "", "vivo": vivo})
+            out.append({"id": x["uuid"], "canal": v["channel_id"], "t0": t0, "largo": largo, "titulo": v.get("session_title") or "", "vivo": vivo, "tipico": tipico})
     return out
 
 
 class Directo:
     def __init__(self, slug, v, est, historia):
         self.slug, self.v, self.est = slug, v, est; self.nombre = C.NOMBRES.get(slug, slug); self.r = []; self.picos = []; self.juzgados = {}; self.fallos = 0; self.t_fallo = self.t_url = 0
-        e = est.get(v["id"], {}); self.hechos = list(e.get("clips", [])); self.tandas = set(e.get("tandas", [])); self.issue = e.get("issue"); self.paso = D["tanda_min"][slug] * 60 // C.TRAMO if slug in D["tanda_min"] else 360; self.dir = Path("directo") / v["id"]; self.dir.mkdir(parents=True, exist_ok=True)
+        e = est.get(v["id"], {}); self.hechos = list(e.get("clips", [])); self.tandas = set(e.get("tandas", [])); self.issue = e.get("issue")
+        antes = sum(len(x.get("clips", [])) for k, x in est.items() if x["canal"] == slug and k != v["id"] and 0 < v["t0"] - x["t0"] < 10 * 3600)  # si apaga y vuelve a prender, sigue la misma cuenta del día
+        self.meta = max(0, D["clips"][slug] - antes); self.enVivo = round(.8 * self.meta)
+        self.paso = e.get("paso") or int(min(120, max(20, v["tipico"] / 60 / max(1, self.enVivo)))) * 60 // C.TRAMO  # tiempo entre tandas
+        self.dir = Path("directo") / v["id"]; self.dir.mkdir(parents=True, exist_ok=True)
         orden = [sorted((p[1] for p in d["picos"]), reverse=True) for d in historia.values() if d["canal"] == slug and len(d["picos"]) >= 20]
         self.vara, self.piso = (statistics.median(o[4] for o in orden), round(.6 * statistics.median(o[19] for o in orden), 1)) if orden else (1e9, None)  # excepcional = 5.º mejor momento de sus directos anteriores; piso = 60 % del 20.º, para que casi todo tramo entregue algo
-        log(f"{slug}: sigo «{v['titulo'][:50]}», empezó a las {datetime.fromtimestamp(v['t0'], BOG):%H:%M} · tandas de {self.paso * C.TRAMO // 60} min · piso {self.piso} · excepcional {self.vara}")
+        log(f"{slug}: sigo «{v['titulo'][:50]}», empezó a las {datetime.fromtimestamp(v['t0'], BOG):%H:%M} · {self.meta} clips, uno cada {self.paso * C.TRAMO // 60} min · piso {self.piso} · excepcional {self.vara}")
         if v["vivo"] and self.issue is None:
             min_ = int(v["largo"] // 60); hace = f"lleva {min_} min" if min_ < 90 else f"lleva {min_ / 60:.1f} h"
             avisar(f"🔴 {self.nombre} prendió directo", f"{v['titulo']} ({hace}). El robot ya está sacando clips.", True)
@@ -120,51 +126,54 @@ class Directo:
         return ok
 
     def guardar(self, fin=False):
-        self.est[self.v["id"]] = {"canal": self.slug, "t0": self.v["t0"], "clips": [int(t) for t in self.hechos], "tandas": sorted(self.tandas), "issue": self.issue, "fin": fin, "picos": [p[:5] for p in self.picos[:40]] if fin else []}
+        self.est[self.v["id"]] = {"canal": self.slug, "t0": self.v["t0"], "clips": [int(t) for t in self.hechos], "tandas": sorted(self.tandas), "paso": self.paso, "issue": self.issue, "fin": fin, "picos": [p[:5] for p in self.picos[:40]] if fin else []}
         ESTADO.write_text(json.dumps(self.est, ensure_ascii=False), encoding="utf-8")
-
-    def intentar(self, p, activos):
-        """Juzga un momento y lo entrega si pasa. Si no pasa y es lo mejor que hay, `tanda` lo puede usar como dudoso."""
-        t = self.juzgar(p, activos)
-        if t is None: return None
-        if self.juzgados[t][1]["nota"] >= CFG["nota_minima"]: return self.entregar(t)
-        return t
 
     def soltar(self):
         for t, j in self.juzgados.items():
             if j: j[3].unlink(missing_ok=True); self.juzgados[t] = None
 
+    def bueno(self, t): return self.juzgados.get(t) and self.juzgados[t][1]["nota"] >= CFG["nota_minima"]
+
     def tanda(self, b, activos):
-        """El mejor momento de un tramo del directo; el segundo solo si es excepcional."""
+        """Compara los momentos más fuertes de un tramo y entrega el mejor; el segundo solo si es excepcional. Los demás quedan en reserva para el final."""
         n = 0; hora = lambda k: f"{datetime.fromtimestamp(self.v['t0'] + k * C.TRAMO, BOG):%H:%M}"; quienes = f"{hora(b * self.paso)} a {hora(min(len(self.r), (b + 1) * self.paso))}"
-        cola = [p for p in self.picos if b * self.paso <= p[0] < (b + 1) * self.paso and (p[1] >= self.piso if self.piso else p[2] >= 4) and self.libre(self.v["t0"] + p[0] * C.TRAMO)]
+        cola = [p for p in self.picos if b * self.paso <= p[0] < (b + 1) * self.paso and (p[1] >= self.piso if self.piso else p[2] >= 4) and self.libre(self.v["t0"] + p[0] * C.TRAMO)]; vistos = []
+        lleno = len(self.hechos) >= self.enVivo  # ya salió lo del directo: solo entra algo excepcional
         for p in cola[:3]:
-            if n >= 2 or n == 1 and p[1] < self.vara: break
-            n += self.intentar(p, activos) is True
-        if not n:
-            duda = max((t for t, j in self.juzgados.items() if j), key=self.valor, default=None)
-            if duda is not None and self.valor(duda) > 0: n += bool(self.entregar(duda))
-        self.soltar(); self.tandas.add(b); self.guardar(); log(f"TANDA {self.slug} {quienes}: {n} clips ({len(cola)} momentos fuertes) · van {len(self.hechos)}")
-        if n and self.v["vivo"]: avisar(f"🎬 {n} clip{'s' * (n > 1)} de {self.nombre}", f"Tramo de {quienes}. Van {len(self.hechos)} de este directo.")
+            if sum(bool(self.bueno(t)) for t in vistos) >= 2 or lleno and p[1] < self.vara: break
+            t = self.juzgar(p, activos)
+            if t: vistos.append(t)
+        for t in sorted(filter(self.bueno, vistos), key=self.valor, reverse=True):
+            if len(self.hechos) >= self.meta or n >= 2 or (n == 1 or lleno) and self.juzgados[t][0][1] < self.vara: break
+            n += bool(self.entregar(t))
+        self.tandas.add(b); self.guardar(); log(f"TANDA {self.slug} {quienes}: {n} clips ({len(cola)} momentos fuertes) · van {len(self.hechos)} de {self.meta}")
+        if n and self.v["vivo"]: avisar(f"🎬 {n} clip{'s' * (n > 1)} de {self.nombre}", f"Tramo de {quienes}. Van {len(self.hechos)} de {self.meta}.")
 
     def repartir(self, activos, cerrado=False):
         """Hace las tandas que ya se completaron. Si el robot llega tarde, se pone al día desde el primer minuto."""
         n = len(self.r)
         for b in range(n // self.paso + 1):
             ini, fin = b * self.paso, (b + 1) * self.paso
-            if b in self.tandas or len(self.hechos) >= D["max"]: continue
+            if b in self.tandas or len(self.hechos) >= self.meta: continue
             if any(ini <= (t - self.v["t0"]) / C.TRAMO < fin for t in self.hechos): self.tandas.add(b); continue
             if n >= fin + 12 or cerrado and n - ini >= 120: self.tanda(b, activos)
 
     def cierre(self, activos):
-        """El directo terminó: mira todo de principio a fin y rescata lo mejor que se haya quedado por fuera."""
-        self.repartir(activos, True); n = 0
-        for p in self.picos[:10]:
-            if n >= D["cierre"] or len(self.hechos) >= D["max"]: break
-            if self.libre(self.v["t0"] + p[0] * C.TRAMO):
-                try: n += self.intentar(p, activos) is True
-                except Exception as e: log(f"{self.slug}: momento perdido:", type(e).__name__, str(e)[:160])
-        self.soltar(); self.guardar(fin=True); log(f"DIRECTO LISTO: {self.slug} {len(self.hechos)} clips de {len(self.picos)} momentos en {self.v['largo'] / 3600:.1f} h")
+        """El directo terminó: compara todo de principio a fin y completa la cantidad con lo mejor que quedó por fuera."""
+        self.repartir(activos, True); faltan = self.meta - len(self.hechos); nuevos = 0
+        for p in self.picos:
+            if faltan <= 0 or nuevos >= 2 * faltan or sum(bool(self.bueno(t)) for t in self.juzgados) >= 2 * faltan or list(self.juzgados.values()).count(None) >= 8 + len(self.tandas): break
+            if not self.libre(self.v["t0"] + p[0] * C.TRAMO): continue
+            nuevos += 1
+            try: self.juzgar(p, activos)
+            except Exception as e: self.juzgados[self.v["t0"] + p[0] * C.TRAMO] = None; log(f"{self.slug}: momento perdido:", type(e).__name__, str(e)[:160])
+        tramo = lambda t: int((t - self.v["t0"]) // 1800)
+        while faltan > 0:  # lo mejor primero, sin amontonar clips de la misma media hora
+            t = max((t for t, j in self.juzgados.items() if j and self.valor(t) > 0), key=lambda t: self.valor(t) - 15 * sum(tramo(u) == tramo(t) for u in self.hechos), default=None)
+            if t is None: break
+            faltan -= bool(self.entregar(t))
+        self.soltar(); self.guardar(fin=True); log(f"DIRECTO LISTO: {self.slug} {len(self.hechos)}/{self.meta} clips de {len(self.picos)} momentos en {self.v['largo'] / 3600:.1f} h")
         if self.issue is not None:
             avisar(f"✅ Terminó el directo de {self.nombre}", f"{len(self.hechos)} clips listos en la plataforma.")
             if self.issue: correo("close", self.issue, "--comment", f"Terminó el directo. Quedaron {len(self.hechos)} clips listos: {EDITOR}")
@@ -175,6 +184,9 @@ def main():
     canales = [a.canal] if a.canal else D["canales"]; fin = time.time() + a.horas * 3600; hoy, t_log, avisado = {}, 0, False
     est = leer_json(ESTADO); est = {k: v for k, v in est.items() if v["t0"] > time.time() - 30 * 86400}
     historia = {**leer_json(C.ESTADO).get("directos", {}), **{k: v for k, v in est.items() if v.get("picos")}}; drive = C.ya_en_drive()
+    dia = f"{datetime.now(BOG):%F}"
+    if datetime.now(BOG).hour >= 3 and est.get("limpieza", {}).get("dia") != dia:  # una vez al día borra lo de hace más de 2 días
+        C.limpiar_drive(); est["limpieza"] = {"canal": "", "t0": time.time(), "dia": dia, "fin": True, "clips": []}; ESTADO.write_text(json.dumps(est, ensure_ascii=False), encoding="utf-8")
     while time.time() < fin:
         vivos = 0
         for slug in canales:
