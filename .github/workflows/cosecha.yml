@@ -1,10 +1,7 @@
-name: Cosecha de clips (30 al día)
+name: Cosecha de grabados (solo a mano)
 
-# Cada madrugada deja 30 clips en Drive, sacados de directos ya grabados: West 10, Lonche 5, Chanty 5, Mazza 5 y AuronPlay 5.
-# Las cantidades están en live/config.json ("cosecha").
+# Saca clips de directos ya grabados. Apagada desde el 28 dic 2026: el dueño solo quiere clips de directos en vivo (en-vivo.yml).
 on:
-  schedule:
-    - cron: "11,41 8-14 * * *"   # desde las 3:11 a. m. en Colombia; respaldo: normalmente la enciende el robot de directos (en-vivo.yml)
   workflow_dispatch:
     inputs:
       cuota:

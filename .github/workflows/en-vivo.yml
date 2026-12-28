@@ -77,8 +77,4 @@ jobs:
         run: |
           hora=$(date +%-H); espera=true
           if [ "$ESTADO" = success ] && { [ "$hora" -ge 12 ] || [ "$hora" -lt 3 ]; }; then espera=false; fi
-          git fetch -q origin main; hecho=$(git show origin/main:data/cosecha.json | jq -r '.dia // ""')
-          if [ "$hora" -ge 3 ] && [ "$hora" -lt 12 ] && [ "$hecho" != "$(date +%F)" ] && [ "$(gh run list --workflow cosecha.yml --limit 5 --json status --jq '[.[]|select(.status!="completed")]|length')" = 0 ]; then
-            echo "falta el contenido de hoy de los que no estuvieron en directo"; gh workflow run cosecha.yml -f auto=true
-          fi
           gh workflow run en-vivo.yml -f espera=$espera; echo "siguiente turno: espera=$espera"
