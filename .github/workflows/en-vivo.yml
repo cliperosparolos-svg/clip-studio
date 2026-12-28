@@ -54,8 +54,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }   # siempre la última versión, aunque la corrida haya esperado en cola
-      - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
-      - run: pip install -q curl_cffi numpy yt-dlp
+      - name: Instalar ffmpeg
+        timeout-minutes: 8
+        run: |   # el servidor de Ubuntu a veces no contesta (28 dic 2026: 13 min trabado): límite de tiempo y otra fuente
+          for i in 1 2; do sudo timeout 75 apt-get -qq update && sudo timeout 100 apt-get -qq install -y ffmpeg > /dev/null && command -v ffprobe && exit 0; echo "intento $i falló"; done
+          mkdir -p /tmp/ff && cd /tmp/ff && timeout 150 npm i --silent @ffmpeg-installer/linux-x64 @ffprobe-installer/linux-x64
+          for f in ffmpeg ffprobe; do sudo install -m 755 "node_modules/@$f-installer/linux-x64/$f" "/usr/local/bin/$f"; $f -version | head -1; done
+      - run: timeout 200 pip install -q curl_cffi numpy yt-dlp || timeout 200 pip install -q curl_cffi numpy yt-dlp
+        timeout-minutes: 8
       - name: Evaluar los directos
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}

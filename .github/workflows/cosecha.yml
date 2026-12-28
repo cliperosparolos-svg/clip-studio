@@ -37,8 +37,13 @@ jobs:
           hecho=$(jq -r '.dia // ""' data/cosecha.json 2>/dev/null || true); hoy=$(date +%F); hora=$(date +%-H); si=true
           if [ "$EVENTO" != workflow_dispatch ] && { [ "$hecho" = "$hoy" ] || [ "$hora" -lt 3 ] || [ "$hora" -ge 16 ]; }; then si=false; fi
           echo "hoy=$hoy hora=$hora último=$hecho trabaja=$si"; echo "si=$si" >> "$GITHUB_OUTPUT"
-      - if: steps.toca.outputs.si == 'true'
-        run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
+      - name: Instalar ffmpeg
+        if: steps.toca.outputs.si == 'true'
+        timeout-minutes: 8
+        run: |   # el servidor de Ubuntu a veces no contesta (28 dic 2026: 13 min trabado): límite de tiempo y otra fuente
+          for i in 1 2; do sudo timeout 75 apt-get -qq update && sudo timeout 100 apt-get -qq install -y ffmpeg > /dev/null && command -v ffprobe && exit 0; echo "intento $i falló"; done
+          mkdir -p /tmp/ff && cd /tmp/ff && timeout 150 npm i --silent @ffmpeg-installer/linux-x64 @ffprobe-installer/linux-x64
+          for f in ffmpeg ffprobe; do sudo install -m 755 "node_modules/@$f-installer/linux-x64/$f" "/usr/local/bin/$f"; $f -version | head -1; done
       - if: steps.toca.outputs.si == 'true'
         run: pip install -q curl_cffi numpy yt-dlp
       - name: Buscar, cortar y subir
