@@ -23,13 +23,23 @@ function limpiar_() {
   return { ok: true, borrados: n, mb: Math.round(mb), fallaron: viejos.length - n };
 }
 
+// Encargos del editor: enlaces por bajar (PEDIDO_), videos por publicar (PROG_) y sus partes (PROGV_). Los atiende live/encargos.py.
+const esEncargo_ = n => /^(PEDIDO_|PROG_|PROGV_)/.test(n);
+function encargo_(id) { // solo deja cambiar o borrar encargos de esta carpeta, nunca un clip ni otro archivo del Drive
+  const f = DriveApp.getFileById(id);
+  if (!esEncargo_(f.getName()) || f.getParents().next().getName() !== CARPETA) throw new Error('no es un encargo');
+  return f;
+}
+
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     if (d.limpiar) return json_(limpiar_());
+    if (d.anotar) { encargo_(d.anotar).setDescription(String(d.note).slice(0, 5000)); return json_({ ok: true }); }
+    if (d.borrar) { encargo_(d.borrar); Drive.Files.remove(d.borrar); return json_({ ok: true }); }
     const blob = Utilities.newBlob(Utilities.base64Decode(d.data), d.mime || 'video/mp4', d.name || 'clip.mp4');
     const f = carpeta_().createFile(blob);
-    if (d.note) f.setDescription(String(d.note).slice(0, 900));
+    if (d.note) f.setDescription(String(d.note).slice(0, esEncargo_(d.name || '') ? 5000 : 900));
     return json_({ ok: true, id: f.getId() });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -43,12 +53,13 @@ function doGet(e) {
     if (f.getParents().next().getName() !== CARPETA) return json_({ ok: false, error: 'fuera de la carpeta' });
     return json_({ ok: true, name: f.getName(), mime: f.getMimeType(), data: Utilities.base64Encode(f.getBlob().getBytes()) });
   }
-  const it = carpeta_().getFiles(), out = [];
+  const it = carpeta_().getFiles(), out = [], cola = [];
   while (it.hasNext()) {
     const f = it.next();
+    if (esEncargo_(f.getName())) { cola.push({ id: f.getId(), name: f.getName(), note: f.getDescription() || '', mb: +(f.getSize() / 1e6).toFixed(1), t: f.getDateCreated().getTime() }); continue; }
     if (f.getMimeType().indexOf('video') === 0) out.push({ id: f.getId(), name: f.getName(), note: f.getDescription() || '', mb: +(f.getSize() / 1e6).toFixed(1), t: f.getDateCreated().getTime() });
   }
   out.sort((a, b) => b.t - a.t);
   const reg = f => f.name.indexOf('REGISTRO') === 0; // los registros no le quitan puesto a los clips
-  return json_({ ok: true, carpeta: carpeta_().getUrl(), clips: out.filter(f => !reg(f)).slice(0, 120).concat(out.filter(reg).slice(0, 500)) });
+  return json_({ ok: true, carpeta: carpeta_().getUrl(), cola: cola.slice(0, 400), clips: out.filter(f => !reg(f)).slice(0, 120).concat(out.filter(reg).slice(0, 500)) });
 }

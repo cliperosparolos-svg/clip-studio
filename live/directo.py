@@ -13,7 +13,7 @@ import argparse, hashlib, json, os, re, statistics, subprocess, time
 from datetime import datetime
 from pathlib import Path
 
-from live import clipper as K, cosecha as C
+from live import clipper as K, cosecha as C, encargos
 
 CFG, log, BOG = K.CFG, K.log, C.BOG
 D = CFG["directo"]
@@ -187,6 +187,7 @@ def main():
     dia = f"{datetime.now(BOG):%F}"
     if datetime.now(BOG).hour >= 3 and est.get("limpieza", {}).get("dia") != dia:  # una vez al día borra lo de hace más de 2 días
         C.limpiar_drive(); est["limpieza"] = {"canal": "", "t0": time.time(), "dia": dia, "fin": True, "clips": []}; ESTADO.write_text(json.dumps(est, ensure_ascii=False), encoding="utf-8")
+    if not a.canal: encargos.en_segundo_plano()
     while time.time() < fin:
         vivos = 0
         for slug in canales:
@@ -217,6 +218,9 @@ def main():
             if not avisado: log("nadie en directo; espero y reviso cada minuto"); avisado = True
         else: avisado = False
         time.sleep(CFG["guardia_cada_s"])
+    if not a.canal:  # los encargos que falten no esperan al próximo turno
+        if encargos.candado.acquire(timeout=900): encargos.candado.release()
+        encargos.atender()
     resumen = " · ".join(f"{C.NOMBRES.get(d.slug, d.slug)} {len(d.hechos)}" + (" (sigue en vivo)" if d.v["vivo"] else "") for d in hoy.values()) or "nadie en directo"; log("RESUMEN:", resumen)
     with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a") as f: f.write(f"### Directos: {resumen}\n")
 
