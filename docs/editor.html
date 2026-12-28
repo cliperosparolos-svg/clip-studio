@@ -70,7 +70,7 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
     <div id="audit"></div>
     <div id="despega"></div>
     <h2>Sus clips</h2>
-    <p class="note">Lo primero son los directos: mientras alguien está en vivo llegan clips cada media hora o cada hora. En la madrugada llega contenido grabado de los que no prendieron.</p>
+    <p class="note">Solo directos: el robot vigila las 24 horas y, cuando alguien prende, reparte los mejores momentos por todo el directo. West 15, Lonche 7, Chanty 5 y Mazza 5.</p>
     <div class="row"><button id="liveLoad">Ver clips nuevos</button><button id="liveCfg">Enlace del Drive</button><button id="avisosBtn">Avisos en el celular</button><a id="liveFolder" class="note" target="_blank" style="display:none">Abrir carpeta en Drive</a></div>
     <div id="avisos" style="display:none;gap:18px;align-items:center;flex-wrap:wrap;margin:14px 0"><div id="avisosQR" style="width:150px;height:150px;border-radius:10px;overflow:hidden;background:#fff"></div>
       <div style="flex:1;min-width:240px"><p class="note" style="margin-top:0">Le llega un aviso cuando alguien prende directo y cada vez que salen clips.</p><p class="note">1. Instale la app gratis <b>ntfy</b> (<a target="_blank" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a> · <a target="_blank" href="https://apps.apple.com/co/app/ntfy/id1625396347">iPhone</a>). No pide cuenta.<br>2. En la app toque <b>+</b> y escriba este nombre: <b id="avisosTema" style="user-select:all"></b><br>En Android también puede escanear el código con la cámara.</p><button id="avisosProbar">Enviar aviso de prueba</button> <span class="note" id="avisosMsg"></span></div></div>
@@ -103,9 +103,11 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
     <div class="row"><select id="zoom"><option value="cine">Cámara de cine, siempre en movimiento</option><option value="lento">Acercamiento lento</option><option value="golpe">Acento en gritos y risas</option><option value="no">Quieta</option></select>
       <label><input type="checkbox" id="shake"> Sacudida</label></div>
     <h2>Encuadre</h2>
-    <div class="row"><select id="layout"><option value="full">Pantalla completa</option><option value="cuadro">Marco</option><option value="noticia">Video con franja arriba</option><option value="clasico">Video completo, sin recortar</option><option value="ancho">Video al centro</option><option value="hoja">Hoja de diccionario</option><option value="doble">Dos tomas</option><option value="split">Clip e imagen (la imagen se sube en Plantilla)</option></select></div>
+    <div class="row"><select id="layout"><option value="full">Pantalla completa</option><option value="cuadro">Marco</option><option value="noticia">Video con franja arriba</option><option value="clasico">Video completo, sin recortar</option><option value="ancho">Video al centro</option><option value="hoja">Hoja de diccionario</option><option value="doble">Dos tomas</option><option value="rostro">Solo el rostro</option><option value="pantalla">Rostro arriba, pantalla abajo</option><option value="split">Clip e imagen (la imagen se sube en Plantilla)</option></select></div>
     <div class="row" id="fondoRow"><label>Fondo</label><select id="fondo"><option value="oscuro">Desenfocado oscuro</option><option value="claro">Desenfocado natural</option><option value="negro">Negro</option><option value="papel">Papel</option></select></div>
     <div class="row" id="abajoRow"><label>Toma de abajo</label><select id="abajo"><option value="auto">Automática</option><option value="persona">Sigue a la otra persona</option><option value="abierto">Plano abierto en movimiento</option><option value="detalle">Detalle del rostro</option></select></div>
+    <div class="row" id="zonaRow"><label>Pantalla de abajo</label><label>↔ <input type="range" id="zonaX" min="0" max="100" value="42"></label><label>↕ <input type="range" id="zonaY" min="0" max="100" value="50"></label><label>Acercar <input type="range" id="zonaZ" min="100" max="260" value="100"></label></div>
+    <div class="row" id="quienRow"><label>A quién seguir</label><select id="quien"><option value="auto">Al que habla (automático)</option><option value="0">A la persona de la izquierda</option><option value="9">A la persona de la derecha</option></select></div>
     <div class="row" id="panRow"><label><input type="checkbox" id="seguir" checked> Seguir la cara</label><label>Mover a mano</label><input type="range" id="pan" min="0" max="100" value="50"></div>
     <div class="row"><label><input type="checkbox" id="cerca"> Muy cerca de la cara</label><label><input type="checkbox" id="progress"> Línea de progreso</label></div>
   </section>
@@ -133,7 +135,7 @@ const W = 1080, H = 1920, cv = $('view'); let g = cv.getContext('2d');
 const vid = document.createElement('video'); vid.playsInline = true; vid.crossOrigin = 'anonymous';
 let words = [], peaks = [], sfx = [], logoImg = null, dur = 0, actx = null, srcNode = null, master = null, musicNode = null, voz = null, exporting = false, capturing = false;
 const S = () => ({ hook: $('hook').value, hookStyle: $('hookStyle').value, hookAll: $('hookAll').checked, hookFont: $('hookFont').value, subFont: $('subFont').value, sub: $('subStyle').value, subY: +$('subY').value,
-  layout: $('layout').value, fmt: $('fmt').value, lado: $('lado').value, fondo: $('fondo').value, cerca: $('cerca').checked, wmFont: $('wmFont').value, abajo: $('abajo').value, imgFit: $('imgFit').value, imgPos: +$('imgPos').value / 100, pan: +$('pan').value / 100, seguir: $('seguir').checked, filter: $('filter').value, viva: $('viva').checked, zoom: $('zoom').value, shake: $('shake').checked, progress: $('progress').checked,
+  layout: $('layout').value, fmt: $('fmt').value, lado: $('lado').value, fondo: $('fondo').value, cerca: $('cerca').checked, wmFont: $('wmFont').value, abajo: $('abajo').value, imgFit: $('imgFit').value, imgPos: +$('imgPos').value / 100, pan: +$('pan').value / 100, zonaX: +$('zonaX').value / 100, zonaY: +$('zonaY').value / 100, zonaZ: +$('zonaZ').value / 100, seguir: $('seguir').checked, filter: $('filter').value, viva: $('viva').checked, zoom: $('zoom').value, shake: $('shake').checked, progress: $('progress').checked,
   wm1: $('wm1').value, wm2: $('wm2').value, wmPos: $('wmPos').value, music: $('music').value, musicVol: +$('musicVol').value / 100 });
 const ajustes = o => { const { subStyle, ...r } = o; return { ...r, sub: subStyle }; };
 $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { document.querySelectorAll('.p').forEach(p => p.classList.toggle('on', p.dataset.p === b.dataset.p)); $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); minis(); });
@@ -154,6 +156,8 @@ const TPL = {
   completo: T('Plano completo', 'Se ve toda la escena, sin recortar', { layout: 'clasico', filter: 'pelicula', subStyle: 'resalte', subY: 1390 }),
   c_llena: N('Pantalla llena', 'La de siempre: sigue la cara y se lee fácil', {}),
   c_centro: N('Video al centro', 'Titular arriba y el mismo video desenfocado detrás', { layout: 'ancho', subY: 1290 }),
+  c_rostro: N('Solo el rostro', 'Le sigue la cara al que habla, aunque esté pequeño en la esquina', { layout: 'rostro' }),
+  c_pantalla: N('Rostro y pantalla', 'Arriba la cara, que lo sigue; abajo lo que está mirando', { layout: 'pantalla', hookStyle: 'caja', subY: 1480 }),
   c_tarjeta: N('Titular en caja', 'La caja blanca normal de TikTok', { hookStyle: 'caja' }),
   c_marco: N('Cuadrada', 'Marco cuadrado con titular en caja', { layout: 'cuadro', hookStyle: 'caja', subY: 1320 }),
   c_dos: N('Dos personas', 'Una arriba, otra abajo y titular en la mitad', { layout: 'doble', hookStyle: 'caja', subY: 1480 }),
@@ -195,7 +199,7 @@ $('file').onchange = e => { const f = e.target.files[0]; if (f) load(f); };
 let fileRef = null;
 async function load(f, meta) {
   if (exporting) return; vid.pause(); pararDir(); setTimeout(() => { const k = canalHoy(), w = $('wm2'); if (k === 'auronplay' && /^kick$/i.test(w.value)) w.value = 'TWITCH'; else if (k !== 'auronplay' && w.value === 'TWITCH') w.value = 'KICK'; }, 0); plan = null; planErr = ''; dur = 0; autoNote('⏳ Abriendo el clip…'); $('dl').style.display = 'none'; $('expInfo').textContent = '';
-  fileRef = f; audioBuf = null; liveMeta = meta || null; juicio = null; segs = []; caras = null; ruta = rutaB = null; luz = 0; subirLuz = 1; $('audit').innerHTML = ''; $('seguir').checked = true; $('pan').value = 50; vid.src = URL.createObjectURL(f); words = []; $('subs').value = '';
+  fileRef = f; audioBuf = null; liveMeta = meta || null; juicio = null; segs = []; caras = null; ruta = rutaB = ventana = sigue = null; personas = []; $('quien').value = 'auto'; luz = 0; subirLuz = 1; $('audit').innerHTML = ''; $('seguir').checked = true; $('pan').value = 50; vid.src = URL.createObjectURL(f); words = []; $('subs').value = '';
   const ok = await new Promise(r => { vid.onloadedmetadata = () => r(true); vid.onerror = () => r(false); });
   if (!ok || !vid.videoWidth) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); $('empty').style.display = ''; $('empty').textContent = 'No se pudo leer el video'; return autoNote('❌ Chrome no puede leer este video (suele pasar con MOV o HEVC de iPhone). Conviértelo a MP4 (H.264) y súbelo otra vez.'); }
   $('empty').style.display = 'none';
@@ -351,7 +355,7 @@ function autoNote(t) { $('autoStatus').innerHTML = t; }
 async function autoEdit() { if (exporting) return; const f = fileRef; while (autoBusy) await new Promise(r => setTimeout(r, 200)); if (fileRef !== f || exporting) return; autoBusy = true; try { await autoEditRun(); } finally { autoBusy = false; } }
 let aprendido = null; fetch('aprendido.json?' + Date.now()).then(r => r.ok ? r.json() : null).then(j => { aprendido = j; }).catch(() => { });
 function sortearPlantilla() { // usa más la que va ganando en TikTok, sin dejar de probar las otras (Thompson sampling)
-  const q = (aprendido && aprendido.plantillas) || {}, p = SEC[sec].auto.map(k => { const w = (q[k] || { peso: .2 }).peso, e = sec === 'purpura' && plan ? plan[k.slice(2)] ? (plan.encaja[k.slice(2)] / 5) ** 3 + .001 : 0 : 1; return [k, { peso: w * e }]; });
+  const q = (aprendido && aprendido.plantillas) || {}, p = (sec !== 'clasica' ? SEC[sec].auto : ventana ? ['c_pantalla', 'c_rostro'] : ruta ? [...SEC[sec].auto, 'c_rostro'] : SEC[sec].auto).map(k => { const w = (q[k] || { peso: .2 }).peso, e = k === 'c_pantalla' ? 2 : sec === 'purpura' && plan ? plan[k.slice(2)] ? (plan.encaja[k.slice(2)] / 5) ** 3 + .001 : 0 : 1; return [k, { peso: w * e }]; });
   let x = Math.random() * p.reduce((n, [, v]) => n + v.peso, 0); for (const [k, v] of p) { x -= v.peso; if (x <= 0) return k; } return p[0][0];
 }
 async function autoEditRun() {
@@ -375,7 +379,7 @@ async function autoEditRun() {
   if (sec === 'purpura') { if (words.length) { autoNote('⏳ La IA está inventando la edición…'); plan = null; await dirigirIA(); if (fileRef !== mio) return; if (plan) done.push('textos y pausas de la IA'); } }
   const h = $('hook').value, meme = /^(yo |cuando |mood|pov|t[uú] cuando|el socio y yo)/i.test(h.trim()); let tpl = split ? (sec === 'cine' ? 'split' : 'c_imagen') : meme && sec === 'cine' ? 'meme' : sortearPlantilla();
   if (!split && sec === 'purpura') { applyTpl(tpl); const l = mejorEncuadre(TPL[tpl].set.layout); if (l === 'clasico' && TPL[tpl].set.layout === 'full') { $('layout').value = 'clasico'; done.push('plano completo, para que se vean todos'); } if (!plan) done.push('⚠️ sin textos de la IA: ' + (planErr || 'no se entendió lo que dicen')); }
-  else if (!split) { const l = mejorEncuadre(TPL[tpl].set.layout), Q = SEC[sec]; if (l === 'clasico') tpl = rutaB && !meme ? Q.dos : Q.ancho; done.push(tpl === Q.dos ? 'dos tomas, una por persona' : tpl === Q.ancho ? 'plano completo, para que se vean todos' : ruta ? 'encuadre siguiendo la cara' : 'encuadre al centro'); }
+  else if (!split) { const l = mejorEncuadre(TPL[tpl].set.layout), Q = SEC[sec]; if (l === 'clasico') tpl = rutaB && !meme ? Q.dos : Q.ancho; done.push(tpl === Q.dos ? 'dos tomas, una por persona' : tpl === Q.ancho ? 'plano completo, para que se vean todos' : ventana ? 'encontré la cámara en la esquina y le sigo la cara' : ruta ? 'encuadre siguiendo la cara' : 'encuadre al centro'); }
   if (sec !== 'purpura' || split) applyTpl(tpl); $('hook').value = h; updRows();
   if (segs.length && segs.reduce((n, k) => n + k.c, 0) / segs.length < -0.95) { $('subStyle').value = 'no'; done.push('sin subtítulos, porque el audio no se entiende bien'); }
   if (!tit()) done.push('falta el titular: escríbalo en la pestaña Titular');
@@ -471,7 +475,7 @@ const lienzo2 = document.createElement('canvas'); lienzo2.width = W; lienzo2.hei
 vid.addEventListener('loadeddata', minis); vid.addEventListener('seeked', () => { if (vid.paused && !dir.h) minis(); });
 // ---------- imagen de la mitad de abajo
 let botImg = null;
-function updRows() { const l = $('layout').value; $('panRow').style.display = l === 'clasico' ? 'none' : ''; $('imgRow').style.display = l === 'split' ? '' : 'none'; $('abajoRow').style.display = l === 'doble' ? '' : 'none'; $('fondoRow').style.display = /^(ancho|cuadro|clasico|noticia)$/.test(l) ? '' : 'none'; markFilter(); }
+function updRows() { const l = $('layout').value; $('panRow').style.display = l === 'clasico' ? 'none' : ''; $('imgRow').style.display = l === 'split' ? '' : 'none'; $('abajoRow').style.display = l === 'doble' ? '' : 'none'; $('quienRow').style.display = /^(rostro|pantalla)$/.test(l) && !ventana && personas.length > 1 ? '' : 'none'; $('zonaRow').style.display = l === 'pantalla' && ventana ? '' : 'none'; $('fondoRow').style.display = /^(ancho|cuadro|clasico|noticia)$/.test(l) ? '' : 'none'; markFilter(); }
 $('imgBtn').onclick = () => $('imgFile').click();
 $('imgFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { botImg = im; $('imgInfo').textContent = f.name; $('imgDel').style.display = ''; }; im.onerror = () => { $('imgInfo').textContent = 'No pude abrir esa imagen. Use JPG o PNG.'; }; im.src = URL.createObjectURL(f); e.target.value = ''; };
 $('imgDel').onclick = () => { botImg = null; $('imgDel').style.display = 'none'; $('imgInfo').textContent = 'JPG o PNG.'; };
@@ -502,7 +506,7 @@ function titularN(s) { // las cuatro formas normales, siempre centradas y fuera 
   const L = s.layout, e = s.hookStyle, may = e === 'negra', fam = s.hookFont, w = fam === 'TikTok Sans' ? 800 : 0, lh = e === 'contorno' ? 1.17 : 1.36;
   const C = componer(partes(s.hook).map(p => ({ w: may ? p.w.toUpperCase() : p.w, it: false })), fam, e === 'contorno' ? 72 : may ? 52 : 58, w, e === 'contorno' ? 920 : 820, 3), alto = C.L.length * C.px * lh;
   const techo = { ancho: ANCHO[1], cuadro: MARCO[1], noticia: 420, clasico: 940 - Math.min(H * .62, W * 9 / 16) / 2 }[L];
-  const y = L === 'doble' || L === 'split' ? H / 2 - alto / 2 : L === 'full' && s.cerca ? 1205 - alto : techo ? Math.max(150, techo - 40 - alto) : s.seguir && ruta && tapa(1160 - alto, 1160) < tapa(230, 230 + alto) * .8 ? 1160 - alto : 230;
+  const y = L === 'pantalla' ? COSTURA - alto / 2 : L === 'rostro' ? 215 : L === 'doble' || L === 'split' ? H / 2 - alto / 2 : L === 'full' && s.cerca ? 1205 - alto : techo ? Math.max(150, techo - 40 - alto) : s.seguir && ruta && tapa(1160 - alto, 1160) < tapa(230, 230 + alto) * .8 ? 1160 - alto : 230;
   if (e !== 'contorno') { const fx = { caja: '#fff', negra: '#0c0c0e', roja: '#d92a3a' }[e], m = C.px * .42; g.fillStyle = fx; g.beginPath(); const R = may ? 6 : 16, me = (q, z) => z && z.a >= q.a ? 0 : R; C.L.forEach((q, i) => { const a = me(q, C.L[i - 1]), b = me(q, C.L[i + 1]); g.roundRect(W / 2 - q.a / 2 - m, y + i * C.px * lh - 1, q.a + 2 * m, C.px * lh + 2, [a, a, b, b]); }); g.fill(); }
   escribirN(C, W / 2, y + C.px * (lh / 2 + .355), lh, e === 'caja' ? '#0f0f11' : '#fff', e === 'contorno');
 }
@@ -545,15 +549,17 @@ function pinta(s, t, R, max) {
   else if (L === 'noticia') { ambiente(im, s.fondo); toma(im, s, [0, 420, W, H - 420], cam, 1, mv, 0); velo(H, H - 620, .6); }
   else if (L === 'clasico') { ambiente(im, s.fondo); const h = Math.min(H * .62, W * vh / vw), w = h * vw / vh; toma(im, s, [(W - w) / 2, 940 - h / 2, w, h], null, 1, { z: mv.z, x: mv.x, y: mv.y }, w < W ? 24 : 0); }
   else if (L === 'doble') { dobles(im, s, t, rel, len, mv); if (!SUBN.test(s.sub)) velo(H, H - 560, .55); else { g.fillStyle = '#fff'; g.fillRect(0, H / 2 - 3, W, 6); } }
+  else if (L === 'rostro') { tomaCara(im, s, [0, 0, W, H], t, mv, .4); if (!SUBN.test(s.sub)) velo(H, H - 1050, .74); }
+  else if (L === 'pantalla') { tomaPantalla(im, s, [0, COSTURA, W, H - COSTURA]); tomaCara(im, s, [0, 0, W, COSTURA], t, mv, .3); g.fillStyle = '#fff'; g.fillRect(0, COSTURA - 3, W, 6); if (!SUBN.test(s.sub)) velo(H, H - 480, .5); }
   else if (L === 'split') { const h = H / 2, yc = s.lado === 'arriba' ? h : 0, yi = h - yc; toma(im, s, [0, yc, W, h], cam, 1, mv, 0); g.save(); g.beginPath(); g.rect(0, yi, W, h); g.clip(); if (botImg) { const f = s.imgFit === 'contain'; if (f) ambiente(botImg); const k = (f ? Math.min : Math.max)(W / botImg.width, h / botImg.height) * (f ? 1 : mv.z), dw = botImg.width * k, dh = botImg.height * k; g.imageSmoothingQuality = 'high'; g.drawImage(botImg, (W - dw) * s.imgPos, yi + (h - dh) * s.imgPos, dw, dh); } else { ambiente(im); if (s.mini) { g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.roundRect(340, yi + 250, 400, 300, 30); g.fill(); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = IT(54, 700); g.fillText('Su imagen', W / 2, yi + 420); } } g.restore(); if (!SUBN.test(s.sub)) velo(H, H - 480, .5); }
   else { toma(im, s, [0, 0, W, H], cam, s.cerca ? cam ? Math.max(1.12, Math.min(1.65, .56 * W / (cam.w * H * vw / vh))) : 1.25 : 1, mv, 0); if (!SUBN.test(s.sub)) velo(H, H - 1050, .74); if (s.hook && !NORMAL.test(s.hookStyle) && s.hookStyle !== 'noticia') velo(0, 760, .62); }
-  if (s.fmt === 'no') { titular(s, rel); marca(s); subtitulos(s, t); } else { const h = s.mini || dir.h; marca(s); if (!h) subtitulos(s, t); formato(s, t, im); }
+  if (s.fmt === 'no') { titular(s, rel); marca(s); subtitulos(L === 'rostro' && !s.mini && caraBaja(s) ? { ...s, subY: 590 } : s, t); } else { const h = s.mini || dir.h; marca(s); if (!h) subtitulos(s, t); formato(s, t, im); }
   if (s.progress && len) { g.fillStyle = 'rgba(247,243,234,.25)'; g.fillRect(0, 0, W, 5); g.fillStyle = CREMA; g.fillRect(0, 0, W * Math.min(1, rel / len), 5); }
   g.restore();
 }
 const R0 = document.createElement('canvas');
 function titular(s, rel) {
-  if (!s.hook.trim() || !(s.hookAll || rel < 3.5)) return; const L = s.layout, medio = L === 'doble' || L === 'split', fam = s.hookFont, w = fam === 'Inter Tight' ? 600 : 0; g.textBaseline = 'alphabetic';
+  if (!s.hook.trim() || !(s.hookAll || rel < 3.5)) return; const L = s.layout, medio = L === 'doble' || L === 'split' || L === 'pantalla', fam = s.hookFont, w = fam === 'Inter Tight' ? 600 : 0; g.textBaseline = 'alphabetic';
   if (NORMAL.test(s.hookStyle)) return titularN(s);
   if (s.hookStyle === 'noticia') { const C = componer(partes(s.hook).map(p => ({ ...p, it: false })), fam, 55, fam === 'Inter Tight' ? 700 : 0, 820), lh = 1.16, h = C.L.length * C.px * lh + 50, a = Math.max(...C.L.map(q => q.a)) + 76, y = medio ? H / 2 - h / 2 : L === 'cuadro' ? MARCO[1] - h / 2 : L === 'noticia' ? 420 - h / 2 : L === 'clasico' ? 420 : 236;
     g.save(); g.shadowColor = 'rgba(0,0,0,.34)'; g.shadowBlur = 44; g.shadowOffsetY = 14; g.fillStyle = '#fbf9f4'; g.beginPath(); g.roundRect(W / 2 - a / 2, y, a, h, 12); g.fill(); g.restore(); escribir(C, W / 2, y + 25 + C.px * .94, 'center', '#141414', lh); return; }
@@ -564,7 +570,7 @@ function titular(s, rel) {
   const y = bajo ? 1130 - alto : L === 'cuadro' ? MARCO[1] - 52 - alto : L === 'noticia' ? 420 - 56 - alto : L === 'clasico' ? 500 - alto : 296; if (L === 'full') banda(y + alto / 2 - 28, 230 + alto, .5); conSombra(() => escribir(C, L === 'cuadro' ? 54 : 64, y, 'left', CREMA, 1.06), .42);
 }
 function marca(s) { // firma pequeña, de un solo tono
-  if (s.wmPos === 'no') return; const medio = s.layout === 'doble' || s.layout === 'split', y = s.wmPos === 'arriba' ? 176 : s.fmt === 'caso' ? 1376 : s.layout === 'hoja' ? 1150 : s.layout === 'cuadro' ? 1476 : s.layout === 'ancho' ? (s.subY > 1370 ? 1336 : 1436) : medio ? 1590 : 1500; const [p1, ...r] = s.wm1.trim().split(/\s+/), p2 = r.join(' ').toUpperCase(), k = s.wm2.trim(); if (!p1 && !logoImg && !k) return;
+  if (s.wmPos === 'no') return; const medio = s.layout === 'doble' || s.layout === 'split' || s.layout === 'pantalla', y = s.wmPos === 'arriba' ? 176 : s.fmt === 'caso' ? 1376 : s.layout === 'rostro' && caraBaja(s) ? 1640 : s.layout === 'hoja' ? 1150 : s.layout === 'cuadro' ? 1476 : s.layout === 'ancho' ? (s.subY > 1370 ? 1336 : 1436) : medio ? 1590 : 1500; const [p1, ...r] = s.wm1.trim().split(/\s+/), p2 = r.join(' ').toUpperCase(), k = s.wm2.trim(); if (!p1 && !logoImg && !k) return;
   const nor = s.wmFont === 'normal', f1 = nor ? F('TikTok Sans', 31, 800) : F('Instrument Serif', 50, 400, true), f2 = nor ? f1 : F('Inter Tight', 21, 700), nom = nor ? (p1 || '').toUpperCase() : (p1 || '').toLowerCase(), se = nor ? 1 : 6, esKick = /^kick$/i.test(k) && kickClaro.naturalWidth, med = (f, t, sp) => { g.font = f; g.letterSpacing = sp + 'px'; const a = g.measureText(t).width; g.letterSpacing = '0px'; return a; };
   const a1 = logoImg ? logoImg.width * 52 / logoImg.height : med(f1, nom, nor ? 1 : 0), a2 = logoImg || !p2 ? 0 : med(f2, p2, se) + 12, ak = !k ? 0 : esKick ? 66 : med(f2, k.toUpperCase(), 4), sep = ak && (a1 + a2) ? 44 : 0; let x = W / 2 - (a1 + a2 + sep + ak) / 2;
   g.save(); g.globalAlpha = .86; g.shadowColor = nor ? 'rgba(0,0,0,.95)' : 'rgba(0,0,0,.55)'; g.shadowBlur = nor ? 10 : 14; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = CREMA; if (nor) { g.save(); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(0,0,0,.42)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.shadowColor = 'transparent'; g.translate(W / 2, y - 11); g.scale(250, 62); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); }
@@ -750,6 +756,96 @@ function subtitulos(s, t) {
       x += p.a + C.e; } }); g.letterSpacing = '0px';
 }
 kickClaro.src = 'data:image/svg+xml;base64,' + btoa(atob('PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MiAyNCIgd2lkdGg9IjcyMCIgaGVpZ2h0PSIyNDAiPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTAgLjAyOGg3Ljd2NS4zMmgyLjU2MXYtMi42NmgyLjU2MlYuMDI4aDcuN3Y3Ljk5NkgxNy45NnYyLjY2aC0yLjU2MnYyLjY2aDIuNTYydjIuNjZoMi41NjJWMjRoLTcuNjk5di0yLjY2aC0yLjU2MnYtMi42Nkg3LjdWMjRIMFYuMDI4WiIvPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTIzLjExMy4wMjhoNy42OTlWMjRoLTcuN1YuMDI4WiIvPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTM1Ljk1LjAyOHYyLjY2aC0yLjU2MnYxOC42MzhoMi41NjJ2Mi42NmgxMi44MzhWMTUuOTloLTcuN1Y3Ljk5NGg3LjdWMEgzNS45NXYuMDI4WiIvPjxwYXRoIGZpbGw9IiM1M0ZDMTgiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTUxLjM2NC4wMjhoNy43djUuMzJoMi41NjF2LTIuNjZoMi41NjJWLjAyOGg3Ljd2Ny45OTZoLTIuNTYzdjIuNjZoLTIuNTYydjIuNjZoMi41NjN2Mi42NmgyLjU2MVYyNGgtNy42OTl2LTIuNjZoLTIuNTYydi0yLjY2aC0yLjU2MlYyNGgtNy42OTlWLjAyOFoiLz48L3N2Zz4=').replace(/#53FC18/gi, '#F7F3EA'));
+// ---------- rostro: encuentra el recuadro de la cámara dentro de la pantalla, sigue la cara ahí adentro y escoge qué parte de la pantalla mostrar
+// ventana = recuadro de la cámara; sigue = recorrido suave de la cara (4 veces por segundo). Todo en fracciones del cuadro.
+let ventana = null, sigue = null, huella = null, personas = []; const COSTURA = 800, sel = (q, a, b) => Math.max(a, Math.min(b, q));
+function nuevaHuella(cw, ch) { return { cw, ch, n: 0, gx: new Float32Array(cw * ch), gy: new Float32Array(cw * ch), mo: new Float32Array(cw * ch), l: new Float32Array(cw * ch), a: null }; }
+function sumarHuella(q, px) { // bordes que nunca se mueven (el marco de la cámara) y zonas donde pasa algo
+  const { cw, ch, gx, gy, mo } = q, l = new Float32Array(cw * ch); for (let i = 0; i < l.length; i++) l[i] = .3 * px[4 * i] + .59 * px[4 * i + 1] + .11 * px[4 * i + 2];
+  for (let y = 1; y < ch - 1; y++) for (let x = 1; x < cw - 1; x++) { const i = y * cw + x; gx[i] += Math.min(70, Math.abs(l[i + 1] - l[i - 1])); gy[i] += Math.min(70, Math.abs(l[i + cw] - l[i - cw])); if (q.a) mo[i] += Math.min(50, Math.abs(l[i] - q.a[i])); }
+  q.a = l; q.n++;
+}
+function hallarVentana(q, c, justo) { // el rectángulo quieto más claro alrededor de una cara; null si la cámara ocupa toda la pantalla
+  const { cw, ch, n } = q, fx = c.x * cw, fy = c.y * ch, fw = c.w * cw, raya = (G, d) => { const b = new Uint8Array(cw * ch), m = G.map(v => v / n); for (let y = 4; y < ch - 4; y++) for (let x = 4; x < cw - 4; x++) { const i = y * cw + x, v = m[i]; if (v > 9 && v >= m[i - d] && v >= m[i + d] && v > 1.35 * (m[i - 4 * d] + m[i + 4 * d]) / 2) { b[i] = 1; b[i - d] = b[i - d] || 2; b[i + d] = b[i + d] || 2; } } return b; };
+  const bv = raya(q.gx, 1), bh = raya(q.gy, cw), av = new Int32Array((ch + 1) * cw), ah = new Int32Array(ch * (cw + 1));
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { av[(y + 1) * cw + x] = av[y * cw + x] + (bv[y * cw + x] ? 1 : 0); ah[y * (cw + 1) + x + 1] = ah[y * (cw + 1) + x] + (bh[y * cw + x] ? 1 : 0); }
+  const V = (x, a, b) => (av[b * cw + x] - av[a * cw + x]) / Math.max(1, b - a), Hz = (y, a, b) => (ah[y * (cw + 1) + b] - ah[y * (cw + 1) + a]) / Math.max(1, b - a);
+  const y0 = Math.max(0, fy - fw) | 0, y1 = Math.min(ch, fy + fw) | 0, x0 = Math.max(0, fx - fw) | 0, x1 = Math.min(cw, fx + fw) | 0, mejores = (a, b, f) => { const r = []; for (let k = Math.max(2, a | 0); k < b; k++) r.push([f(k), k]); return r.filter(z => z[0] > .45).sort((p, z) => z[0] - p[0]).slice(0, 16).map(z => z[1]); };
+  const izq = [0, ...mejores(0, fx - .6 * fw, x => V(x, y0, y1))], der = [cw, ...mejores(fx + .6 * fw, cw - 2, x => V(x, y0, y1))], arr = [0, ...mejores(0, fy - .55 * fw, y => Hz(y, x0, x1))], aba = [ch, ...mejores(fy + .55 * fw, ch - 2, y => Hz(y, x0, x1))]; let R = null;
+  for (const a of izq) for (const b of der) { const w = b - a; if (w < 2.2 * fw) continue; for (const c0 of arr) for (const d of aba) { const h = d - c0, asp = w / h; if (h < 1.7 * fw || w * h > .42 * cw * ch || asp < .6 || asp > 2.4 || justo && Math.abs(Math.log(asp / (16 / 9))) > .07) continue;
+    const L = []; if (a) L.push(V(a, c0, d)); if (b < cw) L.push(V(b, c0, d)); if (c0) L.push(Hz(c0, a, b)); if (d < ch) L.push(Hz(d, a, b)); if (L.length < 2 || Math.min(...L) < .5) continue;
+    const v = L.reduce((p, z) => p + z, 0) / L.length + (Math.abs(Math.log(asp / (16 / 9))) < .07 ? .12 : 0) + .15 * Math.sqrt(w * h / (cw * ch)); if (!R || v > R.v) R = { v, x: a / cw, y: c0 / ch, w: w / cw, h: h / ch }; } }
+  return R;
+}
+function hallarZona(q, V, asp) { // la parte de la pantalla con más texto y movimiento, sin tapar la cámara
+  const { cw, ch, n } = q, N = 64, M = 36, e = new Float64Array(N * M), cx = cw / N, cy = ch / M;
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const i = y * cw + x; e[Math.min(M - 1, y / cy | 0) * N + Math.min(N - 1, x / cx | 0)] += (q.gx[i] + q.gy[i] + 2.5 * q.mo[i]) / n / (cx * cy); }
+  const den = (i, j) => (i + .5) / N > V.x - .01 && (i + .5) / N < V.x + V.w + .01 && (j + .5) / M > V.y - .01 && (j + .5) / M < V.y + V.h + .01; let tot = 0;
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const k = j * N + i; e[k] = j < M * .06 || j >= M * .96 || den(i, j) ? 0 : Math.min(14, e[k]) * (.65 + .35 * Math.exp(-(((i + .5) / N - .42) ** 2) / .08)); tot += e[k]; }
+  const r = ch / cw; let R = { v: -1e9 };
+  for (const h of [1, .9, .8, .7, .6]) { const w = h * r * asp; for (let x = 0; x <= 1 - w + 1e-6; x += 1 / N) for (let y = 0; y <= 1 - h + 1e-6; y += 1 / M) { let s = 0; for (let j = Math.round((y + .09 * h) * M); j < Math.round((y + h) * M); j++) for (let i = Math.round(x * N); i < Math.round((x + w) * N); i++) s += e[j * N + i];
+    const sx = Math.max(0, Math.min(x + w, V.x + V.w) - Math.max(x, V.x)), sy = Math.max(0, Math.min(y + h, V.y + V.h) - Math.max(y, V.y)), v = (tot ? s / tot : 0) / h ** .8 - 2.2 * sx * sy / (w * h) - .02 * Math.abs(y); if (v > R.v) R = { v, x: x + w / 2, y: y + h / 2, h }; } }
+  return R;
+}
+function suavizar(p) { // recorrido sin temblor: mediana corta y promedio suave; si la toma cambia de golpe, corta
+  if (!p.length) return null; const med = a => [...a].sort((x, y) => x - y)[a.length >> 1], tr = []; let g = [p[0]]; for (let i = 1; i < p.length; i++) { if (Math.abs(p[i].x - p[i - 1].x) > .16) { tr.push(g); g = []; } g.push(p[i]); } tr.push(g);
+  return tr.filter((q, i) => q.length > 1 || tr.length === 1).flatMap((q, z) => { const m = q.map((k, i) => { const v = q.slice(Math.max(0, i - 1), i + 2); return { t: k.t, x: med(v.map(u => u.x)), y: med(v.map(u => u.y)), w: k.w }; }), pr = (c, t, s) => { let a = 0, b = 0; for (const k of m) { const u = Math.exp(-((k.t - t) ** 2) / (2 * s * s)); a += u * k[c]; b += u; } return a / b; }; return m.map((k, i) => ({ t: k.t, x: pr('x', k.t, .55), y: pr('y', k.t, .7), w: pr('w', k.t, 2.5), corte: !i && z > 0 })); });
+}
+function sigueEn(t) { let i = 0; while (i < sigue.length - 1 && sigue[i + 1].t <= t) i++; const a = sigue[i], b = sigue[i + 1]; if (!b || b.corte || t <= a.t) return a; const u = sel((t - a.t) / (b.t - a.t), 0, 1); return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, w: a.w + (b.w - a.w) * u }; }
+function boca(a, b, k, cw, ch) { // cuánto se movió la boca entre dos cuadros casi seguidos, descontando el movimiento de la cabeza
+  const dif = (x, y, w, h) => { let q = 0, m = 0; for (let j = Math.max(0, y - h / 2 | 0); j < Math.min(ch, y + h / 2); j++) for (let i = Math.max(0, x - w / 2 | 0); i < Math.min(cw, x + w / 2); i++) { const z = 4 * (j * cw + i); q += Math.abs(a[z + 1] - b[z + 1]); m++; } return m ? q / m : 0; }, w = k.w * cw;
+  return Math.max(0, dif(k.bx * cw, k.by * ch, w * .5, w * .4) - .85 * dif(k.x * cw, k.y * ch - w * .3, w * .6, w * .35)); }
+function quienHabla(P) { // con dos o tres personas, muestra a la que está moviendo la boca; no cambia por menos de dos segundos
+  if (P.length < 2) return null; const m = caras.map(({ t, f }) => ({ t, p: P.map(q => f.filter(k => Math.hypot(k.x - q.x, k.y - q.y) < .16).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0]) }));
+  const nivel = P.map((_, i) => { const v = m.map(k => k.p[i] && k.p[i].hab).filter(k => k !== undefined).sort((a, b) => a - b); return v[v.length >> 1] || 0; }), base = Math.max(.6, nivel.reduce((a, b) => a + b, 0) / P.length), val = (i, t) => { let q = 0, n = 0; for (const k of m) { const c = k.p[i]; if (!c || c.hab === undefined || Math.abs(k.t - t) > 1.3) continue; const u = 1 - Math.abs(k.t - t) / 1.6; q += u * Math.min(c.hab, 5 * base); n += u; } return n ? q / n : 0; };
+  let quien = P.map((_, i) => m.reduce((a, k) => a + val(i, k.t), 0)).reduce((b, v, i, a) => v > a[b] ? i : b, 0), desde = -9; const out = [];
+  for (const k of m) { const v = P.map((_, i) => val(i, k.t)), otro = v.reduce((b, x, i) => x > v[b] ? i : b, 0); if (otro !== quien && v[otro] > 1.45 * v[quien] + .3 && k.t - desde > 2) { quien = otro; desde = k.t; } if (k.p[quien]) out.push({ t: k.t, x: k.p[quien].x, y: k.p[quien].y, w: k.p[quien].w }); }
+  return out.length > 2 ? out : null;
+}
+function elegirRostro() { // sin recuadro de cámara: la persona que habla, o la que usted escoja
+  const n = $('quien').value, P = n === 'auto' ? personas : personas.slice(Math.min(+n, personas.length - 1)).slice(0, 1), habla = personas.length > 1 && (P.length > 1 ? quienHabla(P) : P.length ? caras.map(({ t, f }) => { const q = f.filter(k => Math.hypot(k.x - P[0].x, k.y - P[0].y) < .16)[0]; return q && { t, x: q.x, y: q.y, w: q.w }; }).filter(Boolean) : null);
+  if (habla && habla.length > 2) { sigue = suavizar(habla); return; }
+  const c = caras.filter(k => k.f.length && ruta).map(({ t, f }) => { const a = camara(ruta, t), q = f.reduce((m, z) => Math.abs(z.x - a.x) + Math.abs(z.y - a.y) < Math.abs(m.x - a.x) + Math.abs(m.y - a.y) ? z : m); return Math.abs(q.x - a.x) < .25 ? { t, ...q } : null; }).filter(Boolean); sigue = c.length > 2 ? suavizar(c) : null;
+}
+$('quien').onchange = () => { if (caras && !ventana) elegirRostro(); };
+async function buscarRostro(v, d, mio, irA) {
+  const gr = []; for (const { f } of caras) for (const k of f) { const q = gr.find(z => Math.hypot(z.x - k.x, z.y - k.y) < .13); if (q) { q.n++; q.x += (k.x - q.x) / q.n; q.y += (k.y - q.y) / q.n; q.w += (k.w - q.w) / q.n; } else gr.push({ ...k, n: 1 }); }
+  const ver = c => new Promise(r => { d.onResults(q => r(q.detections.map(k => ({ x: k.boundingBox.xCenter, y: k.boundingBox.yCenter, w: k.boundingBox.width })))); d.send({ image: c }).catch(() => r([])); }), cand = []; gr.sort((a, b) => b.n - a.n);
+  const probar = l => l.forEach(k => { const q = hallarVentana(huella, k); if (q && q.v > .8) cand.push(q); }); probar(gr.filter(k => k.n >= Math.max(2, caras.length * .1)).slice(0, 4));
+  if (!cand.some(q => q.v > .9)) { // la cámara de la esquina es pequeña: mira cada esquina ampliada
+    const c = document.createElement('canvas'); c.width = 640; c.height = 400; const x = c.getContext('2d'), P = .45, Q = P * v.videoWidth * 400 / 640 / v.videoHeight, es = [[0, 0], [1 - P, 0], [0, 1 - Q], [1 - P, 1 - Q]].map(([a, b]) => ({ a, b, h: [] }));
+    for (let i = 0; i < 6; i++) { if (fileRef !== mio) return; await irA(dur * (i + .5) / 6); for (const e of es) { x.drawImage(v, e.a * v.videoWidth, e.b * v.videoHeight, P * v.videoWidth, Q * v.videoHeight, 0, 0, 640, 400); const f = await ver(c); if (f.length) { const k = f.reduce((m, z) => z.w > m.w ? z : m); e.h.push({ x: e.a + k.x * P, y: e.b + k.y * Q, w: k.w * P }); } } }
+    const md = a => a.sort((p, z) => p - z)[a.length >> 1]; probar(es.filter(e => e.h.length > 1).map(e => ({ x: md(e.h.map(k => k.x)), y: md(e.h.map(k => k.y)), w: md(e.h.map(k => k.w)) })));
+  }
+  if (!cand.length) { // no se le ve la cara (mira hacia abajo): un recuadro 16:9 pegado a una esquina, con más movimiento adentro que afuera
+    const { cw, ch, mo, n } = huella, mov = (a, b, c, d) => { let q = 0, m = 0; for (let y = b * ch | 0; y < d * ch; y += 3) for (let x = a * cw | 0; x < c * cw; x += 3) { q += mo[y * cw + x]; m++; } return q / m / n; }, todo = mov(0, 0, 1, 1);
+    for (const [x, y] of [[.86, .15], [.14, .15], [.14, .85], [.86, .85]]) { const q = hallarVentana(huella, { x, y, w: .045 }, true); if (q && q.v > .85 && mov(q.x, q.y, q.x + q.w, q.y + q.h) > 1.6 * todo) cand.push(q); }
+  }
+  ventana = cand.sort((a, b) => b.v - a.v)[0] || null;
+  if (!ventana) { personas = gr.filter(k => k.n >= caras.length * .4).slice(0, 3).sort((a, b) => a.x - b.x); return elegirRostro(); }
+  subirLuz = 1; const V = ventana, z = hallarZona(huella, V, W / (H - COSTURA)); $('zonaX').value = Math.round(z.x * 100); $('zonaY').value = Math.round(z.y * 100); $('zonaZ').value = Math.round(100 / z.h);
+  const c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * V.h * v.videoHeight / (V.w * v.videoWidth)); const x = c.getContext('2d'), pts = [], paso = Math.max(.25, dur / 160); let a = null;
+  for (let t = .05; t < dur - .05; t += paso) { if (fileRef !== mio) return; await irA(t); x.drawImage(v, V.x * v.videoWidth, V.y * v.videoHeight, V.w * v.videoWidth, V.h * v.videoHeight, 0, 0, c.width, c.height);
+    const f = await ver(c); if (!f.length) continue;
+    const k = f.reduce((m, q) => { const p = u => Math.sqrt(u.w) - (a ? .9 * Math.hypot(u.x - a.x, u.y - a.y) : 0); return p(q) > p(m) ? q : m; }); a = k; pts.push({ t, x: V.x + k.x * V.w, y: V.y + k.y * V.h, w: k.w * V.w }); }
+  sigue = pts.length > 2 ? suavizar(pts) : null;
+}
+function geoCara(s, vw, vh, w, h, c, q, mv) { // tamaño y posición para que la cara quede grande y centrada, sin salirse del recuadro de la cámara
+  const b = .012, V = ventana ? { x: ventana.x + b * ventana.w, y: ventana.y + b * ventana.h, w: ventana.w * (1 - 2 * b), h: ventana.h * (1 - 2 * b) } : { x: 0, y: 0, w: 1, h: 1 };
+  const k0 = Math.max(w / (V.w * vw), h / (V.h * vh)), k = (c ? sel((s.cerca ? 1.3 : 1) * q * w / (c.w * vw), k0, k0 * 2.4) : k0) * mv.z, dw = vw * k, dh = vh * k, cx = c ? c.x : V.x + V.w * (s.seguir ? .5 : s.pan), cy = c ? c.y : V.y + V.h * .45;
+  return { dw, dh, ox: sel(w / 2 - cx * dw + mv.x, w - (V.x + V.w) * dw, -V.x * dw), oy: sel(h * .44 - cy * dh + mv.y, h - (V.y + V.h) * dh, -V.y * dh) }; }
+let bajaDe = null, baja = false;
+function caraBaja(s) { // la cámara está cortada abajo y la cara cae donde van los subtítulos: van debajo del titular
+  if (!sigue || !s.seguir || !vid.videoWidth) return false; if (bajaDe === sigue) return baja; bajaDe = sigue; const y = sigue.map(c => { const o = geoCara(s, vid.videoWidth, vid.videoHeight, W, H, c, .4, { z: 1, x: 0, y: 0 }); return o.oy + c.y * o.dh + c.w * o.dw * .75; }).sort((a, b) => a - b); return baja = y[y.length >> 1] > 1330; }
+function tomaCara(im, s, R, t, mv, q) {
+  const [x, y, w, h] = R, c = s.seguir && sigue ? sigueEn(t) : null, { dw, dh, ox, oy } = geoCara(s, im.width, im.height, w, h, c, q, mv);
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(im, x + ox, y + oy, dw, dh); vineta(s, x, y, w, h); g.restore(); if (c) cara = { x: x + ox + c.x * dw, y: y + oy + c.y * dh, w: c.w * dw, nx: c.x, ny: c.y };
+}
+function tomaPantalla(im, s, R) { // la pantalla del creador (o la escena completa si no hay recuadro de cámara)
+  const [x, y, w, h] = R, vw = im.width, vh = im.height, k = Math.max(w / vw, h / vh) * (ventana ? s.zonaZ : 1), dw = vw * k, dh = vh * k, ox = sel(w / 2 - (ventana ? s.zonaX : .5) * dw, w - dw, 0), oy = sel(h / 2 - (ventana ? s.zonaY : .5) * dh, h - dh, 0);
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(im, x + ox, y + oy, dw, dh); g.restore();
+}
+
 // ---------- caras: el encuadre sigue a la persona principal
 const FD = 'https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/';
 let detector = null, caras = null, ruta = null, rutaB = null, luz = 0, subirLuz = 1, segs = [], juicio = null, liveMeta = null;
@@ -759,21 +855,22 @@ async function cargarDetector() {
   const d = new FaceDetection({ locateFile: f => FD + f }); d.setOptions({ model: 'full', selfieMode: false, minDetectionConfidence: 0.5 }); await d.initialize(); return detector = d;
 }
 async function buscarCaras() { // mira 2 cuadros por segundo en una copia oculta del video
-  const mio = fileRef; caras = null; ruta = rutaB = null; luz = 0; subirLuz = 1;
+  const mio = fileRef; caras = null; ruta = rutaB = ventana = sigue = null; personas = []; $('quien').value = 'auto'; luz = 0; subirLuz = 1;
   const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = vid.src; await new Promise((r, x) => { v.onloadeddata = r; v.onerror = x; });
   const c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * v.videoHeight / v.videoWidth); const x = c.getContext('2d', { willReadFrequently: true });
   let d = null; try { d = await cargarDetector(); } catch (e) { }
-  const paso = Math.max(0.5, dur / 100), out = [], piel = []; let l = 0;
+  const paso = Math.max(0.5, dur / 100), out = [], piel = []; let l = 0; const hu = nuevaHuella(c.width, c.height), irA = t => Promise.race([new Promise(r => { v.onseeked = r; v.currentTime = t; }), new Promise(r => setTimeout(r, 2500))]);
   for (let t = 0.05; t < dur - 0.05; t += paso) {
-    if (fileRef !== mio) return; await Promise.race([new Promise(r => { v.onseeked = r; v.currentTime = t; }), new Promise(r => setTimeout(r, 2500))]);
-    x.drawImage(v, 0, 0, c.width, c.height); const px = x.getImageData(0, 0, c.width, c.height).data; let q = 0, m = 0; for (let i = 0; i < px.length; i += 404) { q += 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2]; m++; } l += q / m;
-    let f = []; if (d) { f = await new Promise(r => { d.onResults(z => r(z.detections.map(k => ({ x: k.boundingBox.xCenter, y: k.boundingBox.yCenter, w: k.boundingBox.width })))); d.send({ image: c }).catch(() => r([])); }); }
-    f = f.filter(k => k.w > 0.025); out.push({ t, f });
+    if (fileRef !== mio) return; await irA(t);
+    x.drawImage(v, 0, 0, c.width, c.height); const px = x.getImageData(0, 0, c.width, c.height).data; sumarHuella(hu, px); let q = 0, m = 0; for (let i = 0; i < px.length; i += 404) { q += 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2]; m++; } l += q / m;
+    let f = []; if (d) { f = await new Promise(r => { d.onResults(z => r(z.detections.map(k => { const b = k.boundingBox, l = k.landmarks && k.landmarks[3]; return { x: b.xCenter, y: b.yCenter, w: b.width, bx: l ? l.x : b.xCenter, by: l ? l.y : b.yCenter + b.height * .28 }; }))); d.send({ image: c }).catch(() => r([])); }); }
+    f = f.filter(k => k.w > 0.025); if (f.length > 1 && t + .1 < dur) { await irA(t + .1); x.drawImage(v, 0, 0, c.width, c.height); const p2 = x.getImageData(0, 0, c.width, c.height).data; f.forEach(k => { k.hab = boca(px, p2, k, c.width, c.height); }); } out.push({ t, f });
     if (f.length) { const k = f.reduce((a, b) => b.w > a.w ? b : a), X = Math.max(0, (k.x - k.w / 3) * c.width) | 0, Y = Math.max(0, k.y * c.height - k.w * c.width / 3) | 0, D = Math.max(4, k.w * c.width * 0.66) | 0, q2 = x.getImageData(X, Y, D, D).data; let u = 0, n = 0; for (let i = 0; i < q2.length; i += 16) { u += 0.3 * q2[i] + 0.59 * q2[i + 1] + 0.11 * q2[i + 2]; n++; } piel.push(u / n); }
   }
-  v.removeAttribute('src'); v.load(); if (fileRef !== mio) return;
+  if (fileRef !== mio) return;
   luz = l / Math.max(1, out.length); const cara = piel.sort((a, b) => a - b)[piel.length >> 1]; // se aclara según la cara, para no quemarla
-  subirLuz = luz > 60 ? 1 : cara ? Math.max(1, Math.min(1.4, 92 / cara)) : 1.2; if (d) { caras = out; trazarRuta(); }
+  subirLuz = luz > 60 ? 1 : cara ? Math.max(1, Math.min(1.4, 92 / cara)) : 1.2; if (d) { caras = out; trazarRuta(); huella = hu; try { await buscarRostro(v, d, mio, irA); } catch (e) { console.warn('rostro', e); } }
+  v.removeAttribute('src'); v.load(); if (fileRef === mio) { updRows(); minis(); }
 }
 function trazarRuta() { // elige a quién mostrar en todo el clip y arma planos quietos: solo corta cuando hace falta
   ruta = rutaB = null; const con = caras.filter(k => k.f.length); if (con.length < Math.max(3, caras.length * 0.15)) return;
@@ -799,9 +896,9 @@ function armarPlanos(pts, cf) {
 function camara(ruta, t) { let i = ruta.length - 1; while (i > 0 && ruta[i].t > t) i--; const b = ruta[i], a = ruta[i - 1]; if (!a) return b;
   const dx = Math.abs(b.x - a.x), T = dx > 0.2 ? 0 : 0.5, u = T ? Math.min(1, (t - b.t) / T) : 1, e = u * u * (3 - 2 * u); return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, w: a.w + (b.w - a.w) * e }; }
 function mejorEncuadre(base = 'noticia') { // recorte vertical si manda una cara; video completo si hay dos lejos o ninguna
-  const en = (caras || []).filter(k => k.t >= trimA() - 0.3 && k.t <= trimB() + 0.3); if (!en.length) return base; const n = en.length, cf = (base === 'cuadro' ? MARCO[2] : W) / ((base === 'cuadro' ? MARCO[3] : base === 'ancho' ? ANCHO[3] : base === 'hoja' ? HOJA[3] : base === 'full' ? H : H - 400) * vid.videoWidth / vid.videoHeight);
+  const en = (caras || []).filter(k => k.t >= trimA() - 0.3 && k.t <= trimB() + 0.3); if (!en.length) return base; const n = en.length, cf = (base === 'cuadro' ? MARCO[2] : W) / ((base === 'cuadro' ? MARCO[3] : base === 'ancho' ? ANCHO[3] : base === 'hoja' ? HOJA[3] : base === 'full' || base === 'rostro' ? H : H - 400) * vid.videoWidth / vid.videoHeight);
   const dos = en.filter(({ f }) => { if (f.length < 2) return false; const [a, b] = [...f].sort((p, q) => q.w - p.w); return b.w > a.w * 0.25 && Math.abs(a.x - b.x) + (a.w + b.w) / 2 > cf; }).length / n;
-  return base === 'clasico' || base === 'split' ? base : !ruta || en.filter(k => k.f.length).length / n < 0.35 || dos > 0.25 ? 'clasico' : base;
+  return base === 'clasico' || base === 'split' || base === 'pantalla' || base === 'rostro' && ventana ? base : !ruta || en.filter(k => k.f.length).length / n < 0.35 || dos > 0.25 ? 'clasico' : base;
 }
 $('pan').addEventListener('input', () => { $('seguir').checked = false; });
 
@@ -818,7 +915,7 @@ function predecir(titular, dur, fecha, formato, caja, nc, cm) {
   let k = 0; modelo.tramos.forEach((q, i) => { if (p >= q[0]) k = i; }); return { x: Math.exp(modelo.pendiente * p), top: modelo.tramos[k][1] };
 }
 function prediccion() { // con lo que hay puesto ahora en el editor
-  const l = $('layout').value, en = (caras || []).filter(k => k.f.length), k = en[0], fmt = { cuadro: 'cuadrado', ancho: 'cuadrado', clasico: 'ancho', split: 'dividido', doble: 'dividido' }[l] || 'lleno';
+  const l = $('layout').value, en = (caras || []).filter(k => k.f.length), k = en[0], fmt = { cuadro: 'cuadrado', ancho: 'cuadrado', clasico: 'ancho', split: 'dividido', doble: 'dividido', pantalla: 'dividido' }[l] || 'lleno';
   return predecir(tit(), trimB() - trimA(), new Date(), fmt, /noticia|blanco|caja|negra/.test($('hookStyle').value) ? 1 : 0, k ? k.f.length : 0, k ? Math.min(0.6, Math.max(...k.f.map(q => q.w)) * (l === 'clasico' ? 1 : 1.6)) : 0);
 }
 
@@ -1030,7 +1127,7 @@ $('liveLoad').onclick = async () => {
 };
 function pintarLista() { // separada por streamer; lo ya descargado queda al final
   const nota = c => +(((c.note || '').match(/Nota (\d+)\/100/) || [])[1] || 0), listo = c => !!hechos[c.name], hoy = Object.values(hechos).filter(t => new Date(t).toDateString() === new Date().toDateString()).length;
-  $('liveHoy').textContent = `Hoy ha descargado ${hoy} de 30.`; const box = $('liveCanales'); box.style.display = ''; box.innerHTML = '';
+  $('liveHoy').textContent = `Hoy ha descargado ${hoy} de 32.`; const box = $('liveCanales'); box.style.display = ''; box.innerHTML = '';
   for (const k of ['', ...Object.keys(CANALES)]) { const n = liveClips.filter(c => (!k || canalDe(c.name) === k) && !listo(c)).length; if (k && !n && !liveClips.some(c => canalDe(c.name) === k)) continue; const b = document.createElement('button'); b.textContent = `${k ? CANALES[k][0] : 'Todos'} ${n}`; b.className = liveCanal === k ? 'sel' : ''; b.onclick = () => { liveCanal = k; pintarLista(); }; box.append(b); }
   const L = liveClips.filter(c => !liveCanal || canalDe(c.name) === liveCanal), mejores = new Set(L.filter(c => !listo(c) && Date.now() - c.t < 36 * 3600e3 && nota(c) >= 65 && !/^👀/.test(c.note)).sort((a, b) => nota(b) - nota(a)).slice(0, 3).map(c => c.id));
   L.sort((a, b) => listo(a) - listo(b) || mejores.has(b.id) - mejores.has(a.id) || (mejores.has(a.id) ? nota(b) - nota(a) : b.t - a.t)); $('liveList').innerHTML = '';
