@@ -1,11 +1,11 @@
 {
- "actualizado": "2026-12-28T22:35+00:00",
+ "actualizado": "2026-12-29T20:04+00:00",
  "cuenta": "giga_clips_",
  "resumen": {
   "videos": 80,
-  "vistas_totales": 208925,
-  "mediana_vistas": 661,
-  "videos_10k": 5,
+  "vistas_totales": 114206,
+  "mediana_vistas": 590,
+  "videos_10k": 3,
   "ganancia_estimada_usd": 0
  },
  "diario": [
@@ -43,14 +43,179 @@
    "dia": "2026-12-28",
    "vistas_totales": 208925,
    "videos": 80
+  },
+  {
+   "dia": "2026-12-29",
+   "vistas_totales": 114206,
+   "videos": 80
   }
  ],
  "videos": [
   {
+   "id": "7724349020650474760",
+   "url": "https://www.tiktok.com/@giga_clips_/video/7724349020650474760",
+   "texto": "#kickclips #viral #kick #westcol #fyp",
+   "vistas": 18,
+   "likes": 0,
+   "comentarios": 0,
+   "compartidos": 0,
+   "engagement_pct": 0.0,
+   "publicado": "2026-12-28T19:55-05:00",
+   "hora": 19,
+   "duracion": 14,
+   "receta": "",
+   "subtitulos": "",
+   "zoom": "",
+   "gradacion": "",
+   "campana": "",
+   "retencion_media_s": null,
+   "visto_completo_pct": null
+  },
+  {
+   "id": "7724344588323835144",
+   "url": "https://www.tiktok.com/@giga_clips_/video/7724344588323835144",
+   "texto": "#kickclips #viral #kick #westcol",
+   "vistas": 4,
+   "likes": 0,
+   "comentarios": 0,
+   "compartidos": 0,
+   "engagement_pct": 0.0,
+   "publicado": "2026-12-28T19:30-05:00",
+   "hora": 19,
+   "duracion": 17,
+   "receta": "",
+   "subtitulos": "",
+   "zoom": "",
+   "gradacion": "",
+   "campana": "",
+   "retencion_media_s": null,
+   "visto_completo_pct": null
+  },
+  {
+   "id": "7724355189087423751",
+   "url": "https://www.tiktok.com/@giga_clips_/video/7724355189087423751",
+   "texto": "#kickclips #viral #kick #fyp #lonchedehuevito",
+   "vistas": 9,
+   "likes": 0,
+   "comentarios": 0,
+   "compartidos": 0,
+   "engagement_pct": 0.0,
+   "publicado": "2026-12-28T19:25-05:00",
+   "hora": 19,
+   "duracion": 7,
+   "receta": "",
+   "subtitulos": "",
+   "zoom": "",
+   "gradacion": "",
+   "campana": "",
+   "retencion_media_s": null,
+   "visto_completo_pct": null
+  },
+  {
+   "id": "7724346856775355656",
+   "url": "https://www.tiktok.com/@giga_clips_/video/7724346856775355656",
+   "texto": "REVUELTO KID MANSORY #kickclips #viral #kick #westcol",
+   "vistas": 5,
+   "likes": 0,
+   "comentarios": 0,
+   "compartidos": 0,
+   "engagement_pct": 0.0,
+   "publicado": "2026-12-28T18:50-05:00",
+   "hora": 18,
+   "duracion": 14,
+   "receta": "",
+   "subtitulos": "",
+   "zoom": "",
+   "gradacion": "",
+   "campana": "",
+   "retencion_media_s": null,
+   "visto_completo_pct": null
+  },
+  {
+   "id": "7724357164453694738",
+   "url": "https://www.tiktok.com/@giga_clips_/video/7724357164453694738",
+   "texto": "#kickclips #viral #kick #fyp",
+   "vistas": 69,
+   "likes": 2,
+   "comentarios": 0,
+   "compartidos": 0,
+   "engagement_pct": 2.9,
+   "publicado": "2026-12-28T18:45-05:00",
+   "hora": 18,
+   "duracion": 8,
+   "receta": "",
+   "subtitulos": "",
+   "zoom": "",
+   "gradacion": "",
+   "campana": "",
+   "retencion_media_s": null,
+   "visto_completo_pct": null
+  },
+  {
+   "id": "7724352494259784978",
+   "url": "https://www.tiktok.com/@giga_clips_/video/7724352494259784978",
+   "texto": "REY DE LA CITY #kickclips #viral #kick #fyp",
+   "vistas": 43,
+   "likes": 1,
+   "comentarios": 0,
+   "compartidos": 0,
+   "engagement_pct": 2.33,
+   "publicado": "2026-12-28T18:10-05:00",
+   "hora": 18,
+   "duracion": 17,
+   "receta": "",
+   "subtitulos": "",
+   "zoom": "",
+   "gradacion": "",
+   "campana": "",
+   "retencion_media_s": null,
+   "visto_completo_pct": null
+  },
+  {
+   "id": "7724494342546640146",
+   "url": "https://www.tiktok.com/@giga_clips_/video/7724494342546640146",
+   "texto": "Que raro este tipo #westcol #fyp #kickclips #viral #kick ",
+   "vistas": 76,
+   "likes": 11,
+   "comentarios": 0,
+   "compartidos": 6,
+   "engagement_pct": 22.37,
+   "publicado": "2026-12-28T18:03-05:00",
+   "hora": 18,
+   "duracion": 16,
+   "receta": "",
+   "subtitulos": "",
+   "zoom": "",
+   "gradacion": "",
+   "campana": "",
+   "retencion_media_s": null,
+   "visto_completo_pct": null
+  },
+  {
+   "id": "7724345814654504210",
+   "url": "https://www.tiktok.com/@giga_clips_/video/7724345814654504210",
+   "texto": "mi comportamiento #kickclips #viral #kick #westcol",
+   "vistas": 1,
+   "likes": 0,
+   "comentarios": 0,
+   "compartidos": 0,
+   "engagement_pct": 0.0,
+   "publicado": "2026-12-28T17:45-05:00",
+   "hora": 17,
+   "duracion": 14,
+   "receta": "",
+   "subtitulos": "",
+   "zoom": "",
+   "gradacion": "",
+   "campana": "",
+   "retencion_media_s": null,
+   "visto_completo_pct": null
+  },
+  {
    "id": "7724356408338140424",
    "url": "https://www.tiktok.com/@giga_clips_/video/7724356408338140424",
    "texto": "Q LE PASA ULTIMAMENTE #kickclips #viral #kick #fyp #lonchedehuevito",
-   "vistas": 1,
+   "vistas": 4,
    "likes": 0,
    "comentarios": 0,
    "compartidos": 0,
@@ -110,11 +275,11 @@
    "id": "7724377931593583879",
    "url": "https://www.tiktok.com/@giga_clips_/video/7724377931593583879",
    "texto": "EL MEJOR CLIP DE AÑO jajaajaja  #kickclips #fyp #viral #kick #westcol",
-   "vistas": 106,
-   "likes": 7,
+   "vistas": 660,
+   "likes": 22,
    "comentarios": 0,
-   "compartidos": 0,
-   "engagement_pct": 6.6,
+   "compartidos": 1,
+   "engagement_pct": 3.48,
    "publicado": "2026-12-28T10:31-05:00",
    "hora": 10,
    "duracion": 65,
@@ -150,11 +315,11 @@
    "id": "7724069599301356818",
    "url": "https://www.tiktok.com/@giga_clips_/video/7724069599301356818",
    "texto": "#kickclips #fyp #viral #lonchedehuevito #willito",
-   "vistas": 558,
+   "vistas": 562,
    "likes": 29,
    "comentarios": 0,
    "compartidos": 0,
-   "engagement_pct": 5.2,
+   "engagement_pct": 5.16,
    "publicado": "2026-12-27T14:35-05:00",
    "hora": 14,
    "duracion": 11,
@@ -210,11 +375,11 @@
    "id": "7723825151699111175",
    "url": "https://www.tiktok.com/@giga_clips_/video/7723825151699111175",
    "texto": "#kickclips #viral #fyp",
-   "vistas": 311,
+   "vistas": 312,
    "likes": 7,
    "comentarios": 0,
    "compartidos": 0,
-   "engagement_pct": 2.25,
+   "engagement_pct": 2.24,
    "publicado": "2026-12-26T22:46-05:00",
    "hora": 22,
    "duracion": 9,
@@ -370,11 +535,11 @@
    "id": "7722696209286122770",
    "url": "https://www.tiktok.com/@giga_clips_/video/7722696209286122770",
    "texto": "#anuel #luar #westcol#kickclips",
-   "vistas": 545,
+   "vistas": 546,
    "likes": 22,
    "comentarios": 0,
    "compartidos": 0,
-   "engagement_pct": 4.04,
+   "engagement_pct": 4.03,
    "publicado": "2026-12-23T21:46-05:00",
    "hora": 21,
    "duracion": 11,
@@ -430,11 +595,11 @@
    "id": "7722251715122122004",
    "url": "https://www.tiktok.com/@giga_clips_/video/7722251715122122004",
    "texto": "#fyp #viral #kickclips #westcol",
-   "vistas": 513,
+   "vistas": 515,
    "likes": 20,
    "comentarios": 0,
    "compartidos": 7,
-   "engagement_pct": 5.26,
+   "engagement_pct": 5.24,
    "publicado": "2026-12-22T17:00-05:00",
    "hora": 17,
    "duracion": 22,
@@ -610,11 +775,11 @@
    "id": "7720302986190359816",
    "url": "https://www.tiktok.com/@giga_clips_/video/7720302986190359816",
    "texto": "Lonche toys #westcol #kickclips #lonchedehuevito #willito #fyp ",
-   "vistas": 27500,
-   "likes": 3338,
+   "vistas": 27600,
+   "likes": 3349,
    "comentarios": 6,
    "compartidos": 346,
-   "engagement_pct": 13.42,
+   "engagement_pct": 13.41,
    "publicado": "2026-12-17T10:58-05:00",
    "hora": 10,
    "duracion": 70,
@@ -710,11 +875,11 @@
    "id": "7719600249735499016",
    "url": "https://www.tiktok.com/@giga_clips_/video/7719600249735499016",
    "texto": "Pobre Diego jaajajaj #westcol #kickclips #fyp #rrautos #viral ",
-   "vistas": 4603,
+   "vistas": 4646,
    "likes": 131,
    "comentarios": 4,
    "compartidos": 20,
-   "engagement_pct": 3.37,
+   "engagement_pct": 3.34,
    "publicado": "2026-12-15T13:31-05:00",
    "hora": 13,
    "duracion": 73,
@@ -750,7 +915,7 @@
    "id": "7719333733672750354",
    "url": "https://www.tiktok.com/@giga_clips_/video/7719333733672750354",
    "texto": "Se molestó #kick #kickargentina #kickcolombia #mazza #fyp #viral",
-   "vistas": 885,
+   "vistas": 886,
    "likes": 20,
    "comentarios": 0,
    "compartidos": 0,
@@ -770,11 +935,11 @@
    "id": "7719330654151838994",
    "url": "https://www.tiktok.com/@giga_clips_/video/7719330654151838994",
    "texto": "Persona#kick #kickcolombia #katycardona #naimdarrechi",
-   "vistas": 2708,
+   "vistas": 2709,
    "likes": 295,
    "comentarios": 1,
    "compartidos": 1,
-   "engagement_pct": 10.97,
+   "engagement_pct": 10.96,
    "publicado": "2026-12-14T20:05-05:00",
    "hora": 20,
    "duracion": 19,
@@ -1370,7 +1535,7 @@
    "id": "7717096083750489396",
    "url": "https://www.tiktok.com/@giga_clips_/video/7717096083750489396",
    "texto": "#westcol #kick #kickclips #fyp #westcolclips ",
-   "vistas": 738,
+   "vistas": 740,
    "likes": 17,
    "comentarios": 0,
    "compartidos": 0,
@@ -1391,10 +1556,10 @@
    "url": "https://www.tiktok.com/@giga_clips_/video/7717093872349793543",
    "texto": "#westcol #kick #kickclips #fyp ",
    "vistas": 16000,
-   "likes": 951,
+   "likes": 954,
    "comentarios": 3,
    "compartidos": 102,
-   "engagement_pct": 6.6,
+   "engagement_pct": 6.62,
    "publicado": "2026-12-08T19:25-05:00",
    "hora": 19,
    "duracion": 11,
@@ -1485,166 +1650,6 @@
    "campana": "",
    "retencion_media_s": null,
    "visto_completo_pct": null
-  },
-  {
-   "id": "7717042940765392135",
-   "url": "https://www.tiktok.com/@giga_clips_/video/7717042940765392135",
-   "texto": "#westcol #kick #kickclips #fyp ",
-   "vistas": 1995,
-   "likes": 42,
-   "comentarios": 0,
-   "compartidos": 1,
-   "engagement_pct": 2.16,
-   "publicado": "2026-12-08T16:08-05:00",
-   "hora": 16,
-   "duracion": 23,
-   "receta": "",
-   "subtitulos": "",
-   "zoom": "",
-   "gradacion": "",
-   "campana": "",
-   "retencion_media_s": null,
-   "visto_completo_pct": null
-  },
-  {
-   "id": "7717041754809142546",
-   "url": "https://www.tiktok.com/@giga_clips_/video/7717041754809142546",
-   "texto": "#westcol #kick #kickclips #fyp ",
-   "vistas": 21200,
-   "likes": 234,
-   "comentarios": 0,
-   "compartidos": 12,
-   "engagement_pct": 1.16,
-   "publicado": "2026-12-08T16:03-05:00",
-   "hora": 16,
-   "duracion": 11,
-   "receta": "",
-   "subtitulos": "",
-   "zoom": "",
-   "gradacion": "",
-   "campana": "",
-   "retencion_media_s": null,
-   "visto_completo_pct": null
-  },
-  {
-   "id": "7717041257389772039",
-   "url": "https://www.tiktok.com/@giga_clips_/video/7717041257389772039",
-   "texto": "#westcol #kick #kickclips #fyp ",
-   "vistas": 3585,
-   "likes": 53,
-   "comentarios": 0,
-   "compartidos": 1,
-   "engagement_pct": 1.51,
-   "publicado": "2026-12-08T16:01-05:00",
-   "hora": 16,
-   "duracion": 10,
-   "receta": "",
-   "subtitulos": "",
-   "zoom": "",
-   "gradacion": "",
-   "campana": "",
-   "retencion_media_s": null,
-   "visto_completo_pct": null
-  },
-  {
-   "id": "7717040279630499080",
-   "url": "https://www.tiktok.com/@giga_clips_/video/7717040279630499080",
-   "texto": "#westcol #kick #kickclips #fyp ",
-   "vistas": 592,
-   "likes": 9,
-   "comentarios": 0,
-   "compartidos": 0,
-   "engagement_pct": 1.52,
-   "publicado": "2026-12-08T15:57-05:00",
-   "hora": 15,
-   "duracion": 9,
-   "receta": "",
-   "subtitulos": "",
-   "zoom": "",
-   "gradacion": "",
-   "campana": "",
-   "retencion_media_s": null,
-   "visto_completo_pct": null
-  },
-  {
-   "id": "7717039995256704274",
-   "url": "https://www.tiktok.com/@giga_clips_/video/7717039995256704274",
-   "texto": "#westcol #kick #kickclips #fyp ",
-   "vistas": 3421,
-   "likes": 119,
-   "comentarios": 0,
-   "compartidos": 0,
-   "engagement_pct": 3.48,
-   "publicado": "2026-12-08T15:56-05:00",
-   "hora": 15,
-   "duracion": 12,
-   "receta": "",
-   "subtitulos": "",
-   "zoom": "",
-   "gradacion": "",
-   "campana": "",
-   "retencion_media_s": null,
-   "visto_completo_pct": null
-  },
-  {
-   "id": "7716777711326219527",
-   "url": "https://www.tiktok.com/@giga_clips_/video/7716777711326219527",
-   "texto": "Este tipo como juega así 🤣 #westcol #kick #fyp #tomasmazza ",
-   "vistas": 1923,
-   "likes": 62,
-   "comentarios": 1,
-   "compartidos": 0,
-   "engagement_pct": 3.28,
-   "publicado": "2026-12-07T22:58-05:00",
-   "hora": 22,
-   "duracion": 10,
-   "receta": "",
-   "subtitulos": "",
-   "zoom": "",
-   "gradacion": "",
-   "campana": "",
-   "retencion_media_s": null,
-   "visto_completo_pct": null
-  },
-  {
-   "id": "7716776670815915271",
-   "url": "https://www.tiktok.com/@giga_clips_/video/7716776670815915271",
-   "texto": "Golpeo gente 🗣️ #westcol #kick #fyp #tomasmazza ",
-   "vistas": 62000,
-   "likes": 3007,
-   "comentarios": 11,
-   "compartidos": 21,
-   "engagement_pct": 4.9,
-   "publicado": "2026-12-07T22:54-05:00",
-   "hora": 22,
-   "duracion": 20,
-   "receta": "",
-   "subtitulos": "",
-   "zoom": "",
-   "gradacion": "",
-   "campana": "",
-   "retencion_media_s": null,
-   "visto_completo_pct": null
-  },
-  {
-   "id": "7716776032132631815",
-   "url": "https://www.tiktok.com/@giga_clips_/video/7716776032132631815",
-   "texto": "Como juega sin hacer nada 🤣 #westcol #kick #fyp #tomasmazza ",
-   "vistas": 940,
-   "likes": 27,
-   "comentarios": 1,
-   "compartidos": 0,
-   "engagement_pct": 2.98,
-   "publicado": "2026-12-07T22:52-05:00",
-   "hora": 22,
-   "duracion": 31,
-   "receta": "",
-   "subtitulos": "",
-   "zoom": "",
-   "gradacion": "",
-   "campana": "",
-   "retencion_media_s": null,
-   "visto_completo_pct": null
   }
  ],
  "por_hora": [
@@ -1659,24 +1664,14 @@
    "videos": 2
   },
   {
-   "grupo": "15",
-   "mediana_vistas": 1011,
+   "grupo": "16",
+   "mediana_vistas": 752,
    "videos": 4
   },
   {
-   "grupo": "16",
-   "mediana_vistas": 962,
-   "videos": 7
-  },
-  {
-   "grupo": "19",
-   "mediana_vistas": 738,
-   "videos": 15
-  },
-  {
-   "grupo": "17",
-   "mediana_vistas": 699,
-   "videos": 3
+   "grupo": "15",
+   "mediana_vistas": 717,
+   "videos": 2
   },
   {
    "grupo": "20",
@@ -1684,9 +1679,19 @@
    "videos": 7
   },
   {
+   "grupo": "19",
+   "mediana_vistas": 636,
+   "videos": 18
+  },
+  {
+   "grupo": "17",
+   "mediana_vistas": 607,
+   "videos": 4
+  },
+  {
    "grupo": "18",
-   "mediana_vistas": 633,
-   "videos": 9
+   "mediana_vistas": 595,
+   "videos": 13
   },
   {
    "grupo": "21",
@@ -1695,12 +1700,12 @@
   },
   {
    "grupo": "22",
-   "mediana_vistas": 562,
-   "videos": 14
+   "mediana_vistas": 536,
+   "videos": 11
   },
   {
    "grupo": "10",
-   "mediana_vistas": 498,
+   "mediana_vistas": 535,
    "videos": 6
   },
   {
@@ -1724,165 +1729,165 @@
    {
     "url": "https://www.tiktok.com/@colclips___/video/7724077895328468254",
     "title": "#westcol #elbarbas ",
-    "views": 31100,
-    "vph": 1175,
-    "age_h": 26.5
+    "views": 39000,
+    "vph": 813,
+    "age_h": 47.9
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7724107936212978975",
     "title": "#westcol #westcolclips #colombia ",
-    "views": 27600,
-    "vph": 1125,
-    "age_h": 24.5
-   },
-   {
-    "url": "https://www.tiktok.com/@colclips___/video/7724099630492896543",
-    "title": "#westcol #blessd ",
-    "views": 27600,
-    "vph": 1101,
-    "age_h": 25.1
-   },
-   {
-    "url": "https://www.tiktok.com/@colclips___/video/7724098729552121119",
-    "title": "#westcol ",
-    "views": 25700,
-    "vph": 1023,
-    "age_h": 25.1
+    "views": 32300,
+    "vph": 702,
+    "age_h": 46.0
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7724100753865952543",
     "title": "#westcol ",
-    "views": 25300,
-    "vph": 1012,
-    "age_h": 25.0
+    "views": 32300,
+    "vph": 695,
+    "age_h": 46.5
+   },
+   {
+    "url": "https://www.tiktok.com/@colclips___/video/7724099630492896543",
+    "title": "#westcol #blessd ",
+    "views": 32200,
+    "vph": 692,
+    "age_h": 46.5
+   },
+   {
+    "url": "https://www.tiktok.com/@colclips___/video/7724098729552121119",
+    "title": "#westcol ",
+    "views": 28600,
+    "vph": 614,
+    "age_h": 46.6
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7724092247146351902",
     "title": "#westcol #maluma ",
-    "views": 24800,
-    "vph": 971,
-    "age_h": 25.5
+    "views": 26600,
+    "vph": 566,
+    "age_h": 47.0
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7724086793510898975",
     "title": "#westcol #luisacastro ",
-    "views": 21700,
-    "vph": 838,
-    "age_h": 25.9
+    "views": 23300,
+    "vph": 492,
+    "age_h": 47.4
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7724072196787784990",
     "title": "#westcol #cosculluela #kendokaponi ",
-    "views": 15400,
-    "vph": 574,
-    "age_h": 26.8
+    "views": 23000,
+    "vph": 476,
+    "age_h": 48.3
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7724072922918178078",
     "title": "#westcol #cosculluela #kendokaponi ",
-    "views": 10900,
-    "vph": 407,
-    "age_h": 26.8
+    "views": 12500,
+    "vph": 259,
+    "age_h": 48.3
+   },
+   {
+    "url": "https://www.tiktok.com/@colclips___/video/7724104502177041695",
+    "title": "#westcol ",
+    "views": 5824,
+    "vph": 126,
+    "age_h": 46.2
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7724106704329215246",
     "title": "#westcol #westcolclips #colombia ",
-    "views": 4843,
-    "vph": 197,
-    "age_h": 24.6
+    "views": 5566,
+    "vph": 121,
+    "age_h": 46.1
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7724089070401473823",
     "title": "#westcol #westcolclips ",
-    "views": 4821,
-    "vph": 187,
-    "age_h": 25.8
+    "views": 5038,
+    "vph": 107,
+    "age_h": 47.2
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7724084580717759775",
     "title": "#westcol ",
-    "views": 3752,
-    "vph": 144,
-    "age_h": 26.0
-   },
-   {
-    "url": "https://www.tiktok.com/@colclips___/video/7724111760998944031",
-    "title": "#westcol #westcolclips #colombia ",
-    "views": 3093,
-    "vph": 127,
-    "age_h": 24.3
+    "views": 3938,
+    "vph": 83,
+    "age_h": 47.5
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7724075953827089677",
     "title": "#westcol #yovngchimi ",
-    "views": 3272,
-    "vph": 123,
-    "age_h": 26.6
+    "views": 3723,
+    "vph": 77,
+    "age_h": 48.1
    },
    {
-    "url": "https://www.tiktok.com/@colclips___/video/7724157788611529998",
-    "title": "Luar en la W Sound? #westcol #luarlal #westcolclips #qc4454x2612 ",
-    "views": 2501,
-    "vph": 117,
-    "age_h": 21.3
+    "url": "https://www.tiktok.com/@colclips___/video/7724111760998944031",
+    "title": "#westcol #westcolclips #colombia ",
+    "views": 3413,
+    "vph": 75,
+    "age_h": 45.8
    }
   ],
   "hashtags": [
    {
     "hashtag": "#westcol",
-    "peso": 10273
+    "peso": 6604
    },
    {
     "hashtag": "#westcolclips",
-    "peso": 1842
+    "peso": 1123
    },
    {
     "hashtag": "#colombia",
-    "peso": 1533
+    "peso": 948
    },
    {
     "hashtag": "#elbarbas",
-    "peso": 1175
-   },
-   {
-    "hashtag": "#blessd",
-    "peso": 1101
-   },
-   {
-    "hashtag": "#luisacastro",
-    "peso": 1038
+    "peso": 813
    },
    {
     "hashtag": "#cosculluela",
-    "peso": 981
+    "peso": 735
    },
    {
     "hashtag": "#kendokaponi",
-    "peso": 981
+    "peso": 735
+   },
+   {
+    "hashtag": "#blessd",
+    "peso": 692
+   },
+   {
+    "hashtag": "#luisacastro",
+    "peso": 614
    },
    {
     "hashtag": "#maluma",
-    "peso": 971
+    "peso": 566
    },
    {
     "hashtag": "#luarlal",
-    "peso": 370
+    "peso": 220
    },
    {
     "hashtag": "#qc4454x2612",
-    "peso": 275
+    "peso": 156
    },
    {
     "hashtag": "#myketowers",
-    "peso": 172
+    "peso": 109
    },
    {
     "hashtag": "#yovngchimi",
-    "peso": 123
+    "peso": 77
    },
    {
     "hashtag": "#streamfighters",
-    "peso": 72
+    "peso": 42
    }
   ]
  }
