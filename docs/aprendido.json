@@ -1,287 +1,287 @@
 {
- "actualizado": "2026-12-29T20:06+00:00",
- "videos": 1542,
- "explicado": 0.071,
+ "actualizado": "2026-12-30T19:42+00:00",
+ "videos": 1568,
+ "explicado": 0.07,
  "medianas": {
-  "westcol._.clips": 514,
-  "giga_clips_": 740,
-  "wcol_clipss": 2270,
-  "kick_colombia": 1212,
-  "teoclips21": 1217,
-  "senseiclips5": 1063,
+  "colclips___": 7929,
+  "westcol_clips007": 1421,
+  "senseiclips5": 1049,
+  "kick_colombia": 1185,
   "westcol_clips43": 753,
-  "colclips___": 8124,
-  "westcol_clips007": 1421
+  "teoclips21": 1217,
+  "westcol._.clips": 517,
+  "wcol_clipss": 2270,
+  "giga_clips_": 716
  },
  "efectos": {
   "duracion": {
    "más de 60 s": {
-    "x": 1.66,
-    "lo": 1.34,
-    "hi": 2.11,
-    "n": 77
+    "x": 1.67,
+    "lo": 1.35,
+    "hi": 2.12,
+    "n": 81
    },
    "10 a 15 s": {
-    "x": 1.19,
-    "lo": 1.03,
+    "x": 1.18,
+    "lo": 1.02,
     "hi": 1.35,
-    "n": 209
+    "n": 212
    },
    "46 a 60 s": {
     "x": 1.04,
     "lo": 0.89,
     "hi": 1.23,
-    "n": 164
+    "n": 167
    },
    "31 a 45 s": {
-    "x": 1.0,
-    "lo": 0.91,
-    "hi": 1.11,
-    "n": 397
+    "x": 1.01,
+    "lo": 0.93,
+    "hi": 1.12,
+    "n": 406
    },
    "hasta 9 s": {
     "x": 0.92,
-    "lo": 0.78,
-    "hi": 1.09,
+    "lo": 0.76,
+    "hi": 1.11,
     "n": 76
    },
    "22 a 30 s": {
     "x": 0.9,
     "lo": 0.82,
     "hi": 0.98,
-    "n": 367
+    "n": 371
    },
    "16 a 21 s": {
-    "x": 0.86,
-    "lo": 0.76,
-    "hi": 0.99,
-    "n": 252
+    "x": 0.85,
+    "lo": 0.75,
+    "hi": 0.96,
+    "n": 255
    }
   },
   "hora": {
    "mañana (6 a. m. a 12 m.)": {
-    "x": 1.14,
-    "lo": 0.83,
-    "hi": 1.53,
-    "n": 52
-   },
-   "noche (8 p. m. a 12)": {
-    "x": 1.06,
-    "lo": 0.97,
-    "hi": 1.16,
-    "n": 532
+    "x": 1.19,
+    "lo": 0.85,
+    "hi": 1.58,
+    "n": 53
    },
    "madrugada (12 a 6 a. m.)": {
     "x": 1.05,
-    "lo": 0.81,
-    "hi": 1.35,
+    "lo": 0.84,
+    "hi": 1.34,
     "n": 53
    },
-   "tarde (12 a 4 p. m.)": {
-    "x": 0.98,
-    "lo": 0.86,
-    "hi": 1.14,
-    "n": 263
+   "noche (8 p. m. a 12)": {
+    "x": 1.05,
+    "lo": 0.96,
+    "hi": 1.13,
+    "n": 536
    },
    "final de la tarde (4 a 8 p. m.)": {
+    "x": 0.96,
+    "lo": 0.91,
+    "hi": 1.03,
+    "n": 655
+   },
+   "tarde (12 a 4 p. m.)": {
     "x": 0.95,
-    "lo": 0.88,
-    "hi": 1.01,
-    "n": 642
+    "lo": 0.84,
+    "hi": 1.12,
+    "n": 271
    }
   },
   "titulo": {
    "título corto (2 a 4 palabras)": {
-    "x": 1.16,
-    "lo": 0.89,
-    "hi": 1.56,
-    "n": 74
+    "x": 1.19,
+    "lo": 0.93,
+    "hi": 1.55,
+    "n": 75
    },
    "cuenta qué pasó (5 palabras o más)": {
     "x": 1.1,
-    "lo": 0.9,
-    "hi": 1.33,
-    "n": 270
+    "lo": 0.93,
+    "hi": 1.34,
+    "n": 276
    },
    "sin título": {
     "x": 0.97,
     "lo": 0.92,
-    "hi": 1.03,
-    "n": 1183
+    "hi": 1.02,
+    "n": 1202
    },
    "meme (Yo cuando..., Cuando...)": {
-    "x": 0.72,
-    "lo": 0.55,
-    "hi": 0.95,
+    "x": 0.74,
+    "lo": 0.53,
+    "hi": 0.97,
     "n": 15
    }
   },
   "persona": {
    "parensedemanos": {
-    "x": 1.79,
-    "lo": 1.47,
-    "hi": 2.18,
+    "x": 1.84,
+    "lo": 1.51,
+    "hi": 2.22,
     "n": 73
    },
    "lagranjadelborrego": {
-    "x": 1.76,
-    "lo": 1.31,
-    "hi": 2.33,
+    "x": 1.77,
+    "lo": 1.35,
+    "hi": 2.37,
     "n": 37
    },
    "katycardona": {
-    "x": 1.6,
+    "x": 1.56,
     "lo": 1.29,
-    "hi": 1.95,
+    "hi": 1.86,
     "n": 83
    },
    "irl": {
-    "x": 1.18,
-    "lo": 0.87,
-    "hi": 1.75,
+    "x": 1.21,
+    "lo": 0.84,
+    "hi": 1.7,
     "n": 51
    },
-   "elchanty": {
-    "x": 1.17,
-    "lo": 0.96,
-    "hi": 1.37,
-    "n": 204
-   },
-   "naimdarrechi": {
-    "x": 1.16,
-    "lo": 0.93,
-    "hi": 1.43,
-    "n": 21
+   "lonchedehuevito": {
+    "x": 1.21,
+    "lo": 0.83,
+    "hi": 1.69,
+    "n": 34
    },
    "luquitarodriguez": {
-    "x": 1.14,
-    "lo": 0.91,
+    "x": 1.16,
+    "lo": 0.92,
     "hi": 1.4,
     "n": 59
    },
-   "darenramirez": {
-    "x": 1.13,
-    "lo": 0.92,
+   "elchanty": {
+    "x": 1.14,
+    "lo": 0.95,
     "hi": 1.37,
-    "n": 16
+    "n": 203
    },
-   "lonchedehuevito": {
+   "naimdarrechi": {
+    "x": 1.14,
+    "lo": 0.91,
+    "hi": 1.42,
+    "n": 21
+   },
+   "darenramirez": {
     "x": 1.12,
-    "lo": 0.79,
-    "hi": 1.55,
-    "n": 34
+    "lo": 0.91,
+    "hi": 1.36,
+    "n": 16
    },
    "lasapaaaaa": {
     "x": 1.08,
     "lo": 0.91,
-    "hi": 1.31,
+    "hi": 1.27,
     "n": 165
    },
-   "venezuela": {
-    "x": 1.08,
-    "lo": 0.91,
-    "hi": 1.3,
-    "n": 20
-   },
    "willito": {
-    "x": 1.06,
-    "lo": 0.79,
+    "x": 1.08,
+    "lo": 0.77,
     "hi": 1.47,
     "n": 44
    },
+   "tomasmazza": {
+    "x": 1.07,
+    "lo": 0.8,
+    "hi": 1.41,
+    "n": 75
+   },
    "maggiepepev": {
-    "x": 1.06,
+    "x": 1.04,
     "lo": 0.87,
-    "hi": 1.31,
+    "hi": 1.23,
     "n": 17
    },
-   "tomasmazza": {
-    "x": 1.03,
-    "lo": 0.78,
-    "hi": 1.39,
-    "n": 75
+   "venezuela": {
+    "x": 1.01,
+    "lo": 0.83,
+    "hi": 1.25,
+    "n": 20
    },
    "leandroloaiza": {
     "x": 1.0,
-    "lo": 0.83,
-    "hi": 1.27,
+    "lo": 0.82,
+    "hi": 1.26,
     "n": 20
    },
    "dekko": {
-    "x": 0.95,
-    "lo": 0.77,
+    "x": 0.94,
+    "lo": 0.76,
     "hi": 1.17,
     "n": 24
    },
    "mazza": {
-    "x": 0.93,
-    "lo": 0.73,
-    "hi": 1.26,
+    "x": 0.9,
+    "lo": 0.72,
+    "hi": 1.18,
     "n": 21
    },
    "samulx": {
-    "x": 0.91,
-    "lo": 0.75,
-    "hi": 1.07,
+    "x": 0.88,
+    "lo": 0.74,
+    "hi": 1.05,
     "n": 213
    },
-   "wsound": {
-    "x": 0.86,
-    "lo": 0.69,
+   "blessd": {
+    "x": 0.85,
+    "lo": 0.64,
     "hi": 1.17,
+    "n": 25
+   },
+   "wsound": {
+    "x": 0.84,
+    "lo": 0.66,
+    "hi": 1.14,
     "n": 22
+   },
+   "minecraft": {
+    "x": 0.83,
+    "lo": 0.65,
+    "hi": 1.03,
+    "n": 18
    },
    "lapiquiña": {
     "x": 0.8,
     "lo": 0.68,
-    "hi": 0.96,
+    "hi": 0.93,
     "n": 161
    },
-   "minecraft": {
-    "x": 0.8,
-    "lo": 0.64,
-    "hi": 1.0,
-    "n": 18
-   },
-   "blessd": {
-    "x": 0.79,
-    "lo": 0.62,
-    "hi": 1.0,
-    "n": 24
+   "dedsafio": {
+    "x": 0.77,
+    "lo": 0.63,
+    "hi": 0.96,
+    "n": 15
    },
    "reydelacity": {
     "x": 0.76,
-    "lo": 0.63,
-    "hi": 0.92,
+    "lo": 0.64,
+    "hi": 0.94,
     "n": 170
    },
-   "dedsafio": {
-    "x": 0.74,
-    "lo": 0.6,
-    "hi": 0.95,
-    "n": 15
-   },
    "qc3697x2612": {
-    "x": 0.58,
+    "x": 0.6,
     "lo": 0.43,
     "hi": 0.87,
-    "n": 19
+    "n": 21
    }
   }
  },
  "frases": [
-  "sale parensedemanos: ×1.79 vistas (73 videos)",
-  "sale lagranjadelborrego: ×1.76 vistas (37 videos)",
-  "sale qc3697x2612: ×0.58 vistas (19 videos)",
-  "dura más de 60 s: ×1.66 vistas (77 videos)",
-  "sale katycardona: ×1.6 vistas (83 videos)",
-  "título: meme (Yo cuando..., Cuando...): ×0.72 vistas (15 videos)",
-  "sale dedsafio: ×0.74 vistas (15 videos)",
+  "sale parensedemanos: ×1.84 vistas (73 videos)",
+  "sale lagranjadelborrego: ×1.77 vistas (37 videos)",
+  "dura más de 60 s: ×1.67 vistas (81 videos)",
+  "sale qc3697x2612: ×0.6 vistas (21 videos)",
+  "sale katycardona: ×1.56 vistas (83 videos)",
+  "título: meme (Yo cuando..., Cuando...): ×0.74 vistas (15 videos)",
   "sale reydelacity: ×0.76 vistas (170 videos)",
+  "sale dedsafio: ×0.77 vistas (15 videos)",
   "sale lapiquiña: ×0.8 vistas (161 videos)",
-  "dura 10 a 15 s: ×1.19 vistas (209 videos)",
-  "dura 16 a 21 s: ×0.86 vistas (252 videos)",
-  "dura 22 a 30 s: ×0.9 vistas (367 videos)"
+  "dura 10 a 15 s: ×1.18 vistas (212 videos)",
+  "dura 16 a 21 s: ×0.85 vistas (255 videos)",
+  "dura 22 a 30 s: ×0.9 vistas (371 videos)"
  ],
  "plantillas": {
   "cine": {
@@ -300,7 +300,7 @@
    "mediana": null
   },
   "retrato": {
-   "peso": 0.07,
+   "peso": 0.08,
    "clips": 0,
    "mediana": null
   },
@@ -315,9 +315,9 @@
    "mediana": null
   },
   "c_centro": {
-   "peso": 0.08,
-   "clips": 0,
-   "mediana": null
+   "peso": 0.06,
+   "clips": 1,
+   "mediana": 666
   },
   "c_tarjeta": {
    "peso": 0.04,
@@ -345,7 +345,7 @@
    "mediana": null
   },
   "p_caso": {
-   "peso": 0.07,
+   "peso": 0.08,
    "clips": 0,
    "mediana": null
   },
@@ -360,21 +360,21 @@
    "mediana": null
   }
  },
- "clips_medidos": 21,
+ "clips_medidos": 24,
  "ejemplos": [
   "West reacciona a la canción de Fuerza regida X GTA (668 mil, 43 s, 549 veces lo normal de su cuenta)",
-  "Westcol habla de como debe poner límites a quienes se aprovechan (285 mil, 42 s, 268 veces lo normal de su cuenta)",
-  "​Literal la reacción de todo Colombia viendo a Aria Vega recibir su Grammy a Mejor Nueva A (282 mil, 24 s, 265 veces lo normal de su cuenta)",
+  "Westcol habla de como debe poner límites a quienes se aprovechan (285 mil, 42 s, 272 veces lo normal de su cuenta)",
+  "​Literal la reacción de todo Colombia viendo a Aria Vega recibir su Grammy a Mejor Nueva A (282 mil, 24 s, 269 veces lo normal de su cuenta)",
   "GTA VI con Fuerza Regida es otra cosa 🔥✍🏼 (130 mil, 29 s, 107 veces lo normal de su cuenta)",
-  "chanty mostrando su funda ante la ganga (99 mil, 19 s, 93 veces lo normal de su cuenta)",
-  "Chanty y Sami con toda (99 mil, 26 s, 93 veces lo normal de su cuenta)",
-  "chanty lo hace oficial (97 mil, 19 s, 91 veces lo normal de su cuenta)",
-  "Golpeo gente 🗣️ (62 mil, 20 s, 84 veces lo normal de su cuenta)",
-  "westcol explica como estuvo streamfighters5 (68 mil, 31 s, 64 veces lo normal de su cuenta)",
+  "chanty mostrando su funda ante la ganga (99 mil, 19 s, 95 veces lo normal de su cuenta)",
+  "Chanty y Sami con toda (99 mil, 26 s, 95 veces lo normal de su cuenta)",
+  "chanty lo hace oficial (97 mil, 19 s, 93 veces lo normal de su cuenta)",
+  "Golpeo gente 🗣️ (62 mil, 20 s, 87 veces lo normal de su cuenta)",
+  "westcol explica como estuvo streamfighters5 (68 mil, 31 s, 65 veces lo normal de su cuenta)",
   "Samulx sacando su flow (65 mil, 65 s, 53 veces lo normal de su cuenta)",
   "​lo cogieron de ejemplo pero de lo que no se debe hacer en el futbol 😭💀 (53 mil, 47 s, 50 veces lo normal de su cuenta)",
-  "West poniendo la reversa (31 mil, 21 s, 42 veces lo normal de su cuenta)",
-  "chanty le cuenta a westcol que samux le tiene miedo a willito (45 mil, 24 s, 42 veces lo normal de su cuenta)",
+  "West poniendo la reversa (31 mil, 21 s, 44 veces lo normal de su cuenta)",
+  "chanty le cuenta a westcol que samux le tiene miedo a willito (45 mil, 24 s, 43 veces lo normal de su cuenta)",
   "westcol habla de que fue lonche primero que shifu (40 mil, 32 s, 38 veces lo normal de su cuenta)"
  ]
 }
