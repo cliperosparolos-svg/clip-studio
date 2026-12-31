@@ -81,7 +81,7 @@ body.grabando main>div:last-child,body.grabando .stage .row{pointer-events:none;
     <div class="row"><button id="liveLoad">Ver clips nuevos</button><button id="liveCfg">Enlace del Drive</button><button id="avisosBtn">Avisos en el celular</button><a id="liveFolder" class="note" target="_blank" style="display:none">Abrir carpeta en Drive</a></div>
     <div id="avisos" style="display:none;gap:18px;align-items:center;flex-wrap:wrap;margin:14px 0"><div id="avisosQR" style="width:150px;height:150px;border-radius:10px;overflow:hidden;background:#fff"></div>
       <div style="flex:1;min-width:240px"><p class="note" style="margin-top:0">Le llega un aviso cuando alguien prende directo y cada vez que salen clips.</p><p class="note">1. Instale la app gratis <b>ntfy</b> (<a target="_blank" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a> · <a target="_blank" href="https://apps.apple.com/co/app/ntfy/id1625396347">iPhone</a>). No pide cuenta.<br>2. En la app toque <b>+</b> y escriba este nombre: <b id="avisosTema" style="user-select:all"></b><br>En Android también puede escanear el código con la cámara.</p><button id="avisosProbar">Enviar aviso de prueba</button> <span class="note" id="avisosMsg"></span></div></div>
-    <div id="liveCanales" class="secs" style="display:none;flex-wrap:wrap"></div><p class="note" id="liveHoy"></p><div id="liveList" class="note"></div>
+    <div id="liveCanales" class="secs" style="display:none;flex-wrap:wrap"></div><p class="note" id="liveHoy"></p><p class="note" id="livePre" aria-live="polite"></p><div id="liveList" class="note"></div>
     <h2>Descripción para TikTok</h2><textarea id="caption"></textarea><button id="copyCap">Copiar</button>
   </section>
 
@@ -230,13 +230,13 @@ $('file').onclick = e => { e.target.value = ''; };
 $('file').onchange = e => { const f = e.target.files[0]; if (f) load(f); };
 let fileRef = null, tramos = null, tramoAct = -1; const abrePest = k => $('tabs').querySelector(`[data-p=${k}]`).click();
 async function load(f, meta, piezasDe) {
-  if (exporting) return; tramos = piezasDe || null; tramoAct = -1; vid.pause(); pararDir(); setTimeout(() => { const k = canalHoy(), w = $('wm2'); if (k === 'auronplay' && /^kick$/i.test(w.value)) w.value = 'TWITCH'; else if (k !== 'auronplay' && w.value === 'TWITCH') w.value = 'KICK'; }, 0); plan = null; planErr = ''; dur = 0; autoNote('⏳ Abriendo el clip…'); $('dl').style.display = 'none'; $('expInfo').textContent = '';
+  if (exporting) return; if (corta) corta.abort(); tramos = piezasDe || null; tramoAct = -1; vid.pause(); pararDir(); setTimeout(() => { const k = canalHoy(), w = $('wm2'); if (k === 'auronplay' && /^kick$/i.test(w.value)) w.value = 'TWITCH'; else if (k !== 'auronplay' && w.value === 'TWITCH') w.value = 'KICK'; }, 0); plan = null; planErr = ''; dur = 0; autoNote('⏳ Abriendo el clip…'); $('dl').style.display = 'none'; $('expInfo').textContent = '';
   fileRef = f; audioBuf = null; liveMeta = meta || null; juicio = null; segs = []; caras = null; ruta = rutaB = ventana = sigue = null; personas = []; $('quien').value = 'auto'; luz = 0; subirLuz = 1; $('audit').innerHTML = ''; $('seguir').checked = true; $('pan').value = 50; vid.src = URL.createObjectURL(f); words = []; $('subs').value = '';
   const ok = await new Promise(r => { vid.onloadedmetadata = () => r(true); vid.onerror = () => r(false); });
   if (!ok || !vid.videoWidth) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); $('empty').style.display = ''; $('empty').textContent = 'No se pudo leer el video'; return autoNote('❌ Chrome no puede leer este video (suele pasar con MOV o HEVC de iPhone). Conviértelo a MP4 (H.264) y súbelo otra vez.'); }
   $('empty').style.display = 'none';
   dur = vid.duration; $('drop').innerHTML = `${f.name.replace(/[<>&]/g, '')} · ${dur.toFixed(1)} s<br><small>Clic para cambiar</small>`;
-  $('trimA').value = 0; $('trimB').value = 1000; vid.currentTime = 0; updTrim();
+  $('trimA').value = 0; $('trimB').value = 1000; vid.currentTime = 0; updTrim(); if (!document.querySelector('.tpl.sel')) applyTpl(SEC[sec].auto[0]);
   try { // picos de volumen para zooms y sonidos
     const ab = await f.arrayBuffer(); const oc = new OfflineAudioContext(1, 44100, 44100);
     const buf = await oc.decodeAudioData(ab); audioBuf = buf; const d = buf.getChannelData(0), hop = Math.floor(buf.sampleRate / 10), rms = [];
@@ -244,8 +244,7 @@ async function load(f, meta, piezasDe) {
     const thr = [...rms].sort((a, b) => a - b)[Math.floor(rms.length * 0.93)] || 1; peaks = []; let last = -9;
     rms.forEach((v, i) => { const t = i / 10; if (v >= thr && t - last > 2.5) { peaks.push(t); last = t; } });
   } catch (e) { peaks = []; }
-  if (!document.querySelector('.tpl.sel')) applyTpl(SEC[sec].auto[0]);
-  makeCaption();
+  if (fileRef !== f) return; makeCaption();
   if ($('autoOn').checked) autoEdit(); else mirarCaras().then(revisar).catch(() => { });
 }
 function updTrim() { $('tA').textContent = trimA().toFixed(1); $('tB').textContent = trimB().toFixed(1); }
@@ -330,20 +329,22 @@ async function soloAudio() {
   for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
   return new File([v.buffer], 'audio.wav', { type: 'audio/wav' });
 }
+let corta = null; // al abrir otro clip se suelta la transcripción anterior
 async function transcribe() {
   const key = $('key').value.trim(); if (!fileRef || !key) return false;
   try { localStorage.setItem('groqKey', key); } catch (e) { }
-  alertNote('Transcribiendo…'); const fd = new FormData();
-  const mio = fileRef, wav = await soloAudio().catch(() => null);
+  const mio = fileRef, g = await recordar(mio); if (fileRef !== mio) return false; if (g.words) { segs = g.segs; words = g.words.map(w => ({ ...w })); $('subs').value = words.map(w => w.w).join(' '); alertNote(`Listo: ${words.length} palabras. Puedes corregirlas en el cuadro.`); makeCaption(); return true; }
+  alertNote('Transcribiendo…'); const fd = new FormData(); corta = new AbortController(); const aborta = corta.signal;
+  const wav = await soloAudio().catch(() => null);
   fd.append('file', wav || fileRef, wav ? 'audio.wav' : fileRef.name || 'clip.mp4'); fd.append('model', 'whisper-large-v3'); fd.append('language', 'es'); fd.append('prompt', 'AuronPlay, Auron, WestCOL, West, Sami, Tomás Mazza, El Chanty, La Piquiña, Lonche, Willito, Leandro, Karina, Blessd, Kris R, Kick, Medellín, parce, mijo, socio, marica, hermano.'); fd.append('timestamp_granularities[]', 'segment');
   fd.append('response_format', 'verbose_json'); fd.append('timestamp_granularities[]', 'word');
   try {
-    const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
+    const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd, signal: aborta });
     if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 160));
     const j = await r.json(); if (fileRef !== mio) return false; segs = (j.segments || []).filter(x => (x.no_speech_prob || 0) < 0.7 && (x.compression_ratio || 1) < 2.6 && x.text.trim()).map(x => ({ s: x.start, e: x.end, t: x.text.trim(), c: x.avg_logprob || 0 }));
     words = (j.words || []).map(w => ({ w: w.word.trim(), s: w.start, e: w.end })).filter(w => w.w && (!j.segments || segs.some(x => w.s >= x.s - 0.3 && w.s <= x.e + 0.3))); // sin las frases que Whisper inventa en el ruido
-    $('subs').value = words.map(w => w.w).join(' '); alertNote(`Listo: ${words.length} palabras. Puedes corregirlas en el cuadro.`); makeCaption(); return true;
-  } catch (e) { alertNote('No se pudo transcribir: ' + e.message + '. Si el archivo pesa más de 25 MB, recórtalo o escribe el texto a mano.'); return false; }
+    if (words.length) anotarDato(mio, { segs, words: words.map(w => ({ ...w })) }); $('subs').value = words.map(w => w.w).join(' '); alertNote(`Listo: ${words.length} palabras. Puedes corregirlas en el cuadro.`); makeCaption(); return true;
+  } catch (e) { if (fileRef !== mio) return false; alertNote('No se pudo transcribir: ' + e.message + '. Si el archivo pesa más de 25 MB, recórtalo o escribe el texto a mano.'); return false; }
 }
 $('auto').onclick = async () => { if (!fileRef) return alertNote('Primero sube un clip.'); if (!$('key').value.trim()) return alertNote('Pega tu clave de Groq.'); await transcribe(); };
 
@@ -422,7 +423,7 @@ async function autoEditRun() {
     (hasKey && aiError ? '<br>⚠️ La IA no pudo calificar el clip (' + aiError.replace(/[<>&]/g, '') + ').' : '') +
     (hasKey ? '' : '<br>⚠️ Para subtítulos, titular y calificación automáticos, pegue una vez su clave de Groq en Subtítulos y toque «Rehacer edición».'));
 }
-$('autoRedo').onclick = () => { if (!fileRef) return autoNote('Primero sube un clip.'); autoEdit(); };
+$('autoRedo').onclick = () => { if (!fileRef) return autoNote('Primero sube un clip.'); olvidar = true; autoEdit().finally(() => { olvidar = false; }); };
 function alertNote(t) { $('subInfo').textContent = t; }
 $('subs').oninput = () => { // corrige palabras manteniendo tiempos; si cambia la cantidad, reparte en el tiempo
   const toks = $('subs').value.split(/\s+/).filter(Boolean);
@@ -848,18 +849,23 @@ $('quien').onchange = () => { if (tramos) { const q = $('quien').value, z0 = tra
 const ZONAS = ['zonaX', 'zonaY', 'zonaZ'];
 function ponerTramo(t) { let i = tramos.length - 1; while (i > 0 && t < tramos[i].a - .001) i--; if (i !== tramoAct) { tramoAct = i; const e = tramos[i].est; if (e) { ({ ruta, rutaB, ventana, sigue, personas, luz, subirLuz } = e); ZONAS.forEach((k, n) => { $(k).value = e.z[n]; }); } } return tramos[i]; }
 ZONAS.forEach((k, n) => $(k).addEventListener('input', () => { const z = tramos && tramos[tramoAct]; if (z && z.est) z.est.z[n] = $(k).value; }));
+const EST = () => ({ ruta, rutaB, ventana, sigue, personas, luz, subirLuz, caras, z: ZONAS.map(k => $(k).value) });
 async function mirarCaras() {
-  const T = tramos, mio = fileRef; if (!T) return buscarCaras(); T.forEach(z => { z.est = null; }); const E = [], todas = [];
+  const T = tramos, mio = fileRef; if (!T) { const g = await recordar(mio); if (fileRef !== mio) return;
+    if (g.est) { ({ ruta, rutaB, ventana, sigue, personas, luz, subirLuz, caras } = g.est); ZONAS.forEach((k, n) => { $(k).value = g.est.z[n]; }); updRows(); minis(); return; }
+    await buscarCaras(); if (fileRef === mio && caras) anotarDato(mio, { est: EST() }); return; } T.forEach(z => { z.est = null; }); const E = [], todas = [];
   for (let i = 0; i < T.length; i++) { await buscarCaras(T[i].a, T[i].b); if (fileRef !== mio) return; E.push({ ruta, rutaB, ventana, sigue, personas, luz, subirLuz, caras: caras || [], z: ZONAS.map(k => $(k).value) }); todas.push(...(caras || [])); }
   T.forEach((z, i) => { z.est = E[i]; }); tramoAct = -1; ponerTramo(vid.currentTime); caras = todas.length ? todas : null; updRows(); minis();
 }
-async function buscarRostro(v, d, mio, irA, de, hasta) {
+// La cámara de la esquina es pequeña: guarda cada esquina ampliada mientras se lee el clip por primera vez.
+function esquinas(v) { const P = .45, Q = P * v.videoWidth * 400 / 640 / v.videoHeight, L = [[0, 0], [1 - P, 0], [0, 1 - Q], [1 - P, 1 - Q]].map(([a, b]) => ({ a, b, h: [], fotos: [] }));
+  return { P, Q, L, guardar() { for (const e of L) { const c = document.createElement('canvas'); c.width = 640; c.height = 400; c.getContext('2d').drawImage(v.im, e.a * v.videoWidth, e.b * v.videoHeight, P * v.videoWidth, Q * v.videoHeight, 0, 0, 640, 400); e.fotos.push(c); } } }; }
+async function buscarRostro(v, d, mio, irA, de, hasta, esq) {
   const gr = []; for (const { f } of caras) for (const k of f) { const q = gr.find(z => Math.hypot(z.x - k.x, z.y - k.y) < .13); if (q) { q.n++; q.x += (k.x - q.x) / q.n; q.y += (k.y - q.y) / q.n; q.w += (k.w - q.w) / q.n; } else gr.push({ ...k, n: 1 }); }
   const ver = c => new Promise(r => { d.onResults(q => r(q.detections.map(k => ({ x: k.boundingBox.xCenter, y: k.boundingBox.yCenter, w: k.boundingBox.width })))); d.send({ image: c }).catch(() => r([])); }), cand = []; gr.sort((a, b) => b.n - a.n);
   const probar = l => l.forEach(k => { const q = hallarVentana(huella, k); if (q && q.v > .8) cand.push(q); }); probar(gr.filter(k => k.n >= Math.max(2, caras.length * .1)).slice(0, 4));
   if (!cand.some(q => q.v > .9)) { // la cámara de la esquina es pequeña: mira cada esquina ampliada
-    const c = document.createElement('canvas'); c.width = 640; c.height = 400; const x = c.getContext('2d'), P = .45, Q = P * v.videoWidth * 400 / 640 / v.videoHeight, es = [[0, 0], [1 - P, 0], [0, 1 - Q], [1 - P, 1 - Q]].map(([a, b]) => ({ a, b, h: [] }));
-    for (let i = 0; i < 6; i++) { if (fileRef !== mio) return; await irA(de + (hasta - de) * (i + .5) / 6); for (const e of es) { x.drawImage(v, e.a * v.videoWidth, e.b * v.videoHeight, P * v.videoWidth, Q * v.videoHeight, 0, 0, 640, 400); const f = await ver(c); if (f.length) { const k = f.reduce((m, z) => z.w > m.w ? z : m); e.h.push({ x: e.a + k.x * P, y: e.b + k.y * Q, w: k.w * P }); } } }
+    const { P, Q, L: es } = esq; for (const e of es) for (const c of e.fotos) { if (fileRef !== mio) return; const f = await ver(c); if (f.length) { const k = f.reduce((m, z) => z.w > m.w ? z : m); e.h.push({ x: e.a + k.x * P, y: e.b + k.y * Q, w: k.w * P }); } }
     const md = a => a.sort((p, z) => p - z)[a.length >> 1]; probar(es.filter(e => e.h.length > 1).map(e => ({ x: md(e.h.map(k => k.x)), y: md(e.h.map(k => k.y)), w: md(e.h.map(k => k.w)) })));
   }
   if (!cand.length) { // no se le ve la cara (mira hacia abajo): un recuadro 16:9 pegado a una esquina, con más movimiento adentro que afuera
@@ -870,7 +876,7 @@ async function buscarRostro(v, d, mio, irA, de, hasta) {
   if (!ventana) { personas = gr.filter(k => k.n >= caras.length * .4).slice(0, 3).sort((a, b) => a.x - b.x); return elegirRostro(); }
   subirLuz = 1; const V = ventana, z = hallarZona(huella, V, W / (H - COSTURA)); $('zonaX').value = Math.round(z.x * 100); $('zonaY').value = Math.round(z.y * 100); $('zonaZ').value = Math.round(100 / z.h);
   const c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * V.h * v.videoHeight / (V.w * v.videoWidth)); const x = c.getContext('2d'), pts = [], paso = Math.max(.25, (hasta - de) / 160); let a = null;
-  for (let t = de + .05; t < hasta - .05; t += paso) { if (fileRef !== mio) return; await irA(t); x.drawImage(v, V.x * v.videoWidth, V.y * v.videoHeight, V.w * v.videoWidth, V.h * v.videoHeight, 0, 0, c.width, c.height);
+  for (let t = de + .05; t < hasta - .05; t += paso) { if (fileRef !== mio) return; await irA(t); x.drawImage(v.im, V.x * v.videoWidth, V.y * v.videoHeight, V.w * v.videoWidth, V.h * v.videoHeight, 0, 0, c.width, c.height);
     const f = await ver(c); if (!f.length) continue;
     const k = f.reduce((m, q) => { const p = u => Math.sqrt(u.w) - (a ? .9 * Math.hypot(u.x - a.x, u.y - a.y) : 0); return p(q) > p(m) ? q : m; }); a = k; pts.push({ t, x: V.x + k.x * V.w, y: V.y + k.y * V.h, w: k.w * V.w }); }
   sigue = pts.length > 2 ? suavizar(pts) : null;
@@ -894,28 +900,36 @@ function tomaPantalla(im, s, R) { // la pantalla del creador (o la escena comple
 // ---------- caras: el encuadre sigue a la persona principal
 const FD = 'https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/';
 let detector = null, caras = null, ruta = null, rutaB = null, luz = 0, subirLuz = 1, segs = [], juicio = null, liveMeta = null;
-async function cargarDetector() {
+let cargando = null; const cargarDetector = () => cargando = cargando || traerDetector().catch(e => { cargando = null; throw e; });
+async function traerDetector() {
   if (detector) return detector;
   if (!window.FaceDetection) await new Promise((r, x) => { const e = document.createElement('script'); e.src = FD + 'face_detection.js'; e.crossOrigin = 'anonymous'; e.onload = r; e.onerror = () => x(new Error('sin detector')); document.head.appendChild(e); });
   const d = new FaceDetection({ locateFile: f => FD + f }); d.setOptions({ model: 'full', selfieMode: false, minDetectionConfidence: 0.5 }); await d.initialize(); return detector = d;
 }
+// Cuadros sueltos del clip para analizarlo: lee el archivo directo (rápido) y, si no puede, salta en un <video> oculto.
+async function abrirOjo() {
+  try { if (!window.VideoDecoder) throw 0; mp4lib = mp4lib || await import('./mp4.js'); const u = await Fuente.abrir(fileRef); if (!window.OJO_DIRECTO && !(await VideoDecoder.isConfigSupported({ ...u.cfg, hardwareAcceleration: 'prefer-hardware' })).supported) throw 0; /* sin tarjeta de video es más lento que saltar */ const a = await u.salta(0); if (!a) throw 0; let malo = false;
+    return { im: a, videoWidth: vid.videoWidth, videoHeight: vid.videoHeight, async ir(t) { if (!malo) try { const f = await u.salta(t); if (f) { this.im = f; return; } } catch (e) { malo = true; } throw new Error('no se pudo leer el cuadro'); }, cerrar() { u.cerrar(); } }; } catch (e) { }
+  const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = vid.src; await new Promise((r, x) => { v.onloadeddata = r; v.onerror = x; });
+  return { im: v, videoWidth: v.videoWidth, videoHeight: v.videoHeight, ir: t => Promise.race([new Promise(r => { v.onseeked = r; v.currentTime = t; }), new Promise(r => setTimeout(r, 2500))]), cerrar() { v.removeAttribute('src'); v.load(); } };
+}
 async function buscarCaras(de = 0, hasta = dur) { // mira 2 cuadros por segundo en una copia oculta del video
   const mio = fileRef; caras = null; ruta = rutaB = ventana = sigue = null; personas = []; $('quien').value = 'auto'; luz = 0; subirLuz = 1;
-  const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = vid.src; await new Promise((r, x) => { v.onloadeddata = r; v.onerror = x; });
+  const v = await abrirOjo(); if (fileRef !== mio) return v.cerrar(); try {
   const c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * v.videoHeight / v.videoWidth); const x = c.getContext('2d', { willReadFrequently: true });
   let d = null; try { d = await cargarDetector(); } catch (e) { }
-  const paso = Math.max(0.5, (hasta - de) / 100), out = [], piel = []; let l = 0; const hu = nuevaHuella(c.width, c.height), irA = t => Promise.race([new Promise(r => { v.onseeked = r; v.currentTime = t; }), new Promise(r => setTimeout(r, 2500))]);
+  const paso = Math.max(0.5, (hasta - de) / 100), out = [], piel = []; let l = 0; const hu = nuevaHuella(c.width, c.height), irA = t => v.ir(t), es = esquinas(v), N = Math.max(1, Math.ceil((hasta - de - .1) / paso)), cada = Math.max(1, Math.round(N / 6));
   for (let t = de + 0.05; t < hasta - 0.05; t += paso) {
     if (fileRef !== mio) return; await irA(t);
-    x.drawImage(v, 0, 0, c.width, c.height); const px = x.getImageData(0, 0, c.width, c.height).data; sumarHuella(hu, px); let q = 0, m = 0; for (let i = 0; i < px.length; i += 404) { q += 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2]; m++; } l += q / m;
+    x.drawImage(v.im, 0, 0, c.width, c.height); if (d && Math.round((t - de - .05) / paso) % cada === cada >> 1) es.guardar(); const px = x.getImageData(0, 0, c.width, c.height).data; sumarHuella(hu, px); let q = 0, m = 0; for (let i = 0; i < px.length; i += 404) { q += 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2]; m++; } l += q / m;
     let f = []; if (d) { f = await new Promise(r => { d.onResults(z => r(z.detections.map(k => { const b = k.boundingBox, l = k.landmarks && k.landmarks[3]; return { x: b.xCenter, y: b.yCenter, w: b.width, bx: l ? l.x : b.xCenter, by: l ? l.y : b.yCenter + b.height * .28 }; }))); d.send({ image: c }).catch(() => r([])); }); }
-    f = f.filter(k => k.w > 0.025); if (f.length > 1 && t + .1 < hasta) { await irA(t + .1); x.drawImage(v, 0, 0, c.width, c.height); const p2 = x.getImageData(0, 0, c.width, c.height).data; f.forEach(k => { k.hab = boca(px, p2, k, c.width, c.height); }); } out.push({ t, f });
+    f = f.filter(k => k.w > 0.025); if (f.length > 1 && t + .1 < hasta) { await irA(t + .1); x.drawImage(v.im, 0, 0, c.width, c.height); const p2 = x.getImageData(0, 0, c.width, c.height).data; f.forEach(k => { k.hab = boca(px, p2, k, c.width, c.height); }); } out.push({ t, f });
     if (f.length) { const k = f.reduce((a, b) => b.w > a.w ? b : a), X = Math.max(0, (k.x - k.w / 3) * c.width) | 0, Y = Math.max(0, k.y * c.height - k.w * c.width / 3) | 0, D = Math.max(4, k.w * c.width * 0.66) | 0, q2 = x.getImageData(X, Y, D, D).data; let u = 0, n = 0; for (let i = 0; i < q2.length; i += 16) { u += 0.3 * q2[i] + 0.59 * q2[i + 1] + 0.11 * q2[i + 2]; n++; } piel.push(u / n); }
   }
   if (fileRef !== mio) return;
   luz = l / Math.max(1, out.length); const cara = piel.sort((a, b) => a - b)[piel.length >> 1]; // se aclara según la cara, para no quemarla
-  subirLuz = luz > 60 ? 1 : cara ? Math.max(1, Math.min(1.4, 92 / cara)) : 1.2; if (d) { caras = out; trazarRuta(); huella = hu; try { await buscarRostro(v, d, mio, irA, de, hasta); } catch (e) { console.warn('rostro', e); } }
-  v.removeAttribute('src'); v.load(); if (fileRef === mio) { updRows(); minis(); }
+  subirLuz = luz > 60 ? 1 : cara ? Math.max(1, Math.min(1.4, 92 / cara)) : 1.2; if (d) { caras = out; trazarRuta(); huella = hu; try { await buscarRostro(v, d, mio, irA, de, hasta, es); } catch (e) { console.warn('rostro', e); } }
+  } finally { v.cerrar(); } if (fileRef === mio) { updRows(); minis(); }
 }
 function trazarRuta() { // elige a quién mostrar en todo el clip y arma planos quietos: solo corta cuando hace falta
   ruta = rutaB = null; const con = caras.filter(k => k.f.length); if (con.length < Math.max(3, caras.length * 0.15)) return;
@@ -1039,6 +1053,12 @@ class Fuente { // entrega el cuadro que se ve en el segundo t
       if (this.i < this.mu.length && this.dec.decodeQueueSize < 4) { const x = this.mu[this.i++]; this.dec.decode(new EncodedVideoChunk({ type: x.is_sync ? 'key' : 'delta', timestamp: Math.round(x.t * 1e6), duration: Math.round(x.duration / x.timescale * 1e6), data: x.data })); await respiro(); }
       else if (this.i >= this.mu.length) { await this.dec.flush(); this.fin = true; return; }
       else await new Promise(r => { this.avisa = r; setTimeout(r, 250); }); } }
+  async salta(t) { // para mirar cuadros sueltos: descifra de corrido, bota lo que hay en medio y, si hay un cuadro clave más adelante, brinca hasta él
+    let r = !this.dec || (this.cur && this.cur.timestamp / 1e6 > t + .004); if (!r) for (let i = this.i + 20; i < this.mu.length && this.mu[i].t <= t; i++) if (this.mu[i].is_sync) { r = true; break; } if (r) this.desde(t);
+    const L = t * 1e6 + 4000, poda = () => { while (this.cola.length && (!this.cur || this.cola[0].timestamp <= L)) { if (this.cur) this.cur.close(); this.cur = this.cola.shift(); } };
+    for (;;) { poda(); if (this.err) throw this.err; if (this.cola.length || this.fin) return this.cur;
+      while (this.i < this.mu.length && this.dec.decodeQueueSize < (this.mu[this.i].t <= t ? 24 : 3)) { const x = this.mu[this.i++]; this.dec.decode(new EncodedVideoChunk({ type: x.is_sync ? 'key' : 'delta', timestamp: Math.round(x.t * 1e6), duration: Math.round(x.duration / x.timescale * 1e6), data: x.data })); }
+      if (this.i >= this.mu.length) { const n = setInterval(poda, 5); try { await this.dec.flush(); } finally { clearInterval(n); } this.fin = true; } else await new Promise(k => { const id = setTimeout(k, 100); this.avisa = () => { clearTimeout(id); k(); }; }); } }
   async en(t) { if (!this.dec || (this.cur && this.cur.timestamp / 1e6 > t + .004)) this.desde(t);
     for (;;) { if (this.cola.length && (!this.cur || this.cola[0].timestamp / 1e6 <= t + .004)) { if (this.cur) this.cur.close(); this.cur = this.cola.shift(); continue; } if (this.cola.length || this.fin) return this.cur; await this.mas(); } }
   cerrar() { if (this.dec && this.dec.state !== 'closed') this.dec.close(); if (this.cur) this.cur.close(); (this.cola || []).forEach(f => f.close()); this.dec = this.cur = null; this.cola = []; }
@@ -1225,31 +1245,70 @@ $('avisosProbar').onclick = async () => {
   try { const r = await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: await temaAvisos(), title: '✅ Avisos de GIGA CLIPS', message: 'Funciona. Aquí le aviso cuando prendan directo.', priority: 5, click: location.href }) }); $('avisosMsg').textContent = r.ok ? 'Enviado. Debe sonar en su celular.' : 'No se pudo enviar. Intente en un minuto.'; }
   catch (e) { $('avisosMsg').textContent = 'No se pudo enviar. Revise la conexión.'; }
 };
-$('liveLoad').onclick = async () => {
-  const u = liveUrl(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) { $('liveList').textContent = 'Primero toque «Enlace del Drive» y pegue el enlace.'; return; }
-  $('liveList').textContent = 'Buscando clips…';
-  try { const j = await (await fetch(u + (u.includes('?') ? '&' : '?') + 'list=1')).json(); if (!j.ok) throw new Error(j.error);
+// Los clips se bajan solos y quedan guardados en este computador (IndexedDB): al tocarlos abren al instante. El Drive tarda unos 10 s por clip.
+const Alm = { db: null, mem: { clips: new Map(), datos: new Map() },
+  abrir() { return this.db = this.db || new Promise(r => { try { const q = indexedDB.open('giga', 1); q.onupgradeneeded = () => { q.result.createObjectStore('clips'); q.result.createObjectStore('datos'); }; q.onsuccess = () => r(q.result); q.onerror = q.onblocked = () => r(null); } catch (e) { r(null); } }); },
+  async op(st, modo, f) { const db = await this.abrir(); if (!db) return undefined; return new Promise(r => { try { const t = db.transaction(st, modo), q = f(t.objectStore(st)); t.oncomplete = () => r(q.result === undefined ? null : q.result); t.onabort = t.onerror = () => r(undefined); } catch (e) { r(undefined); } }); },
+  async leer(st, k) { return this.mem[st].get(k) || await this.op(st, 'readonly', o => o.get(k)) || null; },
+  async poner(st, k, v) { if (await this.op(st, 'readwrite', o => o.put(v, k)) === undefined) this.mem[st].set(k, v); }, // sin disco (o lleno) queda en memoria
+  borrar(st, k) { this.mem[st].delete(k); return this.op(st, 'readwrite', o => o.delete(k)); }, async llaves(st) { return [...this.mem[st].keys(), ...(await this.op(st, 'readonly', o => o.getAllKeys()) || [])]; } };
+const datoDe = f => `1|${f.name}|${f.size}`, recordar = async f => { if (!f || olvidar) return {}; try { const g = await Alm.leer('datos', datoDe(f)); return g || {}; } catch (e) { return {}; } }; // palabras y caras ya halladas: no se repiten ni gastan cupo
+let olvidar = false; const anotarDato = async (f, d) => { try { await Alm.poner('datos', datoDe(f), { ...(await Alm.leer('datos', datoDe(f)) || {}), ...d, t: Date.now() }); } catch (e) { } };
+const listos = new Set(), bajando = new Map(), fallas = new Map(), ALA_VEZ = 3; let urgente = null, ordenLista = [];
+const OBRERO = URL.createObjectURL(new Blob([`onmessage = async e => { try { const j = await (await fetch(e.data)).json(); if (!j.ok) throw new Error(j.error); let u; if (Uint8Array.fromBase64) u = Uint8Array.fromBase64(j.data); else { const b = atob(j.data); u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); } postMessage({ n: j.name, m: j.mime, u: u.buffer }, [u.buffer]); } catch (x) { postMessage({ mal: String(x.message || x) }); } };`], { type: 'text/javascript' }));
+function empezarBajada(c) { // en un hilo aparte, para que el editor no se trabe
+  const o = { c }; bajando.set(c.id, o); marcarFila(c.id);
+  o.p = new Promise((ok, mal) => { o.mal = mal; const w = o.w = new Worker(OBRERO), tope = setTimeout(() => mal(new Error('el Drive no respondió')), 120e3); o.p2 = () => { clearTimeout(tope); w.terminate(); };
+    w.onmessage = ({ data: d }) => d.mal ? mal(new Error(d.mal)) : ok(new File([d.u], d.n, { type: d.m || 'video/mp4' })); w.onerror = () => mal(new Error('no se pudo bajar')); w.postMessage(liveUrl() + '?id=' + encodeURIComponent(c.id)); })
+    .then(async f => { await Alm.poner('clips', c.id, f); listos.add(c.id); return f; }).finally(() => { o.p2(); if (bajando.get(c.id) === o) bajando.delete(c.id); marcarFila(c.id); setTimeout(adelantar, 50); });
+  o.p.catch(() => { }); return o.p;
+}
+async function bajarLive(c) { // el que se toca pasa primero: los demás sueltan la conexión y siguen después
+  const g = await Alm.leer('clips', c.id); if (g) { listos.add(c.id); return g; } urgente = c.id;
+  try { for (const [id, o] of bajando) if (id !== c.id) { bajando.delete(id); o.mal(new Error('en pausa')); } let e1; for (let i = 0; i < 2; i++) try { return await (bajando.get(c.id) || { p: empezarBajada(c) }).p; } catch (e) { e1 = e; if (e.message === 'en pausa') { while (urgente && urgente !== c.id) await new Promise(r => setTimeout(r, 300)); urgente = c.id; i--; } } throw e1; }
+  finally { if (urgente === c.id) urgente = null; setTimeout(adelantar, 50); }
+}
+async function adelantar() { // baja los siguientes de la lista, en el orden en que se ven
+  const red = navigator.connection || {}; if (urgente || exporting || document.hidden || Alm.mem.clips.size > 12 || red.saveData || red.type === 'cellular') return;
+  for (const c of ordenLista) { if (bajando.size >= ALA_VEZ) return; if (!listos.has(c.id) && !bajando.has(c.id) && !hechos[c.name] && (fallas.get(c.id) || 0) < 2) empezarBajada(c).catch(e => { if (e.message !== 'en pausa') fallas.set(c.id, (fallas.get(c.id) || 0) + 1); }); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) adelantar(); }); setInterval(adelantar, 15000);
+function marcarFila(id) { const e = document.querySelector(`#liveList [data-id="${CSS.escape(id)}"] .ya`); if (e) e.textContent = listos.has(id) ? ' · ⚡ listo' : bajando.has(id) ? ' · bajando…' : '';
+  const v = ordenLista.filter(c => !hechos[c.name]), n = v.filter(c => listos.has(c.id)).length; $('livePre').textContent = !v.length ? '' : n < v.length ? `⚡ ${n} de ${v.length} listos para abrir al instante; los demás se están bajando solos.` : '⚡ Todos listos para abrir al instante.'; }
+const guardarLista = L => { try { localStorage.setItem('listaClips', JSON.stringify(L.slice(0, 120))); } catch (e) { } };
+async function buscarClips(callado) {
+  const u = liveUrl(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) { if (!callado) $('liveList').textContent = 'Primero toque «Enlace del Drive» y pegue el enlace.'; return; }
+  if (!liveClips.length) $('liveList').textContent = 'Buscando clips…';
+  try { const j = await (await fetch(u + (u.includes('?') ? '&' : '?') + 'list=1&t=' + Date.now())).json(); if (!j.ok) throw new Error(j.error);
     if (j.carpeta) { $('liveFolder').href = j.carpeta; $('liveFolder').style.display = ''; }
-    liveClips = j.clips.filter(c => !/^(REGISTRO|PRUEBA)/.test(c.name)); if (!liveClips.length) { $('liveList').textContent = 'Todavía no hay clips. Llegan solos cuando alguien prende directo.'; return; } pintarLista();
-  } catch (e) { $('liveList').textContent = 'No pude leer el Drive: ' + e.message; }
-};
+    const L = j.clips.filter(c => !/^(REGISTRO|PRUEBA)/.test(c.name)), igual = L.map(c => c.id).join() === liveClips.map(c => c.id).join(), ids = new Set(L.map(c => c.id)); liveClips = L; guardarLista(L); fallas.clear();
+    for (const k of await Alm.llaves('clips')) if (!ids.has(k)) { Alm.borrar('clips', k); listos.delete(k); } // lo que ya no está en el Drive se borra de aquí
+    for (const k of await Alm.llaves('datos')) { const g = await Alm.leer('datos', k); if (!g || Date.now() - g.t > 4 * 864e5) Alm.borrar('datos', k); }
+    if (!L.length) { $('liveList').textContent = 'Todavía no hay clips. Llegan solos cuando alguien prende directo.'; ordenLista = []; $('livePre').textContent = ''; return; } if (!igual || !$('liveList').querySelector('.vivo')) pintarLista(); adelantar();
+  } catch (e) { if (!liveClips.length) $('liveList').textContent = 'No pude leer el Drive: ' + e.message; else if (!callado) $('livePre').textContent = 'No pude actualizar la lista: ' + e.message; }
+}
+$('liveLoad').onclick = () => buscarClips();
+setTimeout(async () => { // al abrir la página: la última lista sale de una y se actualiza sola
+  for (const k of await Alm.llaves('clips')) listos.add(k); try { if (liveUrl() && !liveClips.length) { liveClips = JSON.parse(localStorage.getItem('listaClips') || '[]'); if (liveClips.length) pintarLista(); } } catch (e) { liveClips = []; }
+  buscarClips(true); setInterval(() => { if (!document.hidden && !exporting && !$('liveList').querySelector('.mas:disabled')) buscarClips(true); }, 180e3);
+  setTimeout(async () => { try { mp4lib = mp4lib || await import('./mp4.js'); } catch (e) { } cargarDetector().catch(() => { }); }, 1500); // deja listo el buscador de caras
+}, 0);
 function pintarLista() { // separada por streamer; lo ya descargado queda al final
   const nota = c => +(((c.note || '').match(/Nota (\d+)\/100/) || [])[1] || 0), listo = c => !!hechos[c.name], hoy = Object.values(hechos).filter(t => new Date(t).toDateString() === new Date().toDateString()).length;
   $('liveHoy').textContent = `Hoy ha descargado ${hoy} de 35.`; const box = $('liveCanales'); box.style.display = ''; box.innerHTML = '';
   for (const k of ['', ...Object.keys(CANALES)]) { const n = liveClips.filter(c => (!k || canalDe(c.name) === k) && !listo(c)).length; if (k && !n && !liveClips.some(c => canalDe(c.name) === k)) continue; const b = document.createElement('button'); b.textContent = `${k ? CANALES[k][0] : 'Todos'} ${n}`; b.className = liveCanal === k ? 'sel' : ''; b.onclick = () => { liveCanal = k; pintarLista(); }; box.append(b); }
   const L = liveClips.filter(c => !liveCanal || canalDe(c.name) === liveCanal), mejores = new Set(L.filter(c => !listo(c) && Date.now() - c.t < 36 * 3600e3 && nota(c) >= 65 && !/^👀/.test(c.note)).sort((a, b) => nota(b) - nota(a)).slice(0, 3).map(c => c.id));
-  L.sort((a, b) => listo(a) - listo(b) || mejores.has(b.id) - mejores.has(a.id) || (mejores.has(a.id) ? nota(b) - nota(a) : b.t - a.t)); $('liveList').innerHTML = '';
+  L.sort((a, b) => listo(a) - listo(b) || mejores.has(b.id) - mejores.has(a.id) || (mejores.has(a.id) ? nota(b) - nota(a) : b.t - a.t)); $('liveList').innerHTML = ''; ordenLista = L.concat(liveClips.filter(c => !L.includes(c)));
   L.forEach(c => { const b = document.createElement('button'), tit = (c.note || '').split('\n')[0], k = canalDe(c.name), v = ((c.note || '').match(/con (\d+) vistas/) || [])[1], q = document.createElement('small'); b.textContent = `${listo(c) ? '✓ ' : mejores.has(c.id) ? '🏆 ' : ''}${tit || c.name}`; if (listo(c)) b.style.opacity = .5;
-    q.textContent = [k && CANALES[k][0], v ? `${(+v).toLocaleString('es-CO')} vistas en ${/público en Kick/.test(c.note || '') ? 'Kick' : 'Twitch'}` : nota(c) ? `⭐ ${nota(c)}/100` : '', ((c.note || '').match(/directo del (\d\d\/\d\d)/) || [])[0] || new Date(c.t).toLocaleString('es-CO'), c.mb + ' MB'].filter(Boolean).join(' · '); b.append(q); b.onclick = () => abrirLive(c, tit); const fila = document.createElement('div'), m = document.createElement('button'); fila.className = 'vivo'; m.className = 'mas'; m.textContent = '+ Unir'; m.title = 'Agregarlo a la lista de unir'; m.onclick = async () => { m.disabled = true; m.textContent = 'Bajando…'; try { await agregar([await bajarLive(c)], [/^👀/.test(tit) ? '' : tit.replace(/^🟡 Dudoso: /, '')]); m.textContent = `✓ Unir (${piezas.length})`; } catch (e) { m.textContent = 'Falló, repita'; } m.disabled = false; }; fila.append(b, m); $('liveList').append(fila); });
+    q.textContent = [k && CANALES[k][0], v ? `${(+v).toLocaleString('es-CO')} vistas en ${/público en Kick/.test(c.note || '') ? 'Kick' : 'Twitch'}` : nota(c) ? `⭐ ${nota(c)}/100` : '', ((c.note || '').match(/directo del (\d\d\/\d\d)/) || [])[0] || new Date(c.t).toLocaleString('es-CO'), c.mb + ' MB'].filter(Boolean).join(' · '); const ya = document.createElement('span'); ya.className = 'ya'; q.append(ya); b.append(q); b.onclick = () => abrirLive(c, tit); const fila = document.createElement('div'), m = document.createElement('button'); fila.className = 'vivo'; fila.dataset.id = c.id; m.className = 'mas'; m.textContent = '+ Unir'; m.title = 'Agregarlo a la lista de unir'; m.onclick = async () => { m.disabled = true; m.textContent = 'Bajando…'; try { await agregar([await bajarLive(c)], [/^👀/.test(tit) ? '' : tit.replace(/^🟡 Dudoso: /, '')]); m.textContent = `✓ Unir (${piezas.length})`; } catch (e) { m.textContent = 'Falló, repita'; } m.disabled = false; }; fila.append(b, m); $('liveList').append(fila); if (listos.has(c.id) || bajando.has(c.id)) ya.textContent = listos.has(c.id) ? ' · ⚡ listo' : ' · bajando…'; });
+  marcarFila(''); adelantar();
 }
-async function bajarLive(c) { const j = await (await fetch(liveUrl() + '?id=' + encodeURIComponent(c.id))).json(); if (!j.ok) throw new Error(j.error);
-  const bin = atob(j.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new File([u8], j.name, { type: j.mime || 'video/mp4' }); }
-async function abrirLive(c, tit) {
-  if (exporting) return; $('liveList').querySelectorAll('button').forEach(b => b.disabled = true); autoNote('⏳ Descargando el clip desde Drive…');
-  try { const arch = await bajarLive(c), nt = c.note || '', nm = nt.match(/Nota (\d+)\/100/); await load(arch, { titular: tit = tit.replace(/^🟡 Dudoso: /, ''), nota: nm ? +nm[1] : 0, motivo: nt.split('\n')[2] || '' }); if (tit && !/^👀/.test(tit) && !$('hook').value) { $('hook').value = tit; makeCaption(); }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  } catch (e) { autoNote('❌ No pude abrir el clip: ' + e.message); }
-  $('liveList').querySelectorAll('button').forEach(b => b.disabled = false);
+let clicClip = 0;
+async function abrirLive(c, tit) { // si toca otro mientras tanto, manda el último
+  if (exporting) return; const mio = ++clicClip; window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (!listos.has(c.id)) autoNote(`⏳ Trayendo el clip del Drive, unos ${Math.round(3 + c.mb * .8)} segundos. Los que dicen ⚡ abren de una.`);
+  try { const arch = await bajarLive(c), nt = c.note || '', nm = nt.match(/Nota (\d+)\/100/); if (mio !== clicClip || exporting) return; await load(arch, { titular: tit = tit.replace(/^🟡 Dudoso: /, ''), nota: nm ? +nm[1] : 0, motivo: nt.split('\n')[2] || '' }); if (mio !== clicClip) return; if (tit && !/^👀/.test(tit) && !$('hook').value) { $('hook').value = tit; makeCaption(); }
+  } catch (e) { if (mio === clicClip) autoNote('❌ No pude abrir el clip: ' + e.message); }
 }
 
 // ---------- encargos al robot: viajan por el mismo puente de Drive (live/encargos.py los atiende)
