@@ -2,48 +2,30 @@
  "despegan": [
   {
    "id": "7725510330767510792",
-   "horas": 17.17,
-   "vistas": 2232,
-   "veces": 51.91,
-   "comparado_con": 17,
+   "horas": 27.32,
+   "vistas": 2389,
+   "veces": 19.09,
+   "comparado_con": 31,
    "texto": "Es 31 colaborenos 🤣🤣🤣 #popayancauca #popayancolombia🇨🇴 #seguridad #viral #fyp ",
    "ts": 1798735554
   },
   {
+   "id": "7725910087612517640",
+   "horas": 1.47,
+   "vistas": 420,
+   "veces": 13.12,
+   "comparado_con": 0,
+   "texto": "Mándeselo al parcero que hoy amaneció diciendo \"no vuelvo a tomar\" 🥵😂 #PuroVisaje #HumorColombiano #Guayabo #FelizAño202",
+   "ts": 1798828635
+  },
+  {
    "id": "7725497729970867474",
-   "horas": 17.98,
-   "vistas": 396,
-   "veces": 13.2,
-   "comparado_con": 17,
+   "horas": 28.13,
+   "vistas": 430,
+   "veces": 5.11,
+   "comparado_con": 30,
    "texto": "la ganga apago gta 6",
    "ts": 1798732636
-  },
-  {
-   "id": "7725161609936653576",
-   "horas": 39.72,
-   "vistas": 501,
-   "veces": 3.98,
-   "comparado_con": 23,
-   "texto": "#kickclips #fyp #kick #viral #westcol #chanty",
-   "ts": 1798654357
-  },
-  {
-   "id": "7725167490069794100",
-   "horas": 39.34,
-   "vistas": 552,
-   "veces": 3.62,
-   "comparado_con": 24,
-   "texto": "#terremoto #kickclips #fyp",
-   "ts": 1798655733
-  },
-  {
-   "id": "7725174113681067271",
-   "horas": 38.91,
-   "vistas": 544,
-   "veces": 3.04,
-   "comparado_con": 25,
-   "texto": "A pocas horas jajaja#kickclips #fyp #kick #westcol #viral",
-   "ts": 1798657270
   }
  ],
  "avisados": {
@@ -51,9 +33,10 @@
   "7725161609936653576": 4.19,
   "7725174113681067271": 3.98,
   "7725510330767510792": 2.32,
-  "7725497729970867474": 8.91
+  "7725497729970867474": 8.91,
+  "7725910087612517640": 13.12
  },
- "mediana": 44,
+ "mediana": 32.0,
  "aciertos": 0,
  "comprobados": 0
 }
