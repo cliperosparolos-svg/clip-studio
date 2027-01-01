@@ -1,10 +1,10 @@
 {
- "actualizado": "2026-12-31T19:56+00:00",
+ "actualizado": "2027-01-01T19:57+00:00",
  "cuenta": "giga_clips_",
  "resumen": {
   "videos": 80,
-  "vistas_totales": 96825,
-  "mediana_vistas": 559,
+  "vistas_totales": 97905,
+  "mediana_vistas": 554,
   "videos_10k": 2,
   "ganancia_estimada_usd": 0
  },
@@ -58,18 +58,43 @@
    "dia": "2026-12-31",
    "vistas_totales": 96825,
    "videos": 80
+  },
+  {
+   "dia": "2027-01-01",
+   "vistas_totales": 97905,
+   "videos": 80
   }
  ],
  "videos": [
   {
+   "id": "7725910087612517640",
+   "url": "https://www.tiktok.com/@giga_clips_/video/7725910087612517640",
+   "texto": "Mándeselo al parcero que hoy amaneció diciendo \"no vuelvo a tomar\" 🥵😂 #PuroVisaje #HumorCo",
+   "vistas": 303,
+   "likes": 24,
+   "comentarios": 0,
+   "compartidos": 1,
+   "engagement_pct": 8.25,
+   "publicado": "2027-01-01T13:37-05:00",
+   "hora": 13,
+   "duracion": 46,
+   "receta": "",
+   "subtitulos": "",
+   "zoom": "",
+   "gradacion": "",
+   "campana": "",
+   "retencion_media_s": null,
+   "visto_completo_pct": null
+  },
+  {
    "id": "7725510330767510792",
    "url": "https://www.tiktok.com/@giga_clips_/video/7725510330767510792",
    "texto": "Es 31 colaborenos 🤣🤣🤣 #popayancauca #popayancolombia🇨🇴 #seguridad #viral #fyp ",
-   "vistas": 1218,
-   "likes": 67,
-   "comentarios": 1,
-   "compartidos": 31,
-   "engagement_pct": 8.13,
+   "vistas": 2387,
+   "likes": 101,
+   "comentarios": 2,
+   "compartidos": 47,
+   "engagement_pct": 6.28,
    "publicado": "2026-12-31T11:45-05:00",
    "hora": 11,
    "duracion": 25,
@@ -85,11 +110,11 @@
    "id": "7725497729970867474",
    "url": "https://www.tiktok.com/@giga_clips_/video/7725497729970867474",
    "texto": "la ganga apago gta 6",
-   "vistas": 358,
+   "vistas": 430,
    "likes": 6,
    "comentarios": 0,
    "compartidos": 0,
-   "engagement_pct": 1.68,
+   "engagement_pct": 1.4,
    "publicado": "2026-12-31T10:57-05:00",
    "hora": 10,
    "duracion": 19,
@@ -105,11 +130,11 @@
    "id": "7725495979591388424",
    "url": "https://www.tiktok.com/@giga_clips_/video/7725495979591388424",
    "texto": "ESA CARA Q JAJAJA#kickclips #kick #fyp #viral #westcol #karinagarciaoficiall",
-   "vistas": 28,
+   "vistas": 29,
    "likes": 1,
    "comentarios": 0,
    "compartidos": 0,
-   "engagement_pct": 3.57,
+   "engagement_pct": 3.45,
    "publicado": "2026-12-31T10:50-05:00",
    "hora": 10,
    "duracion": 12,
@@ -125,7 +150,7 @@
    "id": "7725494772160318728",
    "url": "https://www.tiktok.com/@giga_clips_/video/7725494772160318728",
    "texto": "el nene esta muy mal #kickclips #kick #fyp #viral #westcol",
-   "vistas": 1,
+   "vistas": 3,
    "likes": 0,
    "comentarios": 0,
    "compartidos": 0,
@@ -185,11 +210,11 @@
    "id": "7725174113681067271",
    "url": "https://www.tiktok.com/@giga_clips_/video/7725174113681067271",
    "texto": "A pocas horas jajaja#kickclips #fyp #kick #westcol #viral",
-   "vistas": 537,
+   "vistas": 546,
    "likes": 31,
    "comentarios": 0,
    "compartidos": 5,
-   "engagement_pct": 6.7,
+   "engagement_pct": 6.59,
    "publicado": "2026-12-30T14:01-05:00",
    "hora": 14,
    "duracion": 36,
@@ -225,7 +250,7 @@
    "id": "7725161609936653576",
    "url": "https://www.tiktok.com/@giga_clips_/video/7725161609936653576",
    "texto": "#kickclips #fyp #kick #viral #westcol #chanty",
-   "vistas": 500,
+   "vistas": 501,
    "likes": 12,
    "comentarios": 0,
    "compartidos": 0,
@@ -465,7 +490,7 @@
    "id": "7724377931593583879",
    "url": "https://www.tiktok.com/@giga_clips_/video/7724377931593583879",
    "texto": "EL MEJOR CLIP DE AÑO jajaajaja  #kickclips #fyp #viral #kick #westcol",
-   "vistas": 666,
+   "vistas": 667,
    "likes": 22,
    "comentarios": 0,
    "compartidos": 1,
@@ -485,7 +510,7 @@
    "id": "7724071803173391623",
    "url": "https://www.tiktok.com/@giga_clips_/video/7724071803173391623",
    "texto": "#kickclips #fyp #viral #kick #westcol",
-   "vistas": 937,
+   "vistas": 938,
    "likes": 28,
    "comentarios": 0,
    "compartidos": 8,
@@ -505,11 +530,11 @@
    "id": "7724069599301356818",
    "url": "https://www.tiktok.com/@giga_clips_/video/7724069599301356818",
    "texto": "#kickclips #fyp #viral #lonchedehuevito #willito",
-   "vistas": 566,
+   "vistas": 567,
    "likes": 29,
    "comentarios": 0,
    "compartidos": 0,
-   "engagement_pct": 5.12,
+   "engagement_pct": 5.11,
    "publicado": "2026-12-27T14:35-05:00",
    "hora": 14,
    "duracion": 11,
@@ -545,11 +570,11 @@
    "id": "7724067126750792978",
    "url": "https://www.tiktok.com/@giga_clips_/video/7724067126750792978",
    "texto": "#kickclips #viral #fyp #mazzatomas",
-   "vistas": 4,
+   "vistas": 5,
    "likes": 1,
    "comentarios": 0,
    "compartidos": 0,
-   "engagement_pct": 25.0,
+   "engagement_pct": 20.0,
    "publicado": "2026-12-27T14:25-05:00",
    "hora": 14,
    "duracion": 18,
@@ -565,7 +590,7 @@
    "id": "7723825151699111175",
    "url": "https://www.tiktok.com/@giga_clips_/video/7723825151699111175",
    "texto": "#kickclips #viral #fyp",
-   "vistas": 850,
+   "vistas": 854,
    "likes": 8,
    "comentarios": 0,
    "compartidos": 0,
@@ -845,11 +870,11 @@
    "id": "7720492305085435154",
    "url": "https://www.tiktok.com/@giga_clips_/video/7720492305085435154",
    "texto": "la nuncafalla #kick #westcol #fyp #viral",
-   "vistas": 1103,
+   "vistas": 1105,
    "likes": 55,
    "comentarios": 0,
    "compartidos": 7,
-   "engagement_pct": 5.62,
+   "engagement_pct": 5.61,
    "publicado": "2026-12-17T23:13-05:00",
    "hora": 23,
    "duracion": 22,
@@ -965,11 +990,11 @@
    "id": "7720302986190359816",
    "url": "https://www.tiktok.com/@giga_clips_/video/7720302986190359816",
    "texto": "Lonche toys #westcol #kickclips #lonchedehuevito #willito #fyp ",
-   "vistas": 27700,
-   "likes": 3358,
+   "vistas": 27800,
+   "likes": 3365,
    "comentarios": 6,
    "compartidos": 346,
-   "engagement_pct": 13.39,
+   "engagement_pct": 13.37,
    "publicado": "2026-12-17T10:58-05:00",
    "hora": 10,
    "duracion": 70,
@@ -1045,11 +1070,11 @@
    "id": "7719688462001048840",
    "url": "https://www.tiktok.com/@giga_clips_/video/7719688462001048840",
    "texto": "Pobre Daren 😂🤣 #westcol #kickclips #fyp #lagranjadelborrego #viral ",
-   "vistas": 1156,
+   "vistas": 1159,
    "likes": 40,
    "comentarios": 0,
    "compartidos": 1,
-   "engagement_pct": 3.55,
+   "engagement_pct": 3.54,
    "publicado": "2026-12-15T19:14-05:00",
    "hora": 19,
    "duracion": 6,
@@ -1065,8 +1090,8 @@
    "id": "7719600249735499016",
    "url": "https://www.tiktok.com/@giga_clips_/video/7719600249735499016",
    "texto": "Pobre Diego jaajajaj #westcol #kickclips #fyp #rrautos #viral ",
-   "vistas": 4716,
-   "likes": 131,
+   "vistas": 4737,
+   "likes": 132,
    "comentarios": 4,
    "compartidos": 20,
    "engagement_pct": 3.29,
@@ -1105,11 +1130,11 @@
    "id": "7719333733672750354",
    "url": "https://www.tiktok.com/@giga_clips_/video/7719333733672750354",
    "texto": "Se molestó #kick #kickargentina #kickcolombia #mazza #fyp #viral",
-   "vistas": 890,
+   "vistas": 891,
    "likes": 20,
    "comentarios": 0,
    "compartidos": 0,
-   "engagement_pct": 2.25,
+   "engagement_pct": 2.24,
    "publicado": "2026-12-14T20:17-05:00",
    "hora": 20,
    "duracion": 12,
@@ -1640,37 +1665,17 @@
    "campana": "",
    "retencion_media_s": null,
    "visto_completo_pct": null
-  },
-  {
-   "id": "7717101259437640978",
-   "url": "https://www.tiktok.com/@giga_clips_/video/7717101259437640978",
-   "texto": "#westcol #kick #kickclips #fyp #westcolclips ",
-   "vistas": 612,
-   "likes": 20,
-   "comentarios": 0,
-   "compartidos": 0,
-   "engagement_pct": 3.27,
-   "publicado": "2026-12-08T19:54-05:00",
-   "hora": 19,
-   "duracion": 13,
-   "receta": "",
-   "subtitulos": "",
-   "zoom": "",
-   "gradacion": "",
-   "campana": "",
-   "retencion_media_s": null,
-   "visto_completo_pct": null
   }
  ],
  "por_hora": [
   {
    "grupo": "11",
-   "mediana_vistas": 1142,
+   "mediana_vistas": 1726,
    "videos": 2
   },
   {
    "grupo": "23",
-   "mediana_vistas": 1013,
+   "mediana_vistas": 1014,
    "videos": 2
   },
   {
@@ -1699,9 +1704,9 @@
    "videos": 5
   },
   {
-   "grupo": "19",
-   "mediana_vistas": 563,
-   "videos": 13
+   "grupo": "14",
+   "mediana_vistas": 546,
+   "videos": 5
   },
   {
    "grupo": "18",
@@ -1714,19 +1719,19 @@
    "videos": 11
   },
   {
-   "grupo": "14",
-   "mediana_vistas": 537,
-   "videos": 5
-  },
-  {
-   "grupo": "13",
-   "mediana_vistas": 500,
-   "videos": 5
-  },
-  {
    "grupo": "10",
    "mediana_vistas": 458,
    "videos": 10
+  },
+  {
+   "grupo": "19",
+   "mediana_vistas": 408,
+   "videos": 12
+  },
+  {
+   "grupo": "13",
+   "mediana_vistas": 402,
+   "videos": 6
   }
  ],
  "por_subtitulos": [],
@@ -1739,169 +1744,169 @@
    {
     "url": "https://www.tiktok.com/@colclips___/video/7725325059899788575",
     "title": "#westcol #krisr #westcolclips #karinagarciaoficiall #westcolclips ",
-    "views": 116300,
-    "vph": 7668,
-    "age_h": 15.2
+    "views": 165200,
+    "vph": 4216,
+    "age_h": 39.2
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7725329624632184095",
     "title": "#westcol #krisr #karinagarciaoficiall #aidamerlano #westcolclips ",
-    "views": 50400,
-    "vph": 3389,
-    "age_h": 14.9
+    "views": 57700,
+    "vph": 1484,
+    "age_h": 38.9
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7725316750342147358",
     "title": "#westcol #krisr #karinagarciaoficiall #westcolclips #fyp ",
-    "views": 16700,
-    "vph": 1063,
-    "age_h": 15.7
+    "views": 25700,
+    "vph": 647,
+    "age_h": 39.7
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7725311258999721246",
     "title": "#westcol #krisr #karinagarciaoficiall #westcolclips #mackie ",
-    "views": 16600,
-    "vph": 1034,
-    "age_h": 16.1
+    "views": 21300,
+    "vph": 532,
+    "age_h": 40.1
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7725329032220396830",
     "title": "#westcol #krisr #karinagarciaoficiall #aidamerlano #westcolclips ",
-    "views": 15000,
-    "vph": 1006,
-    "age_h": 14.9
-   },
-   {
-    "url": "https://www.tiktok.com/@colclips___/video/7725285580786945311",
-    "title": "#westcol #krisr #karinagarciaoficiall #westcolclips #fyp ",
-    "views": 13600,
-    "vph": 768,
-    "age_h": 17.7
+    "views": 17400,
+    "vph": 447,
+    "age_h": 38.9
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7725304115907120415",
     "title": "#westcol #krisr #koddyg #karinagarciaoficiall #westcolclips ",
-    "views": 12500,
-    "vph": 757,
-    "age_h": 16.5
+    "views": 17800,
+    "vph": 439,
+    "age_h": 40.5
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7725283674840714526",
     "title": "#westcol #krisr #karinagarciaoficiall #westcolclips #fyp ",
-    "views": 12800,
-    "vph": 717,
-    "age_h": 17.8
+    "views": 17600,
+    "vph": 420,
+    "age_h": 41.9
+   },
+   {
+    "url": "https://www.tiktok.com/@colclips___/video/7725285580786945311",
+    "title": "#westcol #krisr #karinagarciaoficiall #westcolclips #fyp ",
+    "views": 16200,
+    "vph": 388,
+    "age_h": 41.7
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7725311931124305183",
     "title": "#westcol #krisr #karinagarciaoficiall #arcangel #mackie ",
-    "views": 10300,
-    "vph": 643,
-    "age_h": 16.0
-   },
-   {
-    "url": "https://www.tiktok.com/@colclips___/video/7725315856044952863",
-    "title": "#westcol #krisr #lapiquiña #karinagarciaoficiall #westcolclips ",
-    "views": 9701,
-    "vph": 615,
-    "age_h": 15.8
+    "views": 13800,
+    "vph": 345,
+    "age_h": 40.0
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7725326781133196575",
     "title": "#westcol #krisr #karinagarciaoficiall #westcolclips #fyp ",
-    "views": 9211,
-    "vph": 612,
-    "age_h": 15.1
+    "views": 12100,
+    "vph": 310,
+    "age_h": 39.1
+   },
+   {
+    "url": "https://www.tiktok.com/@colclips___/video/7725315856044952863",
+    "title": "#westcol #krisr #lapiquiña #karinagarciaoficiall #westcolclips ",
+    "views": 11300,
+    "vph": 284,
+    "age_h": 39.8
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7725290600014073119",
     "title": "#westcol #krisr #karinagarciaoficiall #cosculluela #kendokaponi ",
-    "views": 10000,
-    "vph": 575,
-    "age_h": 17.4
-   },
-   {
-    "url": "https://www.tiktok.com/@colclips___/video/7725306834772446494",
-    "title": "#westcol #krisr #karinagarciaoficiall #westcolclips #fyp ",
-    "views": 7090,
-    "vph": 434,
-    "age_h": 16.3
+    "views": 11000,
+    "vph": 266,
+    "age_h": 41.4
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7725288241305357598",
     "title": "#westcol #krisr #karinagarciaoficiall #westcolclips #fyp ",
-    "views": 7326,
-    "vph": 417,
-    "age_h": 17.5
+    "views": 9324,
+    "vph": 224,
+    "age_h": 41.6
    },
    {
     "url": "https://www.tiktok.com/@colclips___/video/7725305078076247326",
     "title": "#westcol #krisr #karinagarciaoficiall #westcolclips #fyp ",
-    "views": 5718,
-    "vph": 347,
-    "age_h": 16.5
+    "views": 8739,
+    "vph": 216,
+    "age_h": 40.5
+   },
+   {
+    "url": "https://www.tiktok.com/@colclips___/video/7725306834772446494",
+    "title": "#westcol #krisr #karinagarciaoficiall #westcolclips #fyp ",
+    "views": 8632,
+    "vph": 214,
+    "age_h": 40.4
    }
   ],
   "hashtags": [
    {
     "hashtag": "#westcolclips",
-    "peso": 28463
+    "peso": 15022
    },
    {
     "hashtag": "#westcol",
-    "peso": 22430
+    "peso": 11618
    },
    {
     "hashtag": "#krisr",
-    "peso": 22430
+    "peso": 11618
    },
    {
     "hashtag": "#karinagarciaoficiall",
-    "peso": 22099
+    "peso": 11466
    },
    {
     "hashtag": "#fyp",
-    "peso": 5630
+    "peso": 3075
    },
    {
     "hashtag": "#aidamerlano",
-    "peso": 4395
+    "peso": 1931
    },
    {
     "hashtag": "#mackie",
-    "peso": 1974
+    "peso": 1017
    },
    {
     "hashtag": "#lapiquiña",
-    "peso": 1345
+    "peso": 625
    },
    {
     "hashtag": "#koddyg",
-    "peso": 757
+    "peso": 439
    },
    {
     "hashtag": "#arcangel",
-    "peso": 643
+    "peso": 345
    },
    {
     "hashtag": "#cosculluela",
-    "peso": 575
+    "peso": 266
    },
    {
     "hashtag": "#kendokaponi",
-    "peso": 575
+    "peso": 266
    },
    {
     "hashtag": "#carabin3",
-    "peso": 331
+    "peso": 152
    },
    {
     "hashtag": "#geezydee",
-    "peso": 331
+    "peso": 152
    },
    {
     "hashtag": "#blessd",
-    "peso": 86
+    "peso": 49
    }
   ]
  }
