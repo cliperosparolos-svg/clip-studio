@@ -1,49 +1,59 @@
 {
  "despegan": [
   {
-   "id": "7725167490069794100",
-   "horas": 25.4,
-   "vistas": 552,
-   "veces": 4.26,
-   "comparado_con": 24,
-   "texto": "#terremoto #kickclips #fyp",
-   "ts": 1798655733
+   "id": "7725510330767510792",
+   "horas": 8.71,
+   "vistas": 1896,
+   "veces": 43.09,
+   "comparado_con": 0,
+   "texto": "Es 31 colaborenos 🤣🤣🤣 #popayancauca #popayancolombia🇨🇴 #seguridad #viral #fyp ",
+   "ts": 1798735554
+  },
+  {
+   "id": "7725497729970867474",
+   "horas": 9.52,
+   "vistas": 392,
+   "veces": 8.91,
+   "comparado_con": 0,
+   "texto": "la ganga apago gta 6",
+   "ts": 1798732636
   },
   {
    "id": "7725161609936653576",
-   "horas": 25.78,
+   "horas": 31.27,
    "vistas": 500,
-   "veces": 4.19,
+   "veces": 3.98,
    "comparado_con": 23,
    "texto": "#kickclips #fyp #kick #viral #westcol #chanty",
    "ts": 1798654357
   },
   {
+   "id": "7725167490069794100",
+   "horas": 30.88,
+   "vistas": 552,
+   "veces": 3.63,
+   "comparado_con": 24,
+   "texto": "#terremoto #kickclips #fyp",
+   "ts": 1798655733
+  },
+  {
    "id": "7725174113681067271",
-   "horas": 24.97,
-   "vistas": 537,
-   "veces": 3.98,
+   "horas": 30.46,
+   "vistas": 541,
+   "veces": 3.03,
    "comparado_con": 25,
    "texto": "A pocas horas jajaja#kickclips #fyp #kick #westcol #viral",
    "ts": 1798657270
-  },
-  {
-   "id": "7725510330767510792",
-   "horas": 3.23,
-   "vistas": 1222,
-   "veces": 2.32,
-   "comparado_con": 0,
-   "texto": "Es 31 colaborenos 🤣🤣🤣 #popayancauca #popayancolombia🇨🇴 #seguridad #viral #fyp ",
-   "ts": 1798735554
   }
  ],
  "avisados": {
   "7725167490069794100": 4.26,
   "7725161609936653576": 4.19,
   "7725174113681067271": 3.98,
-  "7725510330767510792": 2.32
+  "7725510330767510792": 2.32,
+  "7725497729970867474": 8.91
  },
- "mediana": 526.0,
+ "mediana": 44,
  "aciertos": 0,
  "comprobados": 0
 }
