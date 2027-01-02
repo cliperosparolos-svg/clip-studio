@@ -2,30 +2,12 @@
  "despegan": [
   {
    "id": "7725910087612517640",
-   "horas": 13.27,
-   "vistas": 683,
-   "veces": 21.34,
-   "comparado_con": 2,
+   "horas": 23.97,
+   "vistas": 689,
+   "veces": 9.8,
+   "comparado_con": 30,
    "texto": "Mándeselo al parcero que hoy amaneció diciendo \"no vuelvo a tomar\" 🥵😂 #PuroVisaje #HumorColombiano #Guayabo #FelizAño202",
    "ts": 1798828635
-  },
-  {
-   "id": "7725510330767510792",
-   "horas": 39.13,
-   "vistas": 2457,
-   "veces": 19.5,
-   "comparado_con": 31,
-   "texto": "Es 31 colaborenos 🤣🤣🤣 #popayancauca #popayancolombia🇨🇴 #seguridad #viral #fyp ",
-   "ts": 1798735554
-  },
-  {
-   "id": "7725497729970867474",
-   "horas": 39.94,
-   "vistas": 434,
-   "veces": 5.14,
-   "comparado_con": 30,
-   "texto": "la ganga apago gta 6",
-   "ts": 1798732636
   }
  ],
  "avisados": {
@@ -36,7 +18,7 @@
   "7725497729970867474": 8.91,
   "7725910087612517640": 13.12
  },
- "mediana": 32.0,
- "aciertos": 0,
- "comprobados": 0
+ "mediana": 44,
+ "aciertos": 1,
+ "comprobados": 1
 }
