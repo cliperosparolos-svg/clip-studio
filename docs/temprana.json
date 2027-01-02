@@ -2,25 +2,25 @@
  "despegan": [
   {
    "id": "7725910087612517640",
-   "horas": 6.7,
-   "vistas": 671,
-   "veces": 41.94,
-   "comparado_con": 0,
+   "horas": 13.27,
+   "vistas": 683,
+   "veces": 21.34,
+   "comparado_con": 2,
    "texto": "Mándeselo al parcero que hoy amaneció diciendo \"no vuelvo a tomar\" 🥵😂 #PuroVisaje #HumorColombiano #Guayabo #FelizAño202",
    "ts": 1798828635
   },
   {
    "id": "7725510330767510792",
-   "horas": 32.56,
-   "vistas": 2430,
-   "veces": 19.31,
+   "horas": 39.13,
+   "vistas": 2457,
+   "veces": 19.5,
    "comparado_con": 31,
    "texto": "Es 31 colaborenos 🤣🤣🤣 #popayancauca #popayancolombia🇨🇴 #seguridad #viral #fyp ",
    "ts": 1798735554
   },
   {
    "id": "7725497729970867474",
-   "horas": 33.37,
+   "horas": 39.94,
    "vistas": 434,
    "veces": 5.14,
    "comparado_con": 30,
@@ -36,7 +36,7 @@
   "7725497729970867474": 8.91,
   "7725910087612517640": 13.12
  },
- "mediana": 16.0,
+ "mediana": 32.0,
  "aciertos": 0,
  "comprobados": 0
 }
